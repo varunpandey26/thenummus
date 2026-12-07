@@ -32,12 +32,13 @@ import com.thenummus.app.ui.components.BottomBar
 import com.thenummus.app.ui.components.CoinMark
 import com.thenummus.app.ui.components.NummusButton
 import com.thenummus.app.ui.components.Tab
-import com.thenummus.app.ui.components.TitleHeader
 import com.thenummus.app.ui.deductions.DeductionEditScreen
 import com.thenummus.app.ui.deductions.DeductionsScreen
 import com.thenummus.app.ui.entry.AddEntryScreen
 import com.thenummus.app.ui.history.HistoryScreen
 import com.thenummus.app.ui.home.HomeScreen
+import com.thenummus.app.ui.lists.ListEditorScreen
+import com.thenummus.app.ui.lists.ListKind
 import com.thenummus.app.ui.onboarding.OnboardingFlow
 import com.thenummus.app.ui.settings.ProfileScreen
 import com.thenummus.app.ui.settings.SettingsNav
@@ -55,8 +56,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class AddEntryRoute(val entryId: String? = null)
 @Serializable object SettingsRoute
 @Serializable object ProfileRoute
-@Serializable object CategoriesRoute
-@Serializable object PaymentMethodsRoute
+/** [kind] is a ListKind name; must match ListEditorViewModel.KIND. */
+@Serializable data class ListEditorRoute(val kind: String)
 @Serializable object DeductionsRoute
 /** [deductionId] null: a new deduction. Its name must match DeductionEditViewModel.DEDUCTION_ID. */
 @Serializable data class DeductionEditRoute(val deductionId: String? = null)
@@ -110,15 +111,14 @@ private fun MainNav() {
                     SettingsNav(
                         back = { nav.popBackStack() },
                         profile = { nav.navigate(ProfileRoute) },
-                        categories = { nav.navigate(CategoriesRoute) },
-                        paymentMethods = { nav.navigate(PaymentMethodsRoute) },
+                        categories = { nav.navigate(ListEditorRoute(ListKind.Categories.name)) },
+                        paymentMethods = { nav.navigate(ListEditorRoute(ListKind.PaymentMethods.name)) },
                         deductions = { nav.navigate(DeductionsRoute) },
                     ),
                 )
             }
             composable<ProfileRoute> { ProfileScreen(onBack = { nav.popBackStack() }) }
-            composable<CategoriesRoute> { ComingSoon("Categories", onBack = { nav.popBackStack() }) }
-            composable<PaymentMethodsRoute> { ComingSoon("Payment methods", onBack = { nav.popBackStack() }) }
+            composable<ListEditorRoute> { ListEditorScreen(onBack = { nav.popBackStack() }) }
             composable<DeductionsRoute> {
                 DeductionsScreen(onBack = { nav.popBackStack() }, onEdit = { nav.navigate(DeductionEditRoute(it)) })
             }
@@ -164,17 +164,5 @@ private fun LoadError(error: Throwable, onRetry: () -> Unit) {
             style = NummusType.body, color = Nummus.colors.muted, textAlign = TextAlign.Center,
         )
         NummusButton("Try again", onRetry)
-    }
-}
-
-/** Placeholder for screens that are designed but not built yet. */
-@Composable
-private fun ComingSoon(title: String, onBack: (() -> Unit)? = null) {
-    StatusBarIcons(lightIcons = true)
-    Column(Modifier.fillMaxSize()) {
-        TitleHeader(title, onBack)
-        Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Coming in the next build", style = NummusType.title, color = Nummus.colors.muted)
-        }
     }
 }
