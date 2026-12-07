@@ -1,5 +1,6 @@
 package com.thenummus.app.ui.entry
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thenummus.app.data.FinanceData
@@ -10,6 +11,7 @@ import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Entry
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.PaymentMethod
+import com.thenummus.app.ui.format.toPlainRupees
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +37,7 @@ data class AddEntryUi(
     val fractionNow: Double,
     val fractionAfter: Double?,
     val canSave: Boolean,
+    val isEditing: Boolean,
     val saving: Boolean,
     val error: String?,
 )
@@ -43,7 +46,11 @@ data class AddEntryUi(
 class AddEntryViewModel @Inject constructor(
     private val repository: FinanceRepository,
     private val clock: Clock,
+    savedState: SavedStateHandle,
 ) : ViewModel() {
+
+    /** Set when editing an entry from History; null when adding a new one. */
+    private val editingId: String? = savedState[ENTRY_ID]
 
     private val today get() = LocalDate.now(clock)
     private val form = MutableStateFlow(EntryForm(date = today))
@@ -52,9 +59,21 @@ class AddEntryViewModel @Inject constructor(
     val finished = done.receiveAsFlow()
 
     init {
-        // Pick the first salary payment method so the most common case is one tap shorter.
         (repository.state.value as? FinanceState.Ready)?.data?.let { data ->
-            form.update { it.copy(paymentMethodId = activeMethods(data).firstOrNull { m -> !m.isCreditCard }?.id) }
+            val original = editingId?.let { id -> data.entries.firstOrNull { it.id == id } }
+            if (original != null) {
+                form.value = EntryForm(
+                    type = original.type,
+                    amountText = original.amount.toPlainRupees(),
+                    paymentMethodId = original.paymentMethodId,
+                    categoryId = original.categoryId,
+                    date = original.date,
+                    note = original.note,
+                )
+            } else {
+                // Pick the first salary payment method so the most common case is one tap shorter.
+                form.update { it.copy(paymentMethodId = activeMethods(data).firstOrNull { m -> !m.isCreditCard }?.id) }
+            }
         }
     }
 
@@ -72,6 +91,7 @@ class AddEntryViewModel @Inject constructor(
             fractionNow = data.summary().remainingFraction,
             fractionAfter = preview(data, f),
             canSave = f.isValid(methods) && !saving,
+            isEditing = editingId != null,
             saving = saving,
             error = error,
         )
@@ -84,7 +104,7 @@ class AddEntryViewModel @Inject constructor(
         val amount = f.amount ?: return null
         val draft = Entry("draft", f.type, amount, f.date, f.categoryId, f.paymentMethodId)
         return CycleCalculator.summarize(
-            data.currentCycle, data.entries + draft, data.profile.paymentMethodsById, data.profile.fixedDeductions,
+            data.currentCycle, data.entries.filterNot { it.id == editingId } + draft, data.profile.paymentMethodsById, data.profile.fixedDeductions,
         ).remainingFraction
     }
 
@@ -104,19 +124,42 @@ class AddEntryViewModel @Inject constructor(
         status.value = true to null
         viewModelScope.launch {
             runCatching {
-                repository.addEntry(
-                    type = f.type,
-                    amount = amount,
-                    date = f.date,
-                    categoryId = if (f.needsCategory) f.categoryId else null,
-                    paymentMethodId = if (f.needsPaymentMethod) f.paymentMethodId else null,
-                    note = f.note,
-                )
+                val categoryId = if (f.needsCategory) f.categoryId else null
+                val methodId = if (f.needsPaymentMethod) f.paymentMethodId else null
+                val original = editingId?.let { id -> readyData()?.entries?.firstOrNull { it.id == id } }
+                if (editingId != null) {
+                    original ?: error("This entry no longer exists")
+                    repository.updateEntry(
+                        original.copy(
+                            type = f.type, amount = amount, date = f.date,
+                            categoryId = categoryId, paymentMethodId = methodId, note = f.note.trim(),
+                        ),
+                    )
+                } else {
+                    repository.addEntry(f.type, amount, f.date, categoryId, methodId, f.note)
+                }
             }.onSuccess {
                 done.trySend(Unit)
             }.onFailure { e ->
                 status.value = false to (e.message ?: "Couldn't save. Try again.")
             }
         }
+    }
+
+    fun delete() {
+        val id = editingId ?: return
+        status.value = true to null
+        viewModelScope.launch {
+            runCatching { repository.deleteEntry(id) }
+                .onSuccess { done.trySend(Unit) }
+                .onFailure { e -> status.value = false to (e.message ?: "Couldn't delete. Try again.") }
+        }
+    }
+
+    private fun readyData() = (repository.state.value as? FinanceState.Ready)?.data
+
+    companion object {
+        /** Navigation argument name; matches the field in AddEntryRoute. */
+        const val ENTRY_ID = "entryId"
     }
 }

@@ -32,6 +32,7 @@ import com.thenummus.app.ui.components.NummusButton
 import com.thenummus.app.ui.components.Tab
 import com.thenummus.app.ui.components.TitleHeader
 import com.thenummus.app.ui.entry.AddEntryScreen
+import com.thenummus.app.ui.history.HistoryScreen
 import com.thenummus.app.ui.home.HomeScreen
 import com.thenummus.app.ui.onboarding.OnboardingFlow
 import com.thenummus.app.ui.theme.Nummus
@@ -43,7 +44,8 @@ import kotlinx.serialization.Serializable
 @Serializable object CardsRoute
 @Serializable object BalancesRoute
 @Serializable object HistoryRoute
-@Serializable object AddEntryRoute
+/** [entryId] set: edit that entry. Its name must match AddEntryViewModel.ENTRY_ID. */
+@Serializable data class AddEntryRoute(val entryId: String? = null)
 @Serializable object SettingsRoute
 
 @Composable
@@ -79,7 +81,7 @@ private fun MainNav() {
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         bottomBar = {
             if (currentTab != null) {
-                BottomBar(current = currentTab, onSelect = { nav.goToTab(it) }, onAdd = { nav.navigate(AddEntryRoute) })
+                BottomBar(current = currentTab, onSelect = { nav.goToTab(it) }, onAdd = { nav.navigate(AddEntryRoute()) })
             }
         },
     ) { padding ->
@@ -89,7 +91,7 @@ private fun MainNav() {
             }
             composable<CardsRoute> { ComingSoon("Card dashboard") }
             composable<BalancesRoute> { ComingSoon("Savings & Debt") }
-            composable<HistoryRoute> { ComingSoon("History") }
+            composable<HistoryRoute> { HistoryScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }) }
             composable<SettingsRoute> { ComingSoon("Settings", onBack = { nav.popBackStack() }) }
             composable<AddEntryRoute> { AddEntryScreen(onDone = { nav.popBackStack() }) }
         }

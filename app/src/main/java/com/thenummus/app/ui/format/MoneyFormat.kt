@@ -30,6 +30,17 @@ fun Money.formatRupees(showSign: Boolean = false): String {
     }
 }
 
+/** The amount as the user would type it into a field: `640`, `125.5`, `125.05`. No sign. */
+fun Money.toPlainRupees(): String {
+    val p = abs(paise)
+    val rest = p % 100
+    return when {
+        rest == 0L -> "${p / 100}"
+        rest % 10 == 0L -> "${p / 100}.${rest / 10}"
+        else -> "${p / 100}.%02d".format(rest)
+    }
+}
+
 /**
  * Reads what the user typed into an amount field: digits, optional commas, up to two decimals.
  * Returns null for anything else, or for zero.

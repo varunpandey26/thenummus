@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -93,7 +94,8 @@ fun AddEntryScreen(onDone: () -> Unit, viewModel: AddEntryViewModel = hiltViewMo
     val c = Nummus.colors
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     val amountFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { amountFocus.requestFocus() }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (!state.isEditing) amountFocus.requestFocus() }
 
     Column(
         Modifier
@@ -107,8 +109,23 @@ fun AddEntryScreen(onDone: () -> Unit, viewModel: AddEntryViewModel = hiltViewMo
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconAction(NummusIcons.Close, "Close", onDone, tint = c.ink, background = c.surface)
-            Text("Add entry", style = NummusType.screenTitle.copy(fontSize = 20.sp), color = c.ink, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(44.dp))
+            Text(
+                if (state.isEditing) "Edit entry" else "Add entry",
+                style = NummusType.screenTitle.copy(fontSize = 20.sp), color = c.ink, textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            if (state.isEditing) {
+                Text(
+                    "Delete",
+                    style = NummusType.chip.copy(fontWeight = FontWeight.Bold), color = c.debtText,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(enabled = !state.saving, role = Role.Button) { confirmingDelete = true }
+                        .padding(horizontal = 6.dp, vertical = 12.dp),
+                )
+            } else {
+                Spacer(Modifier.width(44.dp))
+            }
         }
 
         Row(
@@ -229,10 +246,22 @@ fun AddEntryScreen(onDone: () -> Unit, viewModel: AddEntryViewModel = hiltViewMo
         }
 
         NummusButton(
-            text = f.amount?.let { "Save ${it.formatRupees()}" } ?: "Save",
+            text = if (state.isEditing) "Save changes" else f.amount?.let { "Save ${it.formatRupees()}" } ?: "Save",
             onClick = viewModel::save,
             modifier = Modifier.fillMaxWidth(),
             enabled = state.canSave,
+        )
+    }
+
+    if (confirmingDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text("Delete this entry?") },
+            text = { Text("${f.amount?.formatRupees() ?: "It"} will be removed from this cycle. This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = { confirmingDelete = false; viewModel.delete() }) { Text("Delete", color = c.debtText) }
+            },
+            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Cancel") } },
         )
     }
 

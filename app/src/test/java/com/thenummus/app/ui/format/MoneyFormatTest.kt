@@ -40,6 +40,17 @@ class MoneyFormatTest {
     }
 
     @Test
+    fun `plain rupees round-trip through the parser`() {
+        assertEquals("640", Money.rupees(640).toPlainRupees())
+        assertEquals("125.5", Money(12_550).toPlainRupees())
+        assertEquals("125.05", Money(12_505).toPlainRupees())
+        assertEquals("125000", Money.rupees(125_000).toPlainRupees())
+        listOf(Money(1), Money(12_550), Money.rupees(125_000)).forEach {
+            assertEquals(it, parseRupees(it.toPlainRupees()))
+        }
+    }
+
+    @Test
     fun `rejects junk and zero`() {
         assertNull(parseRupees(""))
         assertNull(parseRupees("0"))
