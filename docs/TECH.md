@@ -50,6 +50,8 @@ One app module, with code grouped into three layers:
 1. In a Google Cloud project, enable the **Google Drive API** and set up the OAuth consent screen with the `drive.appdata` scope (add yourself as a test user while it's in testing).
 2. Create an OAuth client of type **Android**: package `com.thenummus.app` and the SHA-1 of the signing key (debug: `keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androiddebugkey -storepass android`). This is what lets the app get Drive tokens.
 3. Create an OAuth client of type **Web application**. Its client ID goes in `local.properties` (not committed): `google.webClientId=…apps.googleusercontent.com`. Credential Manager needs it for Sign in with Google.
+   - It must be the **Web** client's ID. The Android client's ID looks the same, and using it gives error 28444 "Developer console is not set up correctly".
+   - The app never uses the Web client's secret; keep it out of the code.
 4. Rebuild. Without step 3 the app hides sign-in and keeps data on the phone.
 
 ## Scheduled jobs
