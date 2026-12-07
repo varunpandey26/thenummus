@@ -169,4 +169,10 @@ data class DeviceFile(
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
     /** Ask for the phone's fingerprint, face, PIN or pattern when the app opens. */
     val appLock: Boolean = false,
+    /** A notification each evening to log the day's spends. */
+    val dailyReminder: Boolean = false,
+    /** When the reminder (and deduction alerts) go out, in minutes after midnight. */
+    val reminderMinutes: Int = 21 * 60,
+    /** A notification the day before a fixed deduction is taken. */
+    val deductionAlerts: Boolean = false,
 )

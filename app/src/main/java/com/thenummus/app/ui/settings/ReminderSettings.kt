@@ -1,0 +1,159 @@
+package com.thenummus.app.ui.settings
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thenummus.app.data.device.DeviceSettings
+import com.thenummus.app.data.json.DeviceFile
+import com.thenummus.app.ui.theme.Nummus
+import com.thenummus.app.ui.theme.NummusType
+import com.thenummus.app.work.Reminders
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.StateFlow
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import javax.inject.Inject
+
+@HiltViewModel
+class ReminderViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val settings: DeviceSettings,
+) : ViewModel() {
+    val state: StateFlow<DeviceFile> = settings.state
+
+    fun update(change: (DeviceFile) -> DeviceFile) {
+        settings.update(change)
+        Reminders.schedule(context, settings.state.value, changed = true)
+    }
+}
+
+/** "9:00 PM", or "21:00" on phones set to 24-hour time. */
+fun reminderTimeText(minutes: Int, is24Hour: Boolean): String =
+    LocalTime.of(minutes / 60, minutes % 60).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.ENGLISH))
+
+/** The "Reminders" group in Settings. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReminderGroup(viewModel: ReminderViewModel = hiltViewModel()) {
+    val c = Nummus.colors
+    val context = LocalContext.current
+    val s by viewModel.state.collectAsStateWithLifecycle()
+    val is24Hour = DateFormat.is24HourFormat(context)
+    val time = reminderTimeText(s.reminderMinutes, is24Hour)
+
+    var blocked by remember { mutableStateOf(!Reminders.canNotify(context)) }
+    var denied by rememberSaveable { mutableStateOf(false) }
+    var pickingTime by rememberSaveable { mutableStateOf(false) }
+    // The switch waiting on the permission answer.
+    var waiting by remember { mutableStateOf<((DeviceFile) -> DeviceFile)?>(null) }
+
+    // Back from the phone's notification settings: check again.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { blocked = !Reminders.canNotify(context) }
+
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        blocked = !Reminders.canNotify(context)
+        denied = !granted
+        val change = waiting
+        waiting = null
+        if (granted && change != null) viewModel.update(change)
+    }
+
+    fun turnOn(change: (DeviceFile) -> DeviceFile) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            waiting = change
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.update(change)
+        }
+    }
+
+    val anyOn = s.dailyReminder || s.deductionAlerts
+    GroupLabel("Reminders")
+    SettingsGroup(
+        buildList {
+            add {
+                SettingsSwitchRow("Daily reminder", s.dailyReminder) { on ->
+                    if (on) turnOn { it.copy(dailyReminder = true) } else viewModel.update { it.copy(dailyReminder = false) }
+                }
+            }
+            add {
+                SettingsSwitchRow("Fixed deduction alerts", s.deductionAlerts) { on ->
+                    if (on) turnOn { it.copy(deductionAlerts = true) } else viewModel.update { it.copy(deductionAlerts = false) }
+                }
+            }
+            if (anyOn) add { SettingsRow("Time", time) { pickingTime = true } }
+            if (blocked && (anyOn || denied)) {
+                add {
+                    SettingsRow("Allow notifications", "Off") {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                        )
+                    }
+                }
+            }
+        },
+    )
+    Text(
+        when {
+            blocked && (anyOn || denied) -> "Notifications are off for thenummus, so reminders can't show. Allow them in your phone's settings."
+            s.dailyReminder && s.deductionAlerts -> "At $time: a nudge to log the day's spends, and a heads-up the evening before a fixed deduction."
+            s.dailyReminder -> "A nudge at $time to log the day's spends."
+            s.deductionAlerts -> "A heads-up at $time the evening before a fixed deduction is taken."
+            else -> "An evening nudge to log your spends, and a heads-up before fixed deductions. Amounts are hidden on the lock screen."
+        },
+        style = NummusType.label, color = if (blocked && (anyOn || denied)) c.debtText else c.muted,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
+
+    if (pickingTime) {
+        val picker = rememberTimePickerState(s.reminderMinutes / 60, s.reminderMinutes % 60, is24Hour)
+        AlertDialog(
+            onDismissRequest = { pickingTime = false },
+            title = { Text("Reminder time") },
+            text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(picker) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickingTime = false
+                    viewModel.update { it.copy(reminderMinutes = picker.hour * 60 + picker.minute) }
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { pickingTime = false }) { Text("Cancel") } },
+        )
+    }
+}

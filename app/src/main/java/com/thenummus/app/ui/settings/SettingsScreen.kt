@@ -176,6 +176,8 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
 
             SecurityGroup()
 
+            ReminderGroup()
+
             GroupLabel("AI summary")
             SettingsGroup(
                 buildList {

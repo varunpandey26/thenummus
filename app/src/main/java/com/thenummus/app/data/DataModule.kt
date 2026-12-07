@@ -8,6 +8,7 @@ import com.thenummus.app.data.ai.KeystoreCipher
 import com.thenummus.app.BuildConfig
 import com.thenummus.app.data.json.FileNames
 import com.thenummus.app.data.json.JsonFileStore
+import com.thenummus.app.data.device.DeviceSettings
 import com.thenummus.app.data.lock.AppLock
 import com.thenummus.app.data.sync.DriveAccess
 import com.thenummus.app.data.sync.GoogleAuth
@@ -85,5 +86,9 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun appLock(store: JsonFileStore) = AppLock(store) { SystemClock.elapsedRealtime() }
+    fun deviceSettings(store: JsonFileStore) = DeviceSettings(store)
+
+    @Provides
+    @Singleton
+    fun appLock(settings: DeviceSettings) = AppLock(settings) { SystemClock.elapsedRealtime() }
 }

@@ -1,5 +1,6 @@
 package com.thenummus.app.data.lock
 
+import com.thenummus.app.data.device.DeviceSettings
 import com.thenummus.app.data.json.FileNames
 import com.thenummus.app.data.json.JsonFileStore
 import org.junit.Assert.assertEquals
@@ -15,7 +16,7 @@ class AppLockTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private var time = 0L
-    private fun lock() = AppLock(JsonFileStore(tmp.root)) { time }
+    private fun lock() = AppLock(DeviceSettings(JsonFileStore(tmp.root))) { time }
 
     @Test
     fun `off by default, and nothing locks`() {

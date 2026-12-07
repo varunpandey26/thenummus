@@ -77,6 +77,10 @@ One app module, with code grouped into three layers:
 - **Charts:** a Compose charting library (e.g. Vico).
 - **Export:** CSV, plus a PDF summary using Android's built-in PDF support. The user picks where to save through the system file picker.
 - **Notifications:** daily reminder and fixed-deduction alerts.
+  - Both are off until turned on in Settings → Reminders, which is when Android 13+ asks for the notification permission.
+  - One evening job (default 9:00 PM, user can change it) sends both: the reminder says how much was logged today, and the alert lists deductions due tomorrow.
+  - Amounts are hidden on the lock screen. A reminder that couldn't run on time is dropped, not sent late.
+  - Reminder settings are per phone, in `device.json` with app lock.
 
 ## Testing
 - Unit tests for every money rule in `domain`, especially cycle reset, overspend, savings/debt transfers, card bill exclusion and short-month salary days.

@@ -1,8 +1,6 @@
 package com.thenummus.app.data.lock
 
-import com.thenummus.app.data.json.DeviceFile
-import com.thenummus.app.data.json.FileNames
-import com.thenummus.app.data.json.JsonFileStore
+import com.thenummus.app.data.device.DeviceSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,11 +16,10 @@ enum class AuthPurpose { UNLOCK, ENABLE }
  * @param now a clock that keeps running while the phone sleeps (SystemClock.elapsedRealtime).
  */
 class AppLock(
-    private val store: JsonFileStore,
+    private val settings: DeviceSettings,
     private val now: () -> Long,
 ) {
-    // Read up front, so the first frame already knows whether to hide the data. The file is tiny.
-    private val _enabled = MutableStateFlow(runCatching { store.read(FileNames.DEVICE, DeviceFile.serializer()) }.getOrNull()?.appLock == true)
+    private val _enabled = MutableStateFlow(settings.state.value.appLock)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
     private val _locked = MutableStateFlow(_enabled.value)
@@ -87,7 +84,7 @@ class AppLock(
     }
 
     private fun save(on: Boolean) {
-        store.write(FileNames.DEVICE, DeviceFile.serializer(), DeviceFile(appLock = on))
+        settings.update { it.copy(appLock = on) }
         _enabled.value = on
     }
 

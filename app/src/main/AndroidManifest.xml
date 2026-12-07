@@ -4,6 +4,8 @@
 
     <!-- For the optional Gemini summary (and, later, Google Drive backup). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Daily reminder and fixed-deduction alerts (asked for only when the user turns one on). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".ThenummusApp"
