@@ -68,3 +68,15 @@ fun ordinal(day: Int): String = day.toString() + when {
     day % 10 == 3 -> "rd"
     else -> "th"
 }
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago". */
+fun agoText(thenMillis: Long, nowMillis: Long): String {
+    val minutes = (nowMillis - thenMillis).coerceAtLeast(0) / 60_000
+    return when {
+        minutes < 1 -> "just now"
+        minutes < 60 -> "$minutes min ago"
+        minutes < 24 * 60 -> "${minutes / 60} h ago"
+        minutes < 48 * 60 -> "yesterday"
+        else -> "${minutes / (24 * 60)} days ago"
+    }
+}

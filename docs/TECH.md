@@ -40,7 +40,17 @@ One app module, with code grouped into three layers:
   - Every local change is uploaded to Drive. Failed uploads are retried when the phone is back online.
   - On app launch, files on Drive that are newer than the local copies are downloaded.
   - If both copies have changed, the newer `updatedAt` wins (per IDEA.md §10).
+- Sync is whole-file. Each file's own `updatedAt` is kept as a Drive app property, so listing needs no downloads. Two phones editing the same file at once: the later save wins for that file.
+- Only `profile.json`, `balances.json`, `ledger-*.json` and `secrets.json` sync. `summary.json` and `sync-state.json` stay on the phone.
+- At sign-in: if the phone has no data and Drive has a backup, it is restored; otherwise the phone's data is uploaded.
+- Signing in is optional in builds without a client ID (data stays on the phone), and "Continue without backup" is offered if sign-in fails.
 - Before publishing: check what Google's verification requires for this permission.
+
+### One-time Google Cloud setup (needed for sign-in to work)
+1. In a Google Cloud project, enable the **Google Drive API** and set up the OAuth consent screen with the `drive.appdata` scope (add yourself as a test user while it's in testing).
+2. Create an OAuth client of type **Android**: package `com.thenummus.app` and the SHA-1 of the signing key (debug: `keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androiddebugkey -storepass android`). This is what lets the app get Drive tokens.
+3. Create an OAuth client of type **Web application**. Its client ID goes in `local.properties` (not committed): `google.webClientId=…apps.googleusercontent.com`. Credential Manager needs it for Sign in with Google.
+4. Rebuild. Without step 3 the app hides sign-in and keeps data on the phone.
 
 ## Scheduled jobs
 **WorkManager** runs:

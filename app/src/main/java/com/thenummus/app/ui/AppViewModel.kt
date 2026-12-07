@@ -4,15 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
+import com.thenummus.app.data.sync.SyncManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Loads the data once, and brings cycles up to date whenever the app comes back to the screen. */
+/** Loads the data once; whenever the app comes back to the screen, syncs with Drive and brings cycles up to date. */
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val repository: FinanceRepository,
+    private val sync: SyncManager,
 ) : ViewModel() {
 
     val state: StateFlow<FinanceState> = repository.state
@@ -24,7 +26,11 @@ class AppViewModel @Inject constructor(
 
     fun onAppVisible() {
         if (state.value !is FinanceState.Ready) return
-        viewModelScope.launch { runCatching { repository.refresh() } }
+        viewModelScope.launch {
+            // Pull what another phone changed first, then bring cycles up to date.
+            runCatching { sync.sync() }
+            runCatching { repository.refresh() }
+        }
     }
 
     fun retry() {

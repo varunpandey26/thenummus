@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,12 +40,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thenummus.app.ui.account.SignInUi
+import com.thenummus.app.ui.account.SignInViewModel
+import com.thenummus.app.ui.account.rememberSignIn
 import com.thenummus.app.ui.components.CoinMark
 import com.thenummus.app.ui.components.NummusButton
 import com.thenummus.app.ui.components.SurfaceCard
@@ -56,20 +61,25 @@ import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.ui.theme.StatusBarIcons
 
 @Composable
-fun OnboardingFlow() {
+fun OnboardingFlow(signIn: SignInViewModel = hiltViewModel()) {
     var onSetup by rememberSaveable { mutableStateOf(false) }
+    val signInUi by signIn.ui.collectAsStateWithLifecycle()
+    // Signed in with no backup to restore: carry on to salary setup. (A restore loads the data and
+    // the app leaves onboarding by itself.)
+    LaunchedEffect(signInUi.restored) { if (signInUi.restored == false) onSetup = true }
     if (onSetup) {
         BackHandler { onSetup = false }
         SetupScreen()
     } else {
-        WelcomeScreen(onContinue = { onSetup = true })
+        WelcomeScreen(signIn, signInUi, onContinue = { onSetup = true })
     }
 }
 
 @Composable
-private fun WelcomeScreen(onContinue: () -> Unit) {
+private fun WelcomeScreen(signIn: SignInViewModel, signInUi: SignInUi, onContinue: () -> Unit) {
     StatusBarIcons(lightIcons = true)
     val c = Nummus.colors
+    val startSignIn = rememberSignIn(signIn)
     Column(
         Modifier
             .fillMaxSize()
@@ -98,23 +108,52 @@ private fun WelcomeScreen(onContinue: () -> Unit) {
             Feature(NummusIcons.Lock, "No servers. Your data stays yours.")
         }
         Spacer(Modifier.height(28.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color.White)
-                .clickable(role = Role.Button, onClick = onContinue),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("Get started", style = NummusType.title, color = Nummus.colors.onGold)
-        }
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Google sign-in and Drive backup arrive in a later build. For now, data stays on this phone.",
-            style = NummusType.label, color = c.onPrimaryMuted, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+        val configured = signIn.isConfigured
+        WhiteButton(
+            text = when {
+                !configured -> "Get started"
+                signInUi.working -> "Signing in…"
+                else -> "Continue with Google"
+            },
+            enabled = !signInUi.working,
+            onClick = if (configured) startSignIn else onContinue,
         )
+        Spacer(Modifier.height(12.dp))
+        when {
+            !configured -> Text(
+                "Google sign-in isn't set up in this build, so data stays on this phone.",
+                style = NummusType.label, color = c.onPrimaryMuted, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            signInUi.error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(signInUi.error, style = NummusType.label, color = c.gold, textAlign = TextAlign.Center)
+                Text(
+                    "Continue without backup",
+                    style = NummusType.chip.copy(fontWeight = FontWeight.Bold), color = Color.White,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onContinue).padding(10.dp),
+                )
+            }
+            else -> Text(
+                "Signing in restores your data if you've used thenummus before.",
+                style = NummusType.label, color = c.onPrimaryMuted, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun WhiteButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White.copy(alpha = if (enabled) 1f else 0.7f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = NummusType.title, color = Nummus.colors.onGold)
     }
 }
 

@@ -14,8 +14,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +39,9 @@ import com.thenummus.app.data.ai.AiRepository
 import com.thenummus.app.data.ai.AiSettings
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.sum
+import com.thenummus.app.ui.account.SignInViewModel
+import com.thenummus.app.ui.account.backupLine
+import com.thenummus.app.ui.account.rememberSignIn
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.TitleHeader
 import com.thenummus.app.ui.format.formatRupees
@@ -180,6 +185,8 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                 else "Optional. Add your own free key from Google AI Studio to get a short summary of yesterday on Home.",
                 style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
             )
+
+            BackupGroup()
         }
     }
 
@@ -205,5 +212,45 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun BackupGroup(signIn: SignInViewModel = hiltViewModel()) {
+    val c = Nummus.colors
+    val status by signIn.status.collectAsStateWithLifecycle()
+    val ui by signIn.ui.collectAsStateWithLifecycle()
+    val startSignIn = rememberSignIn(signIn)
+    var confirmingSignOut by rememberSaveable { mutableStateOf(false) }
+
+    GroupLabel("Backup & sync")
+    if (!signIn.isConfigured) {
+        Text(backupLine(status, configured = false, System.currentTimeMillis()), style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp))
+        return
+    }
+    SettingsGroup(
+        buildList {
+            if (status.email == null || status.needsSignIn) {
+                add { SettingsRow(if (ui.working) "Signing in…" else "Sign in with Google", status.email, startSignIn) }
+            } else {
+                add { SettingsRow("Google account", status.email) { confirmingSignOut = true } }
+                add { SettingsRow("Back up now", if (status.running) "Working…" else null, signIn::syncNow) }
+            }
+        },
+    )
+    Text(
+        ui.error ?: backupLine(status, configured = true, System.currentTimeMillis()),
+        style = NummusType.label, color = if (ui.error != null) c.debtText else c.muted,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
+
+    if (confirmingSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmingSignOut = false },
+            title = { Text("Sign out?") },
+            text = { Text("Backups stop on this phone. Your data stays here and on Google Drive.") },
+            confirmButton = { TextButton(onClick = { confirmingSignOut = false; signIn.signOut() }) { Text("Sign out", color = c.debtText) } },
+            dismissButton = { TextButton(onClick = { confirmingSignOut = false }) { Text("Cancel") } },
+        )
     }
 }

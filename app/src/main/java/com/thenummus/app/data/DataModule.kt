@@ -4,7 +4,16 @@ import android.content.Context
 import com.thenummus.app.data.ai.AiRepository
 import com.thenummus.app.data.ai.HttpGeminiApi
 import com.thenummus.app.data.ai.KeystoreCipher
+import com.thenummus.app.BuildConfig
+import com.thenummus.app.data.json.FileNames
 import com.thenummus.app.data.json.JsonFileStore
+import com.thenummus.app.data.sync.DriveAccess
+import com.thenummus.app.data.sync.GoogleAuth
+import com.thenummus.app.data.sync.HttpDriveApi
+import com.thenummus.app.data.sync.SyncEngine
+import com.thenummus.app.data.sync.SyncManager
+import com.thenummus.app.data.sync.TokenSource
+import com.thenummus.app.work.SyncWorker
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -46,5 +55,29 @@ object DataModule {
         finance = finance,
         clock = clock,
         io = Dispatchers.IO,
+    )
+
+    @Provides
+    @Singleton
+    fun googleAuth(@ApplicationContext context: Context) = GoogleAuth(context, BuildConfig.GOOGLE_WEB_CLIENT_ID)
+
+    @Provides
+    @Singleton
+    fun syncManager(
+        @ApplicationContext context: Context,
+        store: JsonFileStore,
+        finance: FinanceRepository,
+        ai: AiRepository,
+        auth: GoogleAuth,
+        clock: Clock,
+    ) = SyncManager(
+        store = store,
+        engine = SyncEngine(store, HttpDriveApi(), mapOf(FileNames.SECRETS to ai.syncTransform)),
+        finance = finance,
+        ai = ai,
+        tokens = TokenSource { email -> (auth.driveAccess(email) as? DriveAccess.Granted)?.token },
+        clock = clock,
+        io = Dispatchers.IO,
+        scheduleRetry = { SyncWorker.enqueue(context) },
     )
 }
