@@ -31,7 +31,21 @@ data class Category(
     val archived: Boolean = false,
 )
 
-/** Settings from the Profile screen plus the user's editable lists. */
+/** How the app is used. */
+enum class AppMode {
+    /** Budget from one salary day to the next, with Savings and Debt. */
+    SALARY,
+
+    /** Just track spending by calendar month, with an optional monthly limit. No salary. */
+    TRACKING,
+}
+
+/**
+ * Settings from the Profile screen plus the user's editable lists.
+ *
+ * In tracking mode [salaryDay] and [salary] are kept (or placeholders for someone who never set a
+ * salary) but not used, so switching back to salary mode finds them as they were.
+ */
 data class Profile(
     val salaryDay: Int,
     val salary: Money,
@@ -40,11 +54,17 @@ data class Profile(
     val fixedDeductions: List<FixedDeduction>,
     /** Spreadsheet imports that can still be undone, oldest first. */
     val imports: List<ImportRecord> = emptyList(),
+    val mode: AppMode = AppMode.SALARY,
+    /** Tracking mode's spending target for each calendar month; null when none is set. */
+    val monthlyLimit: Money? = null,
 ) {
     init {
         require(salaryDay in 1..31) { "Salary day must be 1–31, was $salaryDay" }
         require(!salary.isNegative) { "Salary cannot be negative" }
+        require(monthlyLimit == null || monthlyLimit.isPositive) { "Monthly limit must be positive" }
     }
+
+    val isTracking: Boolean get() = mode == AppMode.TRACKING
 
     val paymentMethodsById: Map<String, PaymentMethod> get() = paymentMethods.associateBy { it.id }
 }

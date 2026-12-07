@@ -40,6 +40,9 @@ data class ProfileFile(
     val paymentMethods: List<PaymentMethodJson>,
     val fixedDeductions: List<FixedDeductionJson> = emptyList(),
     val imports: List<ImportRecordJson> = emptyList(),
+    /** "salary" or "tracking". Anything else reads as salary. */
+    val mode: String = "salary",
+    val monthlyLimitPaise: Long? = null,
 )
 
 @Serializable

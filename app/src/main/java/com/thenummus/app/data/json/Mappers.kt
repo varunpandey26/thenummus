@@ -11,6 +11,7 @@ import com.thenummus.app.domain.model.FixedDeduction
 import com.thenummus.app.domain.model.ImportRecord
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.PaymentMethod
+import com.thenummus.app.domain.model.AppMode
 import com.thenummus.app.domain.model.Profile
 import com.thenummus.app.domain.model.TransferKind
 import java.time.LocalDate
@@ -29,6 +30,8 @@ fun Profile.toJson(updatedAt: Long) = ProfileFile(
     imports = imports.map {
         ImportRecordJson(it.id, it.date.toString(), it.fileName, it.entryCount, it.categoryIds, it.paymentMethodIds)
     },
+    mode = if (mode == AppMode.TRACKING) "tracking" else "salary",
+    monthlyLimitPaise = monthlyLimit?.paise,
 )
 
 fun ProfileFile.toDomain() = Profile(
@@ -42,6 +45,8 @@ fun ProfileFile.toDomain() = Profile(
     imports = imports.map {
         ImportRecord(it.id, LocalDate.parse(it.date), it.fileName, it.entryCount, it.categoryIds, it.paymentMethodIds)
     },
+    mode = if (mode == "tracking") AppMode.TRACKING else AppMode.SALARY,
+    monthlyLimit = monthlyLimitPaise?.takeIf { it > 0 }?.let(::Money),
 )
 
 // Entries

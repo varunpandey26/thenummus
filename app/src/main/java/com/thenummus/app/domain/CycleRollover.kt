@@ -32,6 +32,8 @@ object CycleRollover {
         fixedDeductions: List<FixedDeduction>,
         balances: Balances,
         newId: () -> String,
+        /** Tracking mode: cycles are calendar months, and ending one moves nothing to Savings or Debt. */
+        tracking: Boolean = false,
     ): RolloverResult {
         var cycle = current
         var bal = balances
@@ -47,6 +49,11 @@ object CycleRollover {
             newEntries += added
 
             if (!today.isAfter(cycle.end)) break
+
+            if (tracking) {
+                cycle = Cycle.after(cycle, 1, Money.ZERO)
+                continue
+            }
 
             val summary = CycleCalculator.summarize(cycle, allEntries, paymentMethods, fixedDeductions)
             val result = CycleResult(

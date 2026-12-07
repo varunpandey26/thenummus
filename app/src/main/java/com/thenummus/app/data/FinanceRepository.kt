@@ -13,8 +13,13 @@ import com.thenummus.app.domain.Cycle
 import com.thenummus.app.domain.CycleCalculator
 import com.thenummus.app.domain.CycleResult
 import com.thenummus.app.domain.CycleRollover
-import com.thenummus.app.domain.CycleSummary
 import com.thenummus.app.domain.FixedDeductionSchedule
+import com.thenummus.app.domain.Period
+import com.thenummus.app.domain.Periods
+import com.thenummus.app.domain.TrackingCalculator
+import com.thenummus.app.domain.TrackingSummary
+import com.thenummus.app.domain.model.AppMode
+import com.thenummus.app.domain.CycleSummary
 import com.thenummus.app.domain.model.BalanceTransfer
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Entry
@@ -47,8 +52,19 @@ data class FinanceData(
     val cycleResults: List<CycleResult>,
     val transfers: List<BalanceTransfer>,
 ) {
+    val isTracking: Boolean get() = profile.isTracking
+
     fun summary(): CycleSummary =
         CycleCalculator.summarize(currentCycle, entries, profile.paymentMethodsById, profile.fixedDeductions)
+
+    /** Tracking mode's view of the current month. */
+    fun trackingSummary(): TrackingSummary =
+        TrackingCalculator.summarize(currentCycle, entries, profile.paymentMethodsById, profile.fixedDeductions, profile.monthlyLimit)
+
+    /** Cycles (salary mode) or months (tracking mode) to show in History, newest first. */
+    fun periods(): List<Period> =
+        if (isTracking) Periods.months(currentCycle, entries)
+        else Periods.salary(currentCycle, cycleResults, entries, profile.salaryDay)
 }
 
 sealed interface FinanceState {
@@ -116,15 +132,21 @@ class FinanceRepository(
         if (s is FinanceState.Loading || s is FinanceState.Failed) load()
     }
 
-    /** First run: saves the salary details with the default categories and payment methods. */
-    suspend fun setUp(salaryDay: Int, salary: Money) = mutex.withLock {
+    /** First run in salary mode: saves the salary details with the default categories and payment methods. */
+    suspend fun setUp(salaryDay: Int, salary: Money) = setUp(AppMode.SALARY, salaryDay, salary)
+
+    /** First run in tracking mode: no salary, months instead of cycles. */
+    suspend fun setUpTracking() = setUp(AppMode.TRACKING, 1, Money.ZERO)
+
+    private suspend fun setUp(mode: AppMode, salaryDay: Int, salary: Money) = mutex.withLock {
         withContext(io) {
             check(_state.value == FinanceState.NeedsSetup) { "Already set up" }
-            val profile = Profile(salaryDay, salary, defaultCategories(), defaultPaymentMethods(), emptyList())
+            val profile = Profile(salaryDay, salary, defaultCategories(), defaultPaymentMethods(), emptyList(), mode = mode)
             val data = FinanceData(
                 profile = profile,
                 entries = emptyList(),
-                currentCycle = Cycle.containing(today(), salaryDay, salary),
+                currentCycle = if (mode == AppMode.TRACKING) TrackingCalculator.monthOf(today())
+                else Cycle.containing(today(), salaryDay, salary),
                 balances = Balances(),
                 cycleResults = emptyList(),
                 transfers = emptyList(),
@@ -169,7 +191,8 @@ class FinanceRepository(
     }
 
     private fun requireEditableDate(data: FinanceData, date: LocalDate) {
-        if (date.isBefore(data.currentCycle.start)) {
+        // Tracking mode closes nothing, so any past month can be changed.
+        if (!data.isTracking && date.isBefore(data.currentCycle.start)) {
             throw EntryNotEditableException("Entries before ${data.currentCycle.start} belong to a closed cycle")
         }
         if (date.isAfter(today())) throw EntryNotEditableException("Entries cannot be dated in the future")
@@ -183,6 +206,55 @@ class FinanceRepository(
      */
     suspend fun updateProfile(transform: (Profile) -> Profile) = mutate { data ->
         data.copy(profile = transform(data.profile)) to Unit
+    }
+
+    // Mode
+
+    /**
+     * Switches to just tracking spending. The salary cycle in progress isn't closed: it's replaced
+     * by the calendar month. Savings, Debt and past cycles are kept as they are, only hidden.
+     */
+    suspend fun switchToTracking() = mutate { data ->
+        if (data.isTracking) return@mutate data to Unit
+        val month = TrackingCalculator.monthOf(today())
+        val next = data.copy(
+            profile = data.profile.copy(mode = AppMode.TRACKING),
+            currentCycle = month.copy(appliedDeductionIds = carriedDeductions(data, month)),
+        )
+        rolledOver(next) to Unit
+    }
+
+    /**
+     * Switches to salary budgeting. The first cycle starts on the latest salary day, but never
+     * inside a cycle the app already closed. Entries before it stay for looking back in History.
+     */
+    suspend fun switchToSalary(salaryDay: Int, salary: Money) = mutate { data ->
+        if (!data.isTracking) return@mutate data to Unit
+        val natural = Cycle.containing(today(), salaryDay, salary)
+        val afterClosed = data.cycleResults.maxOfOrNull { it.end }?.plusDays(1)
+        val start = if (afterClosed != null && afterClosed.isAfter(natural.start)) afterClosed else natural.start
+        val cycle = natural.copy(start = start)
+        val next = data.copy(
+            profile = data.profile.copy(mode = AppMode.SALARY, salaryDay = salaryDay, salary = salary),
+            currentCycle = cycle.copy(appliedDeductionIds = carriedDeductions(data, cycle)),
+        )
+        rolledOver(next) to Unit
+    }
+
+    /** Tracking mode's monthly limit; null removes it. Applies to the current month straight away. */
+    suspend fun setMonthlyLimit(limit: Money?) = mutate { data ->
+        data.copy(profile = data.profile.copy(monthlyLimit = limit?.takeIf { it.isPositive })) to Unit
+    }
+
+    /**
+     * Deductions the old cycle already dealt with on a date inside [next], so the switch doesn't take
+     * them again. Ones with an entry are caught anyway; this also keeps the ones skipped on purpose.
+     */
+    private fun carriedDeductions(data: FinanceData, next: Cycle): Set<String> {
+        val old = data.currentCycle
+        return data.profile.fixedDeductions
+            .filter { it.id in old.appliedDeductionIds && FixedDeductionSchedule.dueDate(it, old) in next }
+            .mapTo(HashSet()) { it.id }
     }
 
     // Fixed deductions
@@ -226,7 +298,7 @@ class FinanceRepository(
             entries.forEach { e ->
                 require(e.importId == record.id) { "Entry ${e.id} isn't part of import ${record.id}" }
                 if (e.date.isAfter(today())) throw EntryNotEditableException("Entries cannot be dated in the future")
-                if (!e.date.isBefore(appStart) && e.date.isBefore(data.currentCycle.start)) {
+                if (!data.isTracking && !e.date.isBefore(appStart) && e.date.isBefore(data.currentCycle.start)) {
                     throw EntryNotEditableException("Entries on ${e.date} belong to a closed cycle")
                 }
             }
@@ -302,6 +374,7 @@ class FinanceRepository(
             fixedDeductions = data.profile.fixedDeductions,
             balances = data.balances,
             newId = ::newId,
+            tracking = data.isTracking,
         )
         return data.copy(
             entries = data.entries + r.newEntries,
@@ -371,7 +444,8 @@ class FinanceRepository(
             profile = profile,
             entries = entries,
             currentCycle = balancesFile?.currentCycle?.toDomain()
-                ?: Cycle.containing(today(), profile.salaryDay, profile.salary),
+                ?: if (profile.isTracking) TrackingCalculator.monthOf(today())
+                else Cycle.containing(today(), profile.salaryDay, profile.salary),
             balances = balancesFile?.balances() ?: Balances(),
             cycleResults = balancesFile?.cycleResults?.map { it.toDomain() }.orEmpty(),
             transfers = balancesFile?.transfers?.map { it.toDomain() }.orEmpty(),
