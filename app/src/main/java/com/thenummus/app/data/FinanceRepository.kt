@@ -109,6 +109,12 @@ class FinanceRepository(
         }
     }
 
+    /** Loads unless already loaded (or set up). Safe to call from the UI and from background work. */
+    suspend fun loadIfNeeded() {
+        val s = _state.value
+        if (s is FinanceState.Loading || s is FinanceState.Failed) load()
+    }
+
     /** First run: saves the salary details with the default categories and payment methods. */
     suspend fun setUp(salaryDay: Int, salary: Money) = mutex.withLock {
         withContext(io) {

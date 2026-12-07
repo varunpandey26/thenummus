@@ -18,7 +18,8 @@ class AppViewModel @Inject constructor(
     val state: StateFlow<FinanceState> = repository.state
 
     init {
-        viewModelScope.launch { repository.load() }
+        // The daily worker may have loaded the data already in this process.
+        viewModelScope.launch { repository.loadIfNeeded() }
     }
 
     fun onAppVisible() {
