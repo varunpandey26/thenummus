@@ -127,6 +127,19 @@ class AiRepositoryTest {
     }
 
     @Test
+    fun `the Drive copy of secrets carries the key, and each phone re-encrypts it`() = runTest {
+        val (_, ai, store) = setUp()
+        ai.saveKey("AIza-good")
+        val local = store.readBytes(FileNames.SECRETS)!!
+        val remote = ai.syncTransform.toRemote(local).toString(Charsets.UTF_8)
+        assertTrue(remote.contains("\"geminiKey\": \"AIza-good\""))
+        assertTrue(remote.contains("\"geminiKeyEncrypted\": null"))
+        val back = ai.syncTransform.toLocal(remote.toByteArray()).toString(Charsets.UTF_8)
+        assertFalse(back.contains("AIza-good"))
+        assertTrue(back.contains("\"geminiKey\": null"))
+    }
+
+    @Test
     fun `a bad key is not saved`() = runTest {
         val (_, ai, _) = setUp()
         val error = runCatching { ai.saveKey("bad") }.exceptionOrNull()

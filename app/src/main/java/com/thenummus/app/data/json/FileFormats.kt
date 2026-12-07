@@ -16,6 +16,12 @@ object FileNames {
     const val SECRETS = "secrets.json"
     /** Cache of the AI summary. Kept on the phone only; it is cheap to make again. */
     const val SUMMARY = "summary.json"
+    /** Sync bookkeeping (what still needs uploading, last sync). Phone only. */
+    const val SYNC_STATE = "sync-state.json"
+
+    /** Files backed up to Drive. Everything else stays on the phone. */
+    fun isSynced(name: String) = name == PROFILE || name == BALANCES || name == SECRETS || ledgerYear(name) != null
+
     private val LEDGER = Regex("""ledger-(\d{4})\.json""")
 
     fun ledger(year: Int) = "ledger-$year.json"
@@ -128,6 +134,8 @@ data class SecretsFile(
     val updatedAt: Long,
     /** Base64 of IV + AES-GCM ciphertext. Null when no key is set. */
     val geminiKeyEncrypted: String? = null,
+    /** Only in the Drive copy, which each phone re-encrypts with its own Keystore key. Never on the phone. */
+    val geminiKey: String? = null,
     /** The Gemini model picked when the key was saved, e.g. "gemini-flash-latest". */
     val geminiModel: String? = null,
     val summaryEnabled: Boolean = true,
@@ -141,4 +149,15 @@ data class SummaryFile(
     val text: String,
     /** True when written by Gemini; false for the app's own "nothing logged" line. */
     val fromAi: Boolean,
+)
+
+@Serializable
+data class SyncStateFile(
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    /** Local files changed since they were last uploaded. */
+    val pending: List<String> = emptyList(),
+    /** Epoch millis of the last sync that finished without errors, or null if never. */
+    val lastSyncedAt: Long? = null,
+    /** The Google account signed in on this phone, or null. */
+    val accountEmail: String? = null,
 )

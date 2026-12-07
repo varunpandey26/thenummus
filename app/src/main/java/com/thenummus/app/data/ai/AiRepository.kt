@@ -6,6 +6,7 @@ import com.thenummus.app.data.json.FileNames
 import com.thenummus.app.data.json.JsonFileStore
 import com.thenummus.app.data.json.SecretsFile
 import com.thenummus.app.data.json.SummaryFile
+import com.thenummus.app.data.sync.SyncTransform
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -133,6 +134,31 @@ class AiRepository(
             _summary.value = result
         }
     }
+
+    /** Reads the files again after sync brought newer ones from Drive. */
+    suspend fun reload() = mutex.withLock {
+        withContext(io) {
+            loaded = false
+            loadLocked()
+        }
+    }
+
+    /** secrets.json travels to Drive with the key in plain text, and is re-encrypted here on download. */
+    val syncTransform: SyncTransform = object : SyncTransform {
+        override fun toRemote(local: ByteArray): ByteArray {
+            val f = json.decodeFromString(SecretsFile.serializer(), local.toString(Charsets.UTF_8))
+            val remote = f.copy(geminiKey = f.geminiKeyEncrypted?.let(cipher::decrypt), geminiKeyEncrypted = null)
+            return json.encodeToString(SecretsFile.serializer(), remote).toByteArray(Charsets.UTF_8)
+        }
+
+        override fun toLocal(remote: ByteArray): ByteArray {
+            val f = json.decodeFromString(SecretsFile.serializer(), remote.toString(Charsets.UTF_8))
+            val local = f.copy(geminiKeyEncrypted = f.geminiKey?.let(cipher::encrypt), geminiKey = null)
+            return json.encodeToString(SecretsFile.serializer(), local).toByteArray(Charsets.UTF_8)
+        }
+    }
+
+    private val json = JsonFileStore.DefaultJson
 
     private fun writeSecrets(encryptedKey: String?, model: String?, summaryEnabled: Boolean) {
         store.write(
