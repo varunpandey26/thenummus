@@ -53,8 +53,14 @@ data class TrendsUi(
 
         /** [selected] null picks the current period. */
         fun from(data: FinanceData, selected: Int?): TrendsUi {
-            val periods = if (data.isTracking) Periods.lastMonths(data.currentCycle, PERIODS)
-            else data.periods().take(PERIODS).reversed()
+            // Tracking: months before the first entry would only be empty bars, so they're left off.
+            val firstEntry = data.entries.minOfOrNull { it.date }
+            val periods = if (data.isTracking) {
+                Periods.lastMonths(data.currentCycle, PERIODS)
+                    .dropWhile { it.kind != Period.Kind.CURRENT && (firstEntry == null || firstEntry.isAfter(it.end)) }
+            } else {
+                data.periods().take(PERIODS).reversed()
+            }
             val methods = data.profile.paymentMethodsById
             val totals = periods.map { Spending.totals(data.entries, it.start, it.end, methods) }
             val bars = periods.mapIndexed { i, p ->

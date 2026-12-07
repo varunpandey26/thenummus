@@ -30,7 +30,8 @@ data class AiSettings(val hasKey: Boolean, val model: String?, val summaryEnable
 
 /** What Home shows in the summary card. */
 sealed interface DailySummary {
-    data class Ready(val day: LocalDate, val text: String, val fromAi: Boolean) : DailySummary
+    /** [tracking]: written for tracking mode, so a mode switch asks for a new one. */
+    data class Ready(val day: LocalDate, val text: String, val fromAi: Boolean, val tracking: Boolean = false) : DailySummary
     data class Failed(val day: LocalDate, val message: String, val retryable: Boolean) : DailySummary
 }
 
@@ -67,7 +68,7 @@ class AiRepository(
         val s = store.read(FileNames.SECRETS, SecretsFile.serializer())
         _settings.value = AiSettings(s?.geminiKeyEncrypted != null, s?.geminiModel, s?.summaryEnabled ?: true)
         _summary.value = store.read(FileNames.SUMMARY, SummaryFile.serializer())?.let {
-            DailySummary.Ready(LocalDate.parse(it.date), it.text, it.fromAi)
+            DailySummary.Ready(LocalDate.parse(it.date), it.text, it.fromAi, it.tracking)
         }
         loaded = true
     }
@@ -116,27 +117,27 @@ class AiRepository(
         withContext(io) {
             loadLocked()
             val day = LocalDate.now(clock).minusDays(1)
+            val data = (finance.state.value as? FinanceState.Ready)?.data ?: return@withContext
             val current = _summary.value
-            if (current is DailySummary.Ready && current.day == day) return@withContext
+            if (current is DailySummary.Ready && current.day == day && current.tracking == data.isTracking) return@withContext
             if (current is DailySummary.Failed && current.day == day && !current.retryable) return@withContext
             val settings = _settings.value
             if (!settings.hasKey || !settings.summaryEnabled || settings.model == null) return@withContext
-            val data = (finance.state.value as? FinanceState.Ready)?.data ?: return@withContext
 
             val prompt = SummaryPrompt.build(data, day)
             val result = if (prompt == null) {
-                DailySummary.Ready(day, SummaryPrompt.quietDay(day), fromAi = false)
+                DailySummary.Ready(day, SummaryPrompt.quietDay(day), fromAi = false, tracking = data.isTracking)
             } else {
                 try {
                     val secrets = store.read(FileNames.SECRETS, SecretsFile.serializer())
                     val key = cipher.decrypt(secrets?.geminiKeyEncrypted ?: return@withContext)
-                    DailySummary.Ready(day, HttpGeminiApi.withFallback(settings.model) { m -> api.generate(key, m, prompt) }, fromAi = true)
+                    DailySummary.Ready(day, HttpGeminiApi.withFallback(settings.model) { m -> api.generate(key, m, prompt) }, fromAi = true, tracking = data.isTracking)
                 } catch (e: GeminiException) {
                     DailySummary.Failed(day, e.message ?: "Couldn't get the summary.", e.retryable)
                 }
             }
             if (result is DailySummary.Ready) {
-                store.write(FileNames.SUMMARY, SummaryFile.serializer(), SummaryFile(date = day.toString(), text = result.text, fromAi = result.fromAi))
+                store.write(FileNames.SUMMARY, SummaryFile.serializer(), SummaryFile(date = day.toString(), text = result.text, fromAi = result.fromAi, tracking = result.tracking))
             }
             _summary.value = result
         }

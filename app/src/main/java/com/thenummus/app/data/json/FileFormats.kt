@@ -166,6 +166,8 @@ data class SummaryFile(
     val text: String,
     /** True when written by Gemini; false for the app's own "nothing logged" line. */
     val fromAi: Boolean,
+    /** Written for tracking mode; a summary from the other mode is replaced. */
+    val tracking: Boolean = false,
 )
 
 @Serializable

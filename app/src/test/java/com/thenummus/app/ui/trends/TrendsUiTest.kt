@@ -33,7 +33,7 @@ class TrendsUiTest {
     )
 
     @Test
-    fun `tracking shows the last six months, with an average of months that had spending`() {
+    fun `tracking shows up to six months, with an average of months that had spending`() {
         val entries = listOf(
             expense(1_000, d(2026, 10, 5)),
             expense(3_000, d(2026, 11, 5), CARD),
@@ -41,8 +41,9 @@ class TrendsUiTest {
             expense(500, d(2026, 12, 2), category = "home"),
         )
         val ui = TrendsUi.from(data(entries, AppMode.TRACKING, current = Cycle(d(2026, 12, 1), d(2026, 12, 31), Money.ZERO)), null)
-        assertEquals(listOf("Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), ui.bars.map { it.label })
-        assertEquals(5, ui.selected)
+        // Months before the first entry are left off.
+        assertEquals(listOf("Oct", "Nov", "Dec"), ui.bars.map { it.label })
+        assertEquals(2, ui.selected)
         assertEquals(rs(500), ui.spent)
         assertEquals(rs(2_000), ui.average) // Oct and Nov; the card bill isn't counted
         assertEquals("Nov", ui.previousLabel)

@@ -85,7 +85,7 @@ fun TrendsScreen(viewModel: TrendsViewModel = hiltViewModel()) {
                     }
                 }
                 BarChart(t, onSelect = viewModel::select)
-                Text("Tap a bar to see that ${t.unit}.", style = NummusType.label, color = c.muted)
+                if (t.bars.size > 1) Text("Tap a bar to see that ${t.unit}.", style = NummusType.label, color = c.muted)
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -136,6 +136,7 @@ private fun BarChart(t: TrendsUi, onSelect: (Int) -> Unit) {
     val top = maxOf(t.bars.maxOf { it.spent.paise }, t.average?.paise ?: 0L).coerceAtLeast(1L).toFloat()
     val avgFraction = t.average?.let { it.paise / top }
     val chartHeight = 140.dp
+    val empty = (TrendsUi.PERIODS - t.bars.size).coerceAtLeast(0)
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -157,6 +158,8 @@ private fun BarChart(t: TrendsUi, onSelect: (Int) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
+            // Always six slots, filled from the right, so one or two bars don't stretch across the card.
+            repeat(empty) { Spacer(Modifier.weight(1f)) }
             t.bars.forEachIndexed { i, bar ->
                 val on = i == t.selected
                 val fraction by animateFloatAsState(bar.spent.paise / top, tween(500), label = "bar")
@@ -180,6 +183,7 @@ private fun BarChart(t: TrendsUi, onSelect: (Int) -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            repeat(empty) { Spacer(Modifier.weight(1f)) }
             t.bars.forEachIndexed { i, bar ->
                 val on = i == t.selected
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {

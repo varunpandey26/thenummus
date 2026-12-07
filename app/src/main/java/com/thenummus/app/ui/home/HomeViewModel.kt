@@ -10,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,12 +36,18 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Yesterday's summary, only while a key is set and the summary is switched on. */
-    val summary: StateFlow<DailySummary?> = combine(ai.settings, ai.summary) { settings, summary ->
-        summary.takeIf { settings.hasKey && settings.summaryEnabled }
+    val summary: StateFlow<DailySummary?> = combine(ai.settings, ai.summary, repository.state) { settings, summary, state ->
+        val tracking = (state as? FinanceState.Ready)?.data?.isTracking
+        // One written for the other mode waits to be replaced rather than talk about the wrong thing.
+        val stale = summary is DailySummary.Ready && tracking != null && summary.tracking != tracking
+        summary.takeIf { settings.hasKey && settings.summaryEnabled && !stale }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
-        refreshSummary()
+        // On open, and again after switching modes.
+        viewModelScope.launch {
+            repository.state.map { (it as? FinanceState.Ready)?.data?.isTracking }.distinctUntilChanged().collect { refreshSummary() }
+        }
     }
 
     fun refreshSummary() {
