@@ -35,6 +35,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thenummus.app.data.device.DeviceSettings
+import com.thenummus.app.data.json.Appearance
 import com.thenummus.app.data.json.DeviceFile
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusType
@@ -57,6 +58,25 @@ class ReminderViewModel @Inject constructor(
     fun update(change: (DeviceFile) -> DeviceFile) {
         settings.update(change)
         Reminders.schedule(context, settings.state.value, changed = true)
+    }
+}
+
+/** The "Appearance" group in Settings: light, dark or follow the phone. Per phone, so it lives with reminders. */
+@Composable
+fun AppearanceGroup(viewModel: ReminderViewModel = hiltViewModel()) {
+    val s by viewModel.state.collectAsStateWithLifecycle()
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    GroupLabel("Appearance")
+    SettingsGroup(listOf({ SettingsRow("Theme", Appearance.label(s.appearance)) { choosing = true } }))
+    if (choosing) {
+        ChoiceDialog(
+            title = "Theme",
+            options = listOf(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK),
+            selected = s.appearance,
+            label = Appearance::label,
+            onChoose = { choice -> choosing = false; viewModel.update { it.copy(appearance = choice) } },
+            onDismiss = { choosing = false },
+        )
     }
 }
 

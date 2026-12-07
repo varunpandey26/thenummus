@@ -190,6 +190,8 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
 
             ReminderGroup()
 
+            AppearanceGroup()
+
             GroupLabel("Gemini AI")
             SettingsGroup(
                 buildList {

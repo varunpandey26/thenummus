@@ -187,4 +187,26 @@ data class DeviceFile(
     val reminderMinutes: Int = 21 * 60,
     /** A notification the day before a fixed deduction is taken. */
     val deductionAlerts: Boolean = false,
+    /** "system", "light" or "dark". Per phone, like the lock. */
+    val appearance: String = Appearance.SYSTEM,
 )
+
+/** The app's colour scheme choice, stored in [DeviceFile.appearance]. */
+object Appearance {
+    const val SYSTEM = "system"
+    const val LIGHT = "light"
+    const val DARK = "dark"
+
+    /** Whether to draw dark, given what the phone itself is set to. Unknown values follow the phone. */
+    fun isDark(appearance: String, systemDark: Boolean): Boolean = when (appearance) {
+        LIGHT -> false
+        DARK -> true
+        else -> systemDark
+    }
+
+    fun label(appearance: String): String = when (appearance) {
+        LIGHT -> "Light"
+        DARK -> "Dark"
+        else -> "System default"
+    }
+}

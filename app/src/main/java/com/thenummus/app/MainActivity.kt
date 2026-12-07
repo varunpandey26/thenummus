@@ -1,9 +1,19 @@
 package com.thenummus.app
 
+import android.app.UiModeManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import com.thenummus.app.data.device.DeviceSettings
+import com.thenummus.app.data.json.Appearance
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -33,6 +43,7 @@ import javax.inject.Inject
 class MainActivity : FragmentActivity(), Authenticator {
 
     @Inject lateinit var appLock: AppLock
+    @Inject lateinit var deviceSettings: DeviceSettings
 
     private lateinit var prompt: BiometricPrompt
     private var cancelling = false
@@ -63,8 +74,25 @@ class MainActivity : FragmentActivity(), Authenticator {
             lifecycleScope.launch { appLock.enabled.collect { setRecentsScreenshotEnabled(!it) } }
         }
 
+        // Android 12+ can hold the choice itself, so the launch screen and window background match too.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            lifecycleScope.launch {
+                deviceSettings.state.map { it.appearance }.distinctUntilChanged().collect { applySystemNightMode(it) }
+            }
+        }
+
         setContent {
-            ThenummusTheme {
+            val device by deviceSettings.state.collectAsStateWithLifecycle()
+            val dark = Appearance.isDark(device.appearance, isSystemInDarkTheme())
+            // Bars follow the app's choice, not just the phone's (the 3-button bar's scrim, mainly).
+            DisposableEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+                )
+                onDispose {}
+            }
+            ThenummusTheme(darkTheme = dark) {
                 CompositionLocalProvider(LocalAuthenticator provides this) {
                     val locked by appLock.locked.collectAsStateWithLifecycle()
                     Box {
@@ -111,7 +139,21 @@ class MainActivity : FragmentActivity(), Authenticator {
         prompt.authenticate(info)
     }
 
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun applySystemNightMode(appearance: String) {
+        val mode = when (appearance) {
+            Appearance.LIGHT -> UiModeManager.MODE_NIGHT_NO
+            Appearance.DARK -> UiModeManager.MODE_NIGHT_YES
+            else -> UiModeManager.MODE_NIGHT_AUTO
+        }
+        getSystemService(UiModeManager::class.java)?.setApplicationNightMode(mode)
+    }
+
     private companion object {
+        // androidx's own default scrims for the 3-button navigation bar.
+        val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+        val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
         // Weak biometrics or the screen lock: the one combination that works on every Android version we support.
         const val AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
     }
