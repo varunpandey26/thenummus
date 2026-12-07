@@ -263,7 +263,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", NummusIcons.Home),
     Cards("Cards", NummusIcons.Card),
-    Balances("Balances", NummusIcons.Balances),
+    Trends("Trends", NummusIcons.Trends),
     History("History", NummusIcons.History),
 }
 
@@ -285,7 +285,7 @@ fun BottomBar(current: Tab, onSelect: (Tab) -> Unit, onAdd: () -> Unit) {
             TabItem(Tab.Home, current, onSelect, Modifier.weight(1f))
             TabItem(Tab.Cards, current, onSelect, Modifier.weight(1f))
             Spacer(Modifier.weight(1f))
-            TabItem(Tab.Balances, current, onSelect, Modifier.weight(1f))
+            TabItem(Tab.Trends, current, onSelect, Modifier.weight(1f))
             TabItem(Tab.History, current, onSelect, Modifier.weight(1f))
         }
         Box(

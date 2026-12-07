@@ -33,6 +33,7 @@ object NummusIcons {
     val Home = stroke("Home", "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z")
     val Card = stroke("Card", "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M3 10h18")
     val Balances = stroke("Balances", "M4 7h16M4 12h10M4 17h6")
+    val Trends = stroke("Trends", "M4 20h16", "M7 16v-4M12 16V7M17 16v-7")
     val History = stroke("History", circle(12f, 12f, 9f), "M12 7v5l3 2")
     val Profile = stroke("Profile", circle(12f, 8f, 4f), "M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6")
     val Sparkle = stroke("Sparkle", "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z")

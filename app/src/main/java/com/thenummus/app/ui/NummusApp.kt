@@ -62,10 +62,12 @@ import com.thenummus.app.ui.settings.SettingsScreen
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.ui.theme.StatusBarIcons
+import com.thenummus.app.ui.trends.TrendsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable object HomeRoute
 @Serializable object CardsRoute
+@Serializable object TrendsRoute
 @Serializable object BalancesRoute
 @Serializable object HistoryRoute
 /** [entryId] set: edit that entry. Its name must match AddEntryViewModel.ENTRY_ID. */
@@ -102,7 +104,7 @@ private fun MainNav() {
     val destination = entry?.destination
     val currentTab = when {
         destination?.hasRoute<CardsRoute>() == true -> Tab.Cards
-        destination?.hasRoute<BalancesRoute>() == true -> Tab.Balances
+        destination?.hasRoute<TrendsRoute>() == true -> Tab.Trends
         destination?.hasRoute<HistoryRoute>() == true -> Tab.History
         destination?.hasRoute<HomeRoute>() == true -> Tab.Home
         else -> null
@@ -160,10 +162,11 @@ private fun MainNav() {
             },
         ) {
             composable<HomeRoute> {
-                HomeScreen(onOpenSettings = { nav.navigate(SettingsRoute) }, onOpenTab = { nav.goToTab(it) })
+                HomeScreen(onOpenSettings = { nav.navigate(SettingsRoute) }, onOpenTab = { nav.goToTab(it) }, onOpenBalances = { nav.navigate(BalancesRoute) })
             }
             composable<CardsRoute> { CardsScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }) }
-            composable<BalancesRoute> { BalancesScreen() }
+            composable<TrendsRoute> { TrendsScreen() }
+            composable<BalancesRoute> { BalancesScreen(onBack = { nav.popBackStack() }) }
             composable<HistoryRoute> { HistoryScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }) }
             composable<SettingsRoute> {
                 SettingsScreen(
@@ -195,7 +198,7 @@ private const val TAB_MS = 180
 private const val PUSH_MS = 280
 
 private fun NavDestination.isTab() =
-    hasRoute<HomeRoute>() || hasRoute<CardsRoute>() || hasRoute<BalancesRoute>() || hasRoute<HistoryRoute>()
+    hasRoute<HomeRoute>() || hasRoute<CardsRoute>() || hasRoute<TrendsRoute>() || hasRoute<HistoryRoute>()
 
 private fun NavDestination.isSheet() = hasRoute<AddEntryRoute>()
 
@@ -207,7 +210,7 @@ private fun NavHostController.goToTab(tab: Tab) {
     val route: Any = when (tab) {
         Tab.Home -> HomeRoute
         Tab.Cards -> CardsRoute
-        Tab.Balances -> BalancesRoute
+        Tab.Trends -> TrendsRoute
         Tab.History -> HistoryRoute
     }
     navigate(route) {

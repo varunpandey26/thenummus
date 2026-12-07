@@ -58,6 +58,7 @@ import com.thenummus.app.ui.theme.categoryColor
 fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenTab: (Tab) -> Unit,
+    onOpenBalances: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     StatusBarIcons(lightIcons = true)
@@ -137,8 +138,8 @@ fun HomeScreen(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatTile("Cards", home.cardSpent, TileKind.Neutral, Modifier.weight(1f)) { onOpenTab(Tab.Cards) }
-                StatTile("Savings", home.savings, TileKind.Savings, Modifier.weight(1f)) { onOpenTab(Tab.Balances) }
-                StatTile("Debt", home.debt, TileKind.Debt, Modifier.weight(1f)) { onOpenTab(Tab.Balances) }
+                StatTile("Savings", home.savings, TileKind.Savings, Modifier.weight(1f), onOpenBalances)
+                StatTile("Debt", home.debt, TileKind.Debt, Modifier.weight(1f), onOpenBalances)
             }
             Spacer(Modifier.height(8.dp))
         }

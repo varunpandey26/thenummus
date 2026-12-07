@@ -36,7 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.ui.components.ButtonStyle
-import com.thenummus.app.ui.components.IndigoHeader
+import com.thenummus.app.ui.components.TitleHeader
 import com.thenummus.app.ui.components.NummusButton
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.format.formatRupees
@@ -48,7 +48,7 @@ import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.ui.theme.StatusBarIcons
 
 @Composable
-fun BalancesScreen(viewModel: BalancesViewModel = hiltViewModel()) {
+fun BalancesScreen(onBack: () -> Unit, viewModel: BalancesViewModel = hiltViewModel()) {
     StatusBarIcons(lightIcons = true)
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
@@ -57,8 +57,7 @@ fun BalancesScreen(viewModel: BalancesViewModel = hiltViewModel()) {
     var moving by rememberSaveable { mutableStateOf<BalanceMove?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        IndigoHeader {
-            Text("Savings & Debt", style = NummusType.screenTitle, color = Color.White)
+        TitleHeader("Savings & Debt", onBack = onBack) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Total("Savings", b.savings, b.savingsNote, c.savingsBg, c.savingsText, Modifier.weight(1f))
                 Total("Debt", b.debt, b.debtNote, c.debtBg, c.debtText, Modifier.weight(1f))
