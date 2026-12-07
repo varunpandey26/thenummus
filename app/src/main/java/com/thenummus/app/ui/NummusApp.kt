@@ -1,5 +1,15 @@
 package com.thenummus.app.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +20,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -18,6 +31,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -91,17 +105,58 @@ private fun MainNav() {
         destination?.hasRoute<HomeRoute>() == true -> Tab.Home
         else -> null
     }
+    // The bar keeps showing its last tab while it slides out.
+    var shownTab by remember { mutableStateOf(Tab.Home) }
+    if (currentTab != null) shownTab = currentTab
 
     Scaffold(
         containerColor = Nummus.colors.background,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         bottomBar = {
-            if (currentTab != null) {
-                BottomBar(current = currentTab, onSelect = { nav.goToTab(it) }, onAdd = { nav.navigate(AddEntryRoute()) })
+            // Slides away with the screen change instead of vanishing the moment a pushed screen starts.
+            AnimatedVisibility(
+                visible = currentTab != null,
+                enter = slideInVertically(tween(PUSH_MS)) { it },
+                exit = slideOutVertically(tween(PUSH_MS)) { it },
+            ) {
+                BottomBar(current = shownTab, onSelect = { nav.goToTab(it) }, onAdd = { nav.navigate(AddEntryRoute()) })
             }
         },
     ) { padding ->
-        NavHost(nav, startDestination = HomeRoute, modifier = Modifier.padding(padding)) {
+        NavHost(
+            nav,
+            startDestination = HomeRoute,
+            modifier = Modifier.padding(padding),
+            // Tabs swap with a quick fade, Add entry rises from the bottom, other screens slide in from the right.
+            enterTransition = {
+                when {
+                    targetState.destination.isSheet() -> sheetIn()
+                    initialState.destination.isTab() && targetState.destination.isTab() -> fadeIn(tween(TAB_MS))
+                    else -> slideInHorizontally(tween(PUSH_MS)) { it / 4 } + fadeIn(tween(PUSH_MS))
+                }
+            },
+            exitTransition = {
+                when {
+                    targetState.destination.isSheet() -> fadeOut(tween(PUSH_MS), targetAlpha = 0.6f)
+                    initialState.destination.isTab() && targetState.destination.isTab() -> fadeOut(tween(TAB_MS))
+                    else -> slideOutHorizontally(tween(PUSH_MS)) { -it / 8 } + fadeOut(tween(PUSH_MS))
+                }
+            },
+            popEnterTransition = {
+                when {
+                    initialState.destination.isSheet() -> fadeIn(tween(PUSH_MS), initialAlpha = 0.6f)
+                    initialState.destination.isTab() && targetState.destination.isTab() -> fadeIn(tween(TAB_MS))
+                    else -> slideInHorizontally(tween(PUSH_MS)) { -it / 8 } + fadeIn(tween(PUSH_MS))
+                }
+            },
+            popExitTransition = {
+                when {
+                    initialState.destination.isSheet() -> sheetOut()
+                    initialState.destination.isTab() && targetState.destination.isTab() -> fadeOut(tween(TAB_MS))
+                    else -> slideOutHorizontally(tween(PUSH_MS)) { it / 4 } + fadeOut(tween(PUSH_MS))
+                }
+            },
+        ) {
             composable<HomeRoute> {
                 HomeScreen(onOpenSettings = { nav.navigate(SettingsRoute) }, onOpenTab = { nav.goToTab(it) })
             }
@@ -131,6 +186,18 @@ private fun MainNav() {
         }
     }
 }
+
+private const val TAB_MS = 180
+private const val PUSH_MS = 280
+
+private fun NavDestination.isTab() =
+    hasRoute<HomeRoute>() || hasRoute<CardsRoute>() || hasRoute<BalancesRoute>() || hasRoute<HistoryRoute>()
+
+private fun NavDestination.isSheet() = hasRoute<AddEntryRoute>()
+
+private fun sheetIn(): EnterTransition = slideInVertically(tween(PUSH_MS)) { it / 3 } + fadeIn(tween(PUSH_MS))
+
+private fun sheetOut(): ExitTransition = slideOutVertically(tween(PUSH_MS)) { it / 3 } + fadeOut(tween(PUSH_MS))
 
 private fun NavHostController.goToTab(tab: Tab) {
     val route: Any = when (tab) {

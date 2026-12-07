@@ -1,10 +1,13 @@
 package com.thenummus.app.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -62,14 +65,20 @@ fun CoinMeter(
     val label = if (overspent) "−${-percent}%" else "$percent%"
     val description = if (overspent) "Overspent by ${-percent} percent" else "$percent percent left"
 
+    // The gold level eases to a new value instead of jumping when an entry is added or removed.
+    val level by animateFloatAsState(
+        targetValue = if (overspent) 0f else fraction.coerceIn(0.0, 1.0).toFloat(),
+        animationSpec = tween(600),
+        label = "coin level",
+    )
+
     Box(modifier.size(size).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val r = this.size.minDimension / 2f
             val rimPx = rim.toPx()
             val inner = r - rimPx
             drawCircle(colors.primaryDeep, radius = inner)
-            if (!overspent && fraction > 0) {
-                val level = (fraction.coerceAtMost(1.0)).toFloat()
+            if (level > 0f) {
                 val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, inner)) }
                 clipPath(clip) {
                     val top = center.y + inner - 2 * inner * level
