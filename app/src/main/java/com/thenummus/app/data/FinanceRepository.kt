@@ -14,9 +14,11 @@ import com.thenummus.app.domain.CycleCalculator
 import com.thenummus.app.domain.CycleResult
 import com.thenummus.app.domain.CycleRollover
 import com.thenummus.app.domain.CycleSummary
+import com.thenummus.app.domain.FixedDeductionSchedule
 import com.thenummus.app.domain.model.BalanceTransfer
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Entry
+import com.thenummus.app.domain.model.FixedDeduction
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.PaymentMethod
@@ -174,6 +176,34 @@ class FinanceRepository(
      */
     suspend fun updateProfile(transform: (Profile) -> Profile) = mutate { data ->
         data.copy(profile = transform(data.profile)) to Unit
+    }
+
+    // Fixed deductions
+
+    /**
+     * Adds or replaces a fixed deduction. If it would now be due on a day this cycle has already
+     * passed, and it wasn't running before (new, resumed, or moved to another day), it starts from
+     * the next cycle: the user has likely paid it by hand already. Returns true when that happened.
+     */
+    suspend fun saveFixedDeduction(deduction: FixedDeduction): Boolean = mutate { data ->
+        val list = data.profile.fixedDeductions
+        val old = list.firstOrNull { it.id == deduction.id }
+        val cycle = data.currentCycle
+        val wasRunning = old != null && old.active && old.dayOfMonth == deduction.dayOfMonth
+        val skip = deduction.active && !wasRunning && deduction.id !in cycle.appliedDeductionIds &&
+            !FixedDeductionSchedule.dueDate(deduction, cycle).isAfter(today())
+        val next = data.copy(
+            profile = data.profile.copy(
+                fixedDeductions = if (old == null) list + deduction else list.map { if (it.id == deduction.id) deduction else it },
+            ),
+            currentCycle = if (skip) cycle.copy(appliedDeductionIds = cycle.appliedDeductionIds + deduction.id) else cycle,
+        )
+        next to skip
+    }
+
+    /** Removes a fixed deduction. Entries it already made stay, labelled with its name. */
+    suspend fun deleteFixedDeduction(id: String) = mutate { data ->
+        data.copy(profile = data.profile.copy(fixedDeductions = data.profile.fixedDeductions.filterNot { it.id == id })) to Unit
     }
 
     // Savings & Debt

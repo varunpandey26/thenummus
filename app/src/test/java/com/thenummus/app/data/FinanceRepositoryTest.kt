@@ -215,4 +215,52 @@ class FinanceRepositoryTest {
         r.load()
         assertTrue(r.state.value is FinanceState.Failed)
     }
+
+    @Test
+    fun `a new deduction due later this cycle is applied on its day`() = runTest {
+        val r = readyRepo()
+        val skipped = r.saveFixedDeduction(FixedDeduction("rent", "Rent", Money.rupees(12_000), 15, null, r.upi))
+        assertEquals(false, skipped)
+        clock.date = LocalDate.of(2026, 12, 15)
+        r.refresh()
+        assertEquals(listOf("Rent"), r.data.entries.map { it.note })
+    }
+
+    @Test
+    fun `a new deduction whose day has passed starts next cycle`() = runTest {
+        val r = readyRepo()
+        val skipped = r.saveFixedDeduction(FixedDeduction("sip", "SIP", Money.rupees(3_000), 5, null, r.upi))
+        assertEquals(true, skipped)
+        r.refresh()
+        assertTrue(r.data.entries.isEmpty())
+        assertEquals(Money.ZERO, r.data.summary().committed)
+
+        clock.date = LocalDate.of(2027, 1, 5)
+        r.refresh()
+        assertEquals(listOf("SIP"), r.data.entries.map { it.note })
+    }
+
+    @Test
+    fun `changing only the amount of a running deduction does not skip it`() = runTest {
+        val r = readyRepo()
+        val rent = FixedDeduction("rent", "Rent", Money.rupees(12_000), 15, null, r.upi)
+        r.saveFixedDeduction(rent)
+        clock.date = LocalDate.of(2026, 12, 20)
+        val skipped = r.saveFixedDeduction(rent.copy(amount = Money.rupees(13_000)))
+        assertEquals(false, skipped)
+        r.refresh()
+        assertEquals(listOf(Money.rupees(13_000)), r.data.entries.map { it.amount })
+    }
+
+    @Test
+    fun `deleting a deduction keeps the entries it made`() = runTest {
+        val r = readyRepo()
+        r.saveFixedDeduction(FixedDeduction("rent", "Rent", Money.rupees(12_000), 15, null, r.upi))
+        clock.date = LocalDate.of(2026, 12, 15)
+        r.refresh()
+        r.deleteFixedDeduction("rent")
+        assertTrue(r.data.profile.fixedDeductions.isEmpty())
+        assertEquals(1, r.data.entries.size)
+        assertEquals(1, reloaded().data.entries.size)
+    }
 }

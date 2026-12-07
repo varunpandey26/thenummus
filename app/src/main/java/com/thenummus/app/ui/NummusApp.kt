@@ -33,6 +33,8 @@ import com.thenummus.app.ui.components.CoinMark
 import com.thenummus.app.ui.components.NummusButton
 import com.thenummus.app.ui.components.Tab
 import com.thenummus.app.ui.components.TitleHeader
+import com.thenummus.app.ui.deductions.DeductionEditScreen
+import com.thenummus.app.ui.deductions.DeductionsScreen
 import com.thenummus.app.ui.entry.AddEntryScreen
 import com.thenummus.app.ui.history.HistoryScreen
 import com.thenummus.app.ui.home.HomeScreen
@@ -56,6 +58,8 @@ import kotlinx.serialization.Serializable
 @Serializable object CategoriesRoute
 @Serializable object PaymentMethodsRoute
 @Serializable object DeductionsRoute
+/** [deductionId] null: a new deduction. Its name must match DeductionEditViewModel.DEDUCTION_ID. */
+@Serializable data class DeductionEditRoute(val deductionId: String? = null)
 
 @Composable
 fun NummusApp(appViewModel: AppViewModel = hiltViewModel()) {
@@ -115,7 +119,10 @@ private fun MainNav() {
             composable<ProfileRoute> { ProfileScreen(onBack = { nav.popBackStack() }) }
             composable<CategoriesRoute> { ComingSoon("Categories", onBack = { nav.popBackStack() }) }
             composable<PaymentMethodsRoute> { ComingSoon("Payment methods", onBack = { nav.popBackStack() }) }
-            composable<DeductionsRoute> { ComingSoon("Fixed deductions", onBack = { nav.popBackStack() }) }
+            composable<DeductionsRoute> {
+                DeductionsScreen(onBack = { nav.popBackStack() }, onEdit = { nav.navigate(DeductionEditRoute(it)) })
+            }
+            composable<DeductionEditRoute> { DeductionEditScreen(onDone = { nav.popBackStack() }) }
             composable<AddEntryRoute> { AddEntryScreen(onDone = { nav.popBackStack() }) }
         }
     }
