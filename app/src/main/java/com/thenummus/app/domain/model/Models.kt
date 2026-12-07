@@ -1,0 +1,59 @@
+package com.thenummus.app.domain.model
+
+import java.time.LocalDate
+
+enum class EntryType {
+    /** Money spent. Paid from salary, or from a credit card if the method is a card. */
+    EXPENSE,
+
+    /** Extra income (freelance, bonus…). Increases the current cycle's pool. */
+    INCOME,
+
+    /** Refund or cashback. Gives money back to the salary pool or the card, per payment method. */
+    REFUND,
+
+    /** Paying a credit card bill. A salary spend, but left out of the category breakdown. */
+    CARD_BILL_PAYMENT,
+}
+
+data class PaymentMethod(
+    val id: String,
+    val name: String,
+    val isCreditCard: Boolean,
+)
+
+data class Category(
+    val id: String,
+    val name: String,
+)
+
+data class Entry(
+    val id: String,
+    val type: EntryType,
+    val amount: Money,
+    val date: LocalDate,
+    val categoryId: String? = null,
+    val paymentMethodId: String? = null,
+    val note: String = "",
+    /** Set when this entry was created automatically from a fixed deduction. */
+    val fixedDeductionId: String? = null,
+) {
+    init {
+        require(amount.isPositive) { "Entry amount must be positive, was $amount" }
+    }
+}
+
+data class FixedDeduction(
+    val id: String,
+    val name: String,
+    val amount: Money,
+    val dayOfMonth: Int,
+    val categoryId: String?,
+    val paymentMethodId: String?,
+    val active: Boolean = true,
+) {
+    init {
+        require(amount.isPositive) { "Deduction amount must be positive" }
+        require(dayOfMonth in 1..31) { "Day of month must be 1–31, was $dayOfMonth" }
+    }
+}

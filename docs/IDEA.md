@@ -48,16 +48,20 @@ On salary day:
 2. **Positive** balance → added to **Savings**.
 3. **Negative** balance → added to **Debt**.
 4. A new cycle starts at 100%. Debt is **never** deducted from the new cycle automatically.
+5. If the app wasn't opened for a while, every missed cycle is closed in order when it next opens, with that cycle's fixed deductions applied first.
 
 ### 4.4 Savings & Debt
 - Both are running totals that build up across cycles.
 - The user can **move money between them** manually, for example using savings to clear debt.
-- Debt is repaid inside the Debt section. It never carries over into a cycle automatically.
+- Debt is repaid inside the Debt section. It never carries over into a cycle automatically. Debt paid off by other means can also be recorded there.
+- Neither total can go below zero.
 
 ### 4.5 Fixed deductions
 - The user sets each one with a name, amount, category and day of month.
-- On its day, it is **deducted automatically** as a salary spend.
+- On its day, it is **deducted automatically** as a salary spend, **once per cycle**. If the user deletes that entry (for example, rent wasn't paid this month), it is not added again that cycle.
 - Before its day, it shows as committed (see 4.2).
+- A deduction paid by credit card becomes a card spend and isn't counted as committed salary money.
+- Day 29–31 falls on the month's last day in shorter months. In the rare short cycle that has no matching day, the deduction falls on the cycle's last day.
 
 ### 4.6 Credit cards
 - The Card dashboard is separate and lists everything spent by credit card.
@@ -68,6 +72,7 @@ On salary day:
 ### 4.7 Refunds & cashback
 - A refund or cashback can be logged as money coming back in.
 - On a salary payment method, it adds back to the pool. On a card, it reduces the card spend total.
+- It also reduces that category's total in the breakdown.
 
 ## 5. Logging an entry
 
