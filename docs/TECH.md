@@ -51,8 +51,8 @@ One app module, with code grouped into three layers:
 - Sync retries
 
 ## AI (Gemini)
-- Calls the Gemini API directly with the user's own key. The model is a Flash-tier one suitable for the free tier, chosen when we build the feature.
-- One request per day: the previous day's entries go in, and a short summary comes back.
+- Calls the Gemini API directly with the user's own key. The model is a Flash-tier one suitable for the free tier. Model names change often, so the app doesn't hard-code one: when the key is saved it lists the models that key can use and picks `gemini-flash-latest` if offered, otherwise the newest plain Flash model (no Lite, image or preview variants), and stores that choice. Saving the key again picks afresh.
+- One request per day: the previous day's entries and the cycle totals go in, and a short summary comes back. A day with nothing logged gets a line from the app itself, without calling Gemini. The summary is cached on the phone only (`summary.json`, not synced).
 - The key is **synced to Drive** in its own file, `secrets.json`, so a new phone picks it up after sign-in.
   - On the phone it is stored encrypted (Android Keystore).
   - On Drive it sits in the hidden app folder, which only this app can open, and only with the user's Google account.

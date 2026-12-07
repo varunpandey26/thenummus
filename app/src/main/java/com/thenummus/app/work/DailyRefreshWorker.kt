@@ -8,6 +8,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.thenummus.app.data.FinanceRepository
+import com.thenummus.app.data.ai.AiRepository
 import com.thenummus.app.data.FinanceState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -19,19 +20,26 @@ import java.util.concurrent.TimeUnit
 /**
  * Runs once a day, shortly after midnight: closes a cycle on salary day (moving its leftover to
  * Savings or overspend to Debt) and applies fixed deductions that fell due. The app does the same
- * whenever it opens; this keeps Home right even if it isn't opened for a while.
+ * whenever it opens; this keeps Home right even if it isn't opened for a while. With a Gemini
+ * key set, it also writes the summary of yesterday.
  */
 @HiltWorker
 class DailyRefreshWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val repository: FinanceRepository,
+    private val ai: AiRepository,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         repository.loadIfNeeded()
         return when (repository.state.value) {
-            is FinanceState.Ready -> runCatching { repository.refresh() }.fold({ Result.success() }, { Result.retry() })
+            is FinanceState.Ready -> {
+                if (runCatching { repository.refresh() }.isFailure) return Result.retry()
+                // The AI summary is a nice-to-have: its failures never fail the job.
+                runCatching { ai.load(); ai.ensureYesterday() }
+                Result.success()
+            }
             // Not set up yet: nothing to do.
             FinanceState.NeedsSetup -> Result.success()
             else -> Result.retry()

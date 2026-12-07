@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +33,8 @@ import androidx.lifecycle.viewModelScope
 import com.thenummus.app.data.FinanceData
 import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
+import com.thenummus.app.data.ai.AiRepository
+import com.thenummus.app.data.ai.AiSettings
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.sum
 import com.thenummus.app.ui.components.SurfaceCard
@@ -41,10 +47,13 @@ import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.ui.theme.Radius
 import com.thenummus.app.ui.theme.StatusBarIcons
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class SettingsUi(
@@ -68,10 +77,44 @@ data class SettingsUi(
 }
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(repository: FinanceRepository) : ViewModel() {
+class SettingsViewModel @Inject constructor(
+    repository: FinanceRepository,
+    private val ai: AiRepository,
+) : ViewModel() {
     val ui: StateFlow<SettingsUi?> = repository.state
         .map { (it as? FinanceState.Ready)?.data?.let(SettingsUi::from) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val aiSettings: StateFlow<AiSettings> = ai.settings
+
+    private val _keyStatus = MutableStateFlow<Pair<Boolean, String?>>(false to null)
+    /** (checking the key, error) for the key dialog. */
+    val keyStatus: StateFlow<Pair<Boolean, String?>> = _keyStatus.asStateFlow()
+
+    init {
+        viewModelScope.launch { runCatching { ai.load() } }
+    }
+
+    fun saveKey(key: String, onDone: () -> Unit) {
+        _keyStatus.value = true to null
+        viewModelScope.launch {
+            runCatching { ai.saveKey(key) }
+                .onSuccess { _keyStatus.value = false to null; onDone() }
+                .onFailure { _keyStatus.value = false to (it.message ?: "Couldn't check the key.") }
+        }
+    }
+
+    fun removeKey(onDone: () -> Unit) {
+        viewModelScope.launch { runCatching { ai.removeKey() }.onSuccess { onDone() } }
+    }
+
+    fun clearKeyError() {
+        _keyStatus.value = false to null
+    }
+
+    fun setSummaryEnabled(enabled: Boolean) {
+        viewModelScope.launch { runCatching { ai.setSummaryEnabled(enabled) } }
+    }
 }
 
 /** Where each Settings row leads. */
@@ -87,6 +130,9 @@ class SettingsNav(
 fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewModel()) {
     StatusBarIcons(lightIcons = true)
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val ai by viewModel.aiSettings.collectAsStateWithLifecycle()
+    val keyStatus by viewModel.keyStatus.collectAsStateWithLifecycle()
+    var editingKey by rememberSaveable { mutableStateOf(false) }
     val s = ui ?: return
     val c = Nummus.colors
 
@@ -121,6 +167,43 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                     )
                 },
             ))
+
+            GroupLabel("AI summary")
+            SettingsGroup(
+                buildList {
+                    add { SettingsRow("Gemini API key", if (ai.hasKey) "Added" else "Not set") { viewModel.clearKeyError(); editingKey = true } }
+                    if (ai.hasKey) add { SettingsSwitchRow("Daily summary on Home", ai.summaryEnabled, viewModel::setSummaryEnabled) }
+                },
+            )
+            Text(
+                if (ai.hasKey) "Once a day, yesterday's entries and your cycle totals are sent to Gemini with your key to write a short summary."
+                else "Optional. Add your own free key from Google AI Studio to get a short summary of yesterday on Home.",
+                style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+    }
+
+    if (editingKey) {
+        val (checking, error) = keyStatus
+        TextFieldDialog(
+            title = "Gemini API key",
+            initial = "",
+            confirmLabel = if (checking) "Checking…" else "Save",
+            hint = if (ai.hasKey) "A key is saved. Paste a new one to replace it." else "Paste the key from aistudio.google.com. It's stored encrypted on this phone.",
+            error = error,
+            onConfirm = { if (!checking) viewModel.saveKey(it) { editingKey = false } },
+            onDismiss = { editingKey = false },
+        ) {
+            if (ai.hasKey) {
+                Text(
+                    "Remove key",
+                    style = NummusType.bodyStrong, color = c.debtText,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(role = Role.Button) { viewModel.removeKey { editingKey = false } }
+                        .padding(vertical = 8.dp),
+                )
+            }
         }
     }
 }

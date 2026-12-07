@@ -13,6 +13,9 @@ const val CURRENT_SCHEMA_VERSION = 1
 object FileNames {
     const val PROFILE = "profile.json"
     const val BALANCES = "balances.json"
+    const val SECRETS = "secrets.json"
+    /** Cache of the AI summary. Kept on the phone only; it is cheap to make again. */
+    const val SUMMARY = "summary.json"
     private val LEDGER = Regex("""ledger-(\d{4})\.json""")
 
     fun ledger(year: Int) = "ledger-$year.json"
@@ -116,4 +119,26 @@ data class TransferJson(
     val date: String,
     val kind: TransferKindJson,
     val amountPaise: Long,
+)
+
+/** The Gemini key (encrypted on the phone with an Android Keystore key) and AI choices. */
+@Serializable
+data class SecretsFile(
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    val updatedAt: Long,
+    /** Base64 of IV + AES-GCM ciphertext. Null when no key is set. */
+    val geminiKeyEncrypted: String? = null,
+    /** The Gemini model picked when the key was saved, e.g. "gemini-flash-latest". */
+    val geminiModel: String? = null,
+    val summaryEnabled: Boolean = true,
+)
+
+@Serializable
+data class SummaryFile(
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    /** The day the summary is about, yyyy-MM-dd. */
+    val date: String,
+    val text: String,
+    /** True when written by Gemini; false for the app's own "nothing logged" line. */
+    val fromAi: Boolean,
 )

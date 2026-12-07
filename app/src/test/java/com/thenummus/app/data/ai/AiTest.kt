@@ -1,0 +1,211 @@
+package com.thenummus.app.data.ai
+
+import com.thenummus.app.data.FinanceRepository
+import com.thenummus.app.data.FinanceState
+import com.thenummus.app.data.json.FileNames
+import com.thenummus.app.data.json.JsonFileStore
+import com.thenummus.app.domain.model.EntryType
+import com.thenummus.app.domain.model.Money
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+class ModelChooserTest {
+    private fun m(id: String, gen: Boolean = true) = GeminiModel(id, if (gen) listOf("generateContent") else listOf("embedContent"))
+
+    @Test
+    fun `prefers the latest alias`() {
+        assertEquals("gemini-flash-latest", ModelChooser.choose(listOf(m("gemini-3.6-flash"), m("gemini-flash-latest"))))
+    }
+
+    @Test
+    fun `otherwise the newest plain flash, skipping lite, image and preview`() {
+        val models = listOf(
+            m("gemini-2.5-flash"), m("gemini-3.6-flash-001"), m("gemini-3.6-flash"), m("gemini-3.5-flash-lite"),
+            m("gemini-3.8-flash-image"), m("gemini-3.8-flash-preview-09"), m("gemini-3.6-pro"), m("gemini-9-flash", gen = false),
+        )
+        assertEquals("gemini-3.6-flash", ModelChooser.choose(models))
+    }
+
+    @Test
+    fun `nothing usable gives null`() {
+        assertNull(ModelChooser.choose(listOf(m("gemini-3.6-pro"), m("text-embedding-004", gen = false))))
+    }
+}
+
+class GeminiParsingTest {
+    @Test
+    fun `joins text parts and drops thoughts`() {
+        val response = Json.parseToJsonElement(
+            """{"candidates":[{"content":{"parts":[{"text":"thinking…","thought":true},{"text":"You spent ₹640. "},{"text":"All good."}]}}]}""",
+        ).jsonObject
+        assertEquals("You spent ₹640. All good.", HttpGeminiApi.parseText(response))
+    }
+
+    @Test
+    fun `empty or blocked responses give null`() {
+        assertNull(HttpGeminiApi.parseText(Json.parseToJsonElement("""{"candidates":[]}""").jsonObject))
+        assertNull(HttpGeminiApi.parseText(Json.parseToJsonElement("""{"promptFeedback":{"blockReason":"OTHER"}}""").jsonObject))
+    }
+
+    @Test
+    fun `errors say whether to try again`() {
+        assertFalse(HttpGeminiApi.errorFor(403).retryable)
+        assertTrue(HttpGeminiApi.errorFor(429).retryable)
+        assertTrue(HttpGeminiApi.errorFor(503).retryable)
+        assertFalse(HttpGeminiApi.errorFor(404).retryable)
+    }
+}
+
+private class FakeCipher : SecretCipher {
+    override fun encrypt(plain: String) = "enc:" + plain.reversed()
+    override fun decrypt(encoded: String) = encoded.removePrefix("enc:").reversed()
+}
+
+private class FakeGemini : GeminiApi {
+    var models = listOf(GeminiModel("gemini-3.6-flash", listOf("generateContent")))
+    var reply: () -> String = { "Quiet spending day." }
+    val prompts = mutableListOf<String>()
+    var keysSeen = mutableListOf<String>()
+    override fun listModels(apiKey: String): List<GeminiModel> {
+        keysSeen += apiKey
+        if (apiKey == "bad") throw HttpGeminiApi.errorFor(403)
+        return models
+    }
+    override fun generate(apiKey: String, model: String, prompt: String): String {
+        keysSeen += apiKey
+        prompts += prompt
+        return reply()
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AiRepositoryTest {
+
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val today = LocalDate.of(2026, 12, 7)
+    private val clock = Clock.fixed(today.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC)
+    private val gemini = FakeGemini()
+    private var ids = 0
+
+    private suspend fun TestScope.setUp(): Triple<FinanceRepository, AiRepository, JsonFileStore> {
+        val io = UnconfinedTestDispatcher(testScheduler)
+        val store = JsonFileStore(File(tmp.root, "data"))
+        val finance = FinanceRepository(store, clock, io) { "id-${++ids}" }
+        finance.load()
+        finance.setUp(1, Money.rupees(30_000))
+        val ai = AiRepository(store, FakeCipher(), gemini, finance, clock, io)
+        ai.load()
+        return Triple(finance, ai, store)
+    }
+
+    private val FinanceRepository.data get() = (state.value as FinanceState.Ready).data
+
+    @Test
+    fun `saving a key checks it, picks a model and stores it encrypted`() = runTest {
+        val (_, ai, _) = setUp()
+        ai.saveKey("  AIza-good  ")
+        assertEquals(AiSettings(hasKey = true, model = "gemini-3.6-flash", summaryEnabled = true), ai.settings.value)
+        assertEquals("AIza-good", gemini.keysSeen.last())
+        val onDisk = File(tmp.root, "data/${FileNames.SECRETS}").readText()
+        assertFalse(onDisk.contains("AIza-good"))
+    }
+
+    @Test
+    fun `a bad key is not saved`() = runTest {
+        val (_, ai, _) = setUp()
+        val error = runCatching { ai.saveKey("bad") }.exceptionOrNull()
+        assertTrue(error is GeminiException)
+        assertFalse(ai.settings.value.hasKey)
+    }
+
+    @Test
+    fun `no key means no calls`() = runTest {
+        val (_, ai, _) = setUp()
+        ai.ensureYesterday()
+        assertNull(ai.summary.value)
+        assertTrue(gemini.prompts.isEmpty())
+    }
+
+    @Test
+    fun `a quiet day is summarised without calling Gemini`() = runTest {
+        val (_, ai, _) = setUp()
+        ai.saveKey("good")
+        ai.ensureYesterday()
+        val s = ai.summary.value as DailySummary.Ready
+        assertEquals(today.minusDays(1), s.day)
+        assertFalse(s.fromAi)
+        assertTrue(gemini.prompts.isEmpty())
+    }
+
+    @Test
+    fun `yesterday's entries are summarised once and cached`() = runTest {
+        val (finance, ai, store) = setUp()
+        val upi = finance.data.profile.paymentMethods.first { it.name == "UPI" }.id
+        val food = finance.data.profile.categories.first().id
+        finance.addEntry(EntryType.EXPENSE, Money.rupees(640), today.minusDays(1), food, upi, "Swiggy dinner")
+        ai.saveKey("good")
+
+        ai.ensureYesterday()
+        ai.ensureYesterday()
+        assertEquals(1, gemini.prompts.size)
+        assertTrue(gemini.prompts.single().contains("₹640 spend, category: Online food orders, paid with: UPI, note: \"Swiggy dinner\""))
+        assertEquals(DailySummary.Ready(today.minusDays(1), "Quiet spending day.", fromAi = true), ai.summary.value)
+
+        // A fresh process reads the cache instead of calling again.
+        val again = AiRepository(store, FakeCipher(), gemini, finance, clock, UnconfinedTestDispatcher(testScheduler))
+        again.load()
+        again.ensureYesterday()
+        assertEquals(1, gemini.prompts.size)
+    }
+
+    @Test
+    fun `a retryable failure is tried again, a rejected key is not`() = runTest {
+        val (finance, ai, _) = setUp()
+        finance.addEntry(EntryType.INCOME, Money.rupees(5_000), today.minusDays(1), null, null)
+        ai.saveKey("good")
+
+        gemini.reply = { throw HttpGeminiApi.errorFor(429) }
+        ai.ensureYesterday()
+        assertTrue((ai.summary.value as DailySummary.Failed).retryable)
+        ai.ensureYesterday()
+        assertEquals(2, gemini.prompts.size)
+
+        gemini.reply = { throw HttpGeminiApi.errorFor(403) }
+        ai.ensureYesterday()
+        ai.ensureYesterday()
+        assertEquals(3, gemini.prompts.size)
+        assertFalse((ai.summary.value as DailySummary.Failed).retryable)
+    }
+
+    @Test
+    fun `turning the summary off stops calls, removing the key clears it`() = runTest {
+        val (finance, ai, _) = setUp()
+        finance.addEntry(EntryType.INCOME, Money.rupees(5_000), today.minusDays(1), null, null)
+        ai.saveKey("good")
+        ai.setSummaryEnabled(false)
+        ai.ensureYesterday()
+        assertTrue(gemini.prompts.isEmpty())
+
+        ai.setSummaryEnabled(true)
+        ai.ensureYesterday()
+        ai.removeKey()
+        assertFalse(ai.settings.value.hasKey)
+        assertNull(ai.summary.value)
+    }
+}

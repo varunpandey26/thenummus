@@ -1,6 +1,8 @@
 package com.thenummus.app.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,11 +24,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thenummus.app.data.ai.DailySummary
 import com.thenummus.app.ui.components.BarSegment
 import com.thenummus.app.ui.components.CategoryBreakdown
 import com.thenummus.app.ui.components.CoinMark
@@ -55,6 +62,7 @@ fun HomeScreen(
 ) {
     StatusBarIcons(lightIcons = true)
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val summary by viewModel.summary.collectAsStateWithLifecycle()
     val home = ui ?: return
     val c = Nummus.colors
 
@@ -108,6 +116,8 @@ fun HomeScreen(
                 }
             }
 
+            summary?.let { SummaryCard(it, onRetry = viewModel::refreshSummary) }
+
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("Where it went", style = NummusType.title, color = c.ink, modifier = Modifier.weight(1f))
@@ -131,6 +141,36 @@ fun HomeScreen(
                 StatTile("Debt", home.debt, TileKind.Debt, Modifier.weight(1f)) { onOpenTab(Tab.Balances) }
             }
             Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun SummaryCard(summary: DailySummary, onRetry: () -> Unit) {
+    val c = Nummus.colors
+    SurfaceCard(Modifier.fillMaxWidth(), padding = 0) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.goldSoft), contentAlignment = Alignment.Center) {
+                Icon(NummusIcons.Sparkle, null, tint = c.goldText, modifier = Modifier.size(18.dp))
+            }
+            when (summary) {
+                is DailySummary.Ready -> Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Yesterday: ") }
+                        append(summary.text)
+                    },
+                    style = NummusType.body.copy(lineHeight = 20.sp), color = c.ink,
+                )
+                is DailySummary.Failed -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(summary.message, style = NummusType.body, color = c.muted)
+                    if (summary.retryable) {
+                        Text(
+                            "Try again", style = NummusType.chip.copy(fontWeight = FontWeight.Bold), color = c.primary,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onRetry).padding(vertical = 4.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }

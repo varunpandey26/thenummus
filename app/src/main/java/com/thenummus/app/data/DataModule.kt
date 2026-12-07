@@ -1,6 +1,9 @@
 package com.thenummus.app.data
 
 import android.content.Context
+import com.thenummus.app.data.ai.AiRepository
+import com.thenummus.app.data.ai.HttpGeminiApi
+import com.thenummus.app.data.ai.KeystoreCipher
 import com.thenummus.app.data.json.JsonFileStore
 import dagger.Module
 import dagger.Provides
@@ -32,5 +35,16 @@ object DataModule {
         clock = clock,
         io = Dispatchers.IO,
         idGenerator = { UUID.randomUUID().toString() },
+    )
+
+    @Provides
+    @Singleton
+    fun aiRepository(store: JsonFileStore, finance: FinanceRepository, clock: Clock) = AiRepository(
+        store = store,
+        cipher = KeystoreCipher(),
+        api = HttpGeminiApi(),
+        finance = finance,
+        clock = clock,
+        io = Dispatchers.IO,
     )
 }
