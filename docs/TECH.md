@@ -71,6 +71,9 @@ One app module, with code grouped into three layers:
 
 ## Other features
 - **App lock:** Android's BiometricPrompt, with the phone's own PIN or pattern as fallback. The app never stores a PIN itself.
+  - Turning it on needs one successful check. It locks at launch and after the app has been out of sight for 30 seconds, so a quick switch to another app doesn't lock it.
+  - The setting is per phone (`device.json`, not synced). On Android 13+ the recent-apps preview is hidden while it's on.
+  - If the phone's screen lock is later removed, the app opens without a check (there is nothing to check against) and Settings says why.
 - **Charts:** a Compose charting library (e.g. Vico).
 - **Export:** CSV, plus a PDF summary using Android's built-in PDF support. The user picks where to save through the system file picker.
 - **Notifications:** daily reminder and fixed-deduction alerts.

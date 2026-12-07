@@ -79,6 +79,7 @@ dependencies {
     implementation(libs.googleid)
     implementation(libs.play.services.auth)
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.androidx.biometric)
     implementation(libs.hilt.work)
     ksp(libs.hilt.androidx.compiler)
 

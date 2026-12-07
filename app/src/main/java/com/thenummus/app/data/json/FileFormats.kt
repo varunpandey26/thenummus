@@ -18,6 +18,8 @@ object FileNames {
     const val SUMMARY = "summary.json"
     /** Sync bookkeeping (what still needs uploading, last sync). Phone only. */
     const val SYNC_STATE = "sync-state.json"
+    /** Settings that belong to this phone, such as app lock. Phone only. */
+    const val DEVICE = "device.json"
 
     /** Files backed up to Drive. Everything else stays on the phone. */
     fun isSynced(name: String) = name == PROFILE || name == BALANCES || name == SECRETS || ledgerYear(name) != null
@@ -160,4 +162,11 @@ data class SyncStateFile(
     val lastSyncedAt: Long? = null,
     /** The Google account signed in on this phone, or null. */
     val accountEmail: String? = null,
+)
+
+@Serializable
+data class DeviceFile(
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    /** Ask for the phone's fingerprint, face, PIN or pattern when the app opens. */
+    val appLock: Boolean = false,
 )

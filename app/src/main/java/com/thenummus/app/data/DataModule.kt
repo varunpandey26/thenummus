@@ -1,12 +1,14 @@
 package com.thenummus.app.data
 
 import android.content.Context
+import android.os.SystemClock
 import com.thenummus.app.data.ai.AiRepository
 import com.thenummus.app.data.ai.HttpGeminiApi
 import com.thenummus.app.data.ai.KeystoreCipher
 import com.thenummus.app.BuildConfig
 import com.thenummus.app.data.json.FileNames
 import com.thenummus.app.data.json.JsonFileStore
+import com.thenummus.app.data.lock.AppLock
 import com.thenummus.app.data.sync.DriveAccess
 import com.thenummus.app.data.sync.GoogleAuth
 import com.thenummus.app.data.sync.HttpDriveApi
@@ -80,4 +82,8 @@ object DataModule {
         io = Dispatchers.IO,
         scheduleRetry = { SyncWorker.enqueue(context) },
     )
+
+    @Provides
+    @Singleton
+    fun appLock(store: JsonFileStore) = AppLock(store) { SystemClock.elapsedRealtime() }
 }

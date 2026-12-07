@@ -46,6 +46,7 @@ import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.TitleHeader
 import com.thenummus.app.ui.format.formatRupees
 import com.thenummus.app.ui.format.ordinal
+import com.thenummus.app.ui.lock.SecurityGroup
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
@@ -172,6 +173,8 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                     )
                 },
             ))
+
+            SecurityGroup()
 
             GroupLabel("AI summary")
             SettingsGroup(

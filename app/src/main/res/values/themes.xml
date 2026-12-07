@@ -1,3 +1,4 @@
 <resources>
-    <style name="Theme.Thenummus" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- AppCompat parent: the fingerprint dialog on Android 8 and 8.1 needs it. -->
+    <style name="Theme.Thenummus" parent="Theme.AppCompat.Light.NoActionBar" />
 </resources>
