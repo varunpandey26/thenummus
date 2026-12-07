@@ -35,6 +35,7 @@ class MainActivity : FragmentActivity(), Authenticator {
     @Inject lateinit var appLock: AppLock
 
     private lateinit var prompt: BiometricPrompt
+    private var cancelling = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +45,11 @@ class MainActivity : FragmentActivity(), Authenticator {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = appLock.authSucceeded()
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                // The echo of our own cancelAuthentication(): the new prompt is already up.
+                if (cancelling && errorCode == BiometricPrompt.ERROR_CANCELED) {
+                    cancelling = false
+                    return
+                }
                 val cancelled = errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
                     errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
                     errorCode == BiometricPrompt.ERROR_CANCELED
@@ -88,6 +94,13 @@ class MainActivity : FragmentActivity(), Authenticator {
         if (!canAuthenticate()) {
             if (purpose == AuthPurpose.UNLOCK) appLock.unavailable()
             return
+        }
+        if (appLock.authenticating != null) {
+            // A prompt we started can vanish without any callback (seen when the app is left while it's
+            // up), which would leave the lock screen dead. Drop it and start again.
+            cancelling = true
+            prompt.cancelAuthentication()
+            appLock.authFailed(null)
         }
         if (!appLock.startAuth(purpose)) return
         val info = BiometricPrompt.PromptInfo.Builder()
