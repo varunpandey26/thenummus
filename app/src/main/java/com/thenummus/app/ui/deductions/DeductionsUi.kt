@@ -30,7 +30,7 @@ data class DeductionRow(
 
 data class DeductionsUi(
     val perMonth: Money,
-    /** Salary money still to be deducted this cycle (card-paid ones don't count). */
+    /** Salary money still to be deducted this cycle (card-paid ones don't count); in tracking mode, all still to come this month. */
     val stillDue: Money,
     val rows: List<DeductionRow>,
 ) {
@@ -75,7 +75,7 @@ data class DeductionsUi(
 
             return DeductionsUi(
                 perMonth = data.profile.fixedDeductions.filter { it.active }.map { it.amount }.sum(),
-                stillDue = data.summary().committed,
+                stillDue = if (data.isTracking) data.trackingSummary().committed else data.summary().committed,
                 rows = rows,
             )
         }

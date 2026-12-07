@@ -55,6 +55,7 @@ import com.thenummus.app.ui.home.HomeScreen
 import com.thenummus.app.ui.lists.ListEditorScreen
 import com.thenummus.app.ui.lists.ListKind
 import com.thenummus.app.ui.onboarding.OnboardingFlow
+import com.thenummus.app.ui.settings.ModeScreen
 import com.thenummus.app.ui.settings.ProfileScreen
 import com.thenummus.app.ui.settings.SettingsNav
 import com.thenummus.app.ui.export.ExportScreen
@@ -79,6 +80,7 @@ import kotlinx.serialization.Serializable
 @Serializable object DeductionsRoute
 @Serializable object ExportRoute
 @Serializable object ImportRoute
+@Serializable object ModeRoute
 /** [deductionId] null: a new deduction. Its name must match DeductionEditViewModel.DEDUCTION_ID. */
 @Serializable data class DeductionEditRoute(val deductionId: String? = null)
 
@@ -178,11 +180,13 @@ private fun MainNav() {
                         deductions = { nav.navigate(DeductionsRoute) },
                         export = { nav.navigate(ExportRoute) },
                         import = { nav.navigate(ImportRoute) },
+                        mode = { nav.navigate(ModeRoute) },
                     ),
                 )
             }
             composable<ExportRoute> { ExportScreen(onBack = { nav.popBackStack() }) }
             composable<ImportRoute> { ImportScreen(onBack = { nav.popBackStack() }) }
+            composable<ModeRoute> { ModeScreen(onBack = { nav.popBackStack() }) }
             composable<ProfileRoute> { ProfileScreen(onBack = { nav.popBackStack() }) }
             composable<ListEditorRoute> { ListEditorScreen(onBack = { nav.popBackStack() }) }
             composable<DeductionsRoute> {

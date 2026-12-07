@@ -60,6 +60,16 @@ data class Cycle(
             return Cycle(start, end, salary)
         }
 
+        /**
+         * The cycle [today] falls in, but starting no earlier than the day after [closedUntil]: used
+         * when switching to salary mode, so a new cycle never overlaps one the app already closed.
+         */
+        fun containingAfter(today: LocalDate, salaryDay: Int, salary: Money, closedUntil: LocalDate?): Cycle {
+            val natural = containing(today, salaryDay, salary)
+            val earliest = closedUntil?.plusDays(1)
+            return if (earliest != null && earliest.isAfter(natural.start)) natural.copy(start = earliest) else natural
+        }
+
         /** The cycle right after [previous], using the salary day and amount set now. */
         fun after(previous: Cycle, salaryDay: Int, salary: Money): Cycle {
             val start = previous.end.plusDays(1)

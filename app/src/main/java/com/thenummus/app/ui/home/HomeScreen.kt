@@ -63,18 +63,18 @@ fun HomeScreen(
 ) {
     StatusBarIcons(lightIcons = true)
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val trackingUi by viewModel.tracking.collectAsStateWithLifecycle()
     val summary by viewModel.summary.collectAsStateWithLifecycle()
+    trackingUi?.let {
+        TrackingHome(it, summary, onOpenSettings, onOpenTab, onRetrySummary = viewModel::refreshSummary)
+        return
+    }
     val home = ui ?: return
     val c = Nummus.colors
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         IndigoHeader {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CoinMark(26.dp)
-                Spacer(Modifier.width(8.dp))
-                Text("thenummus", style = NummusType.title.copy(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold), color = Color.White, modifier = Modifier.weight(1f))
-                IconAction(NummusIcons.Profile, "Settings", onOpenSettings, tint = Color.White, background = Color.White.copy(alpha = 0.14f))
-            }
+            HomeTopRow(onOpenSettings)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CoinMeter(home.fraction, size = 132.dp)
                 Spacer(Modifier.width(18.dp))
@@ -146,8 +146,19 @@ fun HomeScreen(
     }
 }
 
+/** The brand name and the Settings button at the top of Home. */
 @Composable
-private fun SummaryCard(summary: DailySummary, onRetry: () -> Unit) {
+internal fun HomeTopRow(onOpenSettings: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CoinMark(26.dp)
+        Spacer(Modifier.width(8.dp))
+        Text("thenummus", style = NummusType.title.copy(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold), color = Color.White, modifier = Modifier.weight(1f))
+        IconAction(NummusIcons.Profile, "Settings", onOpenSettings, tint = Color.White, background = Color.White.copy(alpha = 0.14f))
+    }
+}
+
+@Composable
+internal fun SummaryCard(summary: DailySummary, onRetry: () -> Unit) {
     val c = Nummus.colors
     SurfaceCard(Modifier.fillMaxWidth(), padding = 0) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

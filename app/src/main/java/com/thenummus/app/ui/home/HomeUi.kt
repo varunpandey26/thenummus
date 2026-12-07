@@ -1,6 +1,7 @@
 package com.thenummus.app.ui.home
 
 import com.thenummus.app.data.FinanceData
+import com.thenummus.app.domain.Spending
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.ui.format.dayMonth
@@ -54,6 +55,50 @@ data class HomeUi(
                 cardSpent = s.cardSpent,
                 savings = data.balances.savings,
                 debt = data.balances.debt,
+            )
+        }
+    }
+}
+
+/** Home in tracking mode: this calendar month, and the limit if one is set. */
+data class TrackingHomeUi(
+    val monthLabel: String,
+    val spent: Money,
+    val moneyIn: Money,
+    val lastMonth: Money,
+    val committed: Money,
+    val daysLeft: Long,
+    val limit: Money?,
+    /** (limit − spent) ÷ limit; null without a limit. */
+    val fraction: Double?,
+    val left: Money?,
+    val overBy: Money,
+    val nextMonth: LocalDate,
+    val categories: List<CategorySlice>,
+    val cardSpent: Money,
+) {
+    val isOverLimit: Boolean get() = overBy.isPositive
+
+    companion object {
+        fun from(data: FinanceData, today: LocalDate): TrackingHomeUi {
+            val s = data.trackingSummary()
+            val month = s.month
+            val previous = month.start.minusMonths(1)
+            val last = Spending.totals(data.entries, previous, month.start.minusDays(1), data.profile.paymentMethodsById)
+            return TrackingHomeUi(
+                monthLabel = "${month.start.monthName()} · ${month.start.dayMonth()} – ${month.end.dayMonth()}",
+                spent = s.spent,
+                moneyIn = s.totals.moneyIn,
+                lastMonth = last.spent,
+                committed = s.committed,
+                daysLeft = month.daysLeft(today),
+                limit = s.limit,
+                fraction = s.leftFraction,
+                left = s.left,
+                overBy = s.overBy,
+                nextMonth = month.end.plusDays(1),
+                categories = categorySlices(s.totals.byCategory, data.profile.categories).foldedTo(CATEGORY_SLICES),
+                cardSpent = s.totals.cardSpent,
             )
         }
     }

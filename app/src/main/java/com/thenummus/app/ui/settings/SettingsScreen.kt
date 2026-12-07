@@ -72,7 +72,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class SettingsUi(
+    val profileTitle: String,
     val salaryLine: String,
+    val modeLabel: String,
     val categoryCount: Int,
     val methodCount: Int,
     /** Active fixed deductions per month. */
@@ -82,7 +84,13 @@ data class SettingsUi(
         fun from(data: FinanceData): SettingsUi {
             val p = data.profile
             return SettingsUi(
-                salaryLine = "${p.salary.formatRupees()} on the ${ordinal(p.salaryDay)}",
+                profileTitle = if (p.isTracking) "Profile & limit" else "Profile & salary",
+                salaryLine = when {
+                    !p.isTracking -> "${p.salary.formatRupees()} on the ${ordinal(p.salaryDay)}"
+                    p.monthlyLimit != null -> "Limit ${p.monthlyLimit.formatRupees()} a month"
+                    else -> "No monthly limit"
+                },
+                modeLabel = if (p.isTracking) "Just tracking" else "By salary",
                 categoryCount = p.categories.count { !it.archived },
                 methodCount = p.paymentMethods.count { !it.archived },
                 deductionsPerMonth = p.fixedDeductions.filter { it.active }.map { it.amount }.sum(),
@@ -141,6 +149,7 @@ class SettingsNav(
     val deductions: () -> Unit,
     val export: () -> Unit,
     val import: () -> Unit,
+    val mode: () -> Unit,
 )
 
 @Composable
@@ -166,7 +175,7 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                         Icon(NummusIcons.Profile, null, tint = c.onGold, modifier = Modifier.size(20.dp))
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Profile & salary", style = NummusType.bodyStrong, color = c.ink)
+                        Text(s.profileTitle, style = NummusType.bodyStrong, color = c.ink)
                         Text(s.salaryLine, style = NummusType.label, color = c.muted)
                     }
                     Icon(NummusIcons.Chevron, null, tint = c.muted, modifier = Modifier.size(18.dp))
@@ -175,6 +184,7 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
 
             GroupLabel("Money")
             SettingsGroup(listOf(
+                { SettingsRow("How you use it", s.modeLabel, nav.mode) },
                 { SettingsRow("Categories", s.categoryCount.toString(), nav.categories) },
                 { SettingsRow("Payment methods", s.methodCount.toString(), nav.paymentMethods) },
                 {
@@ -201,7 +211,7 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                 },
             )
             Text(
-                if (ai.hasKey) "Once a day, yesterday's entries and your cycle totals are sent to Gemini with your key to write a short summary."
+                if (ai.hasKey) "Once a day, yesterday's entries and your totals so far are sent to Gemini with your key to write a short summary."
                 else "Optional. Add your own free key from Google AI Studio to get a short summary of yesterday on Home, and to import a spreadsheet you already keep.",
                 style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
             )

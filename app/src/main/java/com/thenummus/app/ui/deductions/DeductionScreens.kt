@@ -101,7 +101,7 @@ fun DeductionsScreen(
             }
             d.rows.forEach { row -> DeductionCard(row) { onEdit(row.id) } }
             Text(
-                "Deducted automatically on their day, once per cycle. Delete an auto entry and it won't come back this cycle.",
+                "Deducted automatically on their day, once a month. Delete an auto entry and it won't come back until next month's.",
                 style = NummusType.chip, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
             )
         }
@@ -180,7 +180,7 @@ fun DeductionEditScreen(onDone: () -> Unit, viewModel: DeductionEditViewModel = 
                         ChoiceChip(m.name, f.paymentMethodId == m.id, { viewModel.setMethod(m.id) }, icon = if (m.isCreditCard) NummusIcons.Card else null)
                     }
                 }
-                if (state.methods.firstOrNull { it.id == f.paymentMethodId }?.isCreditCard == true) {
+                if (!state.isTracking && state.methods.firstOrNull { it.id == f.paymentMethodId }?.isCreditCard == true) {
                     Text("Paid by card, so it goes on your Card dashboard instead of lowering your salary %.", style = NummusType.label, color = c.muted)
                 }
             }

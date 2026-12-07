@@ -2,6 +2,7 @@ package com.thenummus.app.data.ai
 
 import com.thenummus.app.data.FinanceData
 import com.thenummus.app.domain.CycleCalculator
+import com.thenummus.app.domain.TrackingCalculator
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.ui.format.dayMonth
 import com.thenummus.app.ui.format.formatRupees
@@ -36,6 +37,8 @@ object SummaryPrompt {
             ).joinToString(", ")
         }
 
+        if (data.isTracking) return tracking(data, day, lines)
+
         // Where the cycle stood at the end of that day.
         val cycle = data.currentCycle
         val upToDay = data.entries.filter { !it.date.isAfter(day) }
@@ -64,6 +67,47 @@ object SummaryPrompt {
             never "today".
             Write 2 or 3 short sentences about that day for them. Mention the biggest item and how they
             stand for the rest of the cycle. Be warm and plain, never preachy. Use ₹ with Indian digit
+            grouping. No lists, headings, emoji or markdown. Don't give investment or financial advice.
+        """.trimIndent()
+    }
+
+    /** Tracking mode: calendar months, an optional limit, no salary. */
+    private fun tracking(data: FinanceData, day: LocalDate, lines: String): String {
+        val limit = data.profile.monthlyLimit
+        val month = data.currentCycle
+        val standing = if (day in month) {
+            val upToDay = data.entries.filter { !it.date.isAfter(day) }
+            val s = TrackingCalculator.summarize(month, upToDay, data.profile.paymentMethodsById, data.profile.fixedDeductions, limit)
+            val days = month.daysLeft(day) - 1
+            buildString {
+                append("Spent so far this month, up to that day: ${s.spent.formatRupees()}")
+                if (s.totals.cardSpent.isPositive) append(" (${s.totals.cardSpent.formatRupees()} of it on cards)")
+                append(". ")
+                when {
+                    s.limit == null -> {}
+                    s.isOverLimit -> append("That's ${s.overBy.formatRupees()} over their ${s.limit.formatRupees()} monthly limit. ")
+                    else -> append("${s.left!!.formatRupees()} of their ${s.limit.formatRupees()} monthly limit is left (${((s.leftFraction ?: 0.0) * 100).roundToInt()}%). ")
+                }
+                append("$days days to go in ${month.start.month.name.lowercase().replaceFirstChar { it.uppercase() }}.")
+            }
+        } else {
+            "That day was the last of the previous month."
+        }
+
+        return """
+            You write the daily summary in thenummus, a personal spending tracker for someone in India.
+            They track what they spend each calendar month${if (limit != null) ", against a monthly limit they set" else ""}.
+            Card spends count when the card is swiped; paying the card bill doesn't count again.
+
+            What they logged on ${day.dayMonth()}:
+            $lines
+
+            $standing
+
+            They read this the next morning under the heading "Yesterday", so call that day "yesterday",
+            never "today".
+            Write 2 or 3 short sentences about that day for them. Mention the biggest item and how the
+            month is going${if (limit != null) " against their limit" else ""}. Be warm and plain, never preachy. Use ₹ with Indian digit
             grouping. No lists, headings, emoji or markdown. Don't give investment or financial advice.
         """.trimIndent()
     }

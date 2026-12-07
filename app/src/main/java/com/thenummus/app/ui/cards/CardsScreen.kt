@@ -73,7 +73,8 @@ fun CardsScreen(onEditEntry: (String) -> Unit, viewModel: CardsViewModel = hiltV
                 CardGlyph()
             }
             Text(
-                "Card spends don't lower your salary %. Paying the card bill does.",
+                if (cards.isTracking) "Card spends count in the month you swipe. Paying the bill doesn't count again."
+                else "Card spends don't lower your salary %. Paying the card bill does.",
                 style = NummusType.chip, color = c.onPrimaryMuted,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -88,7 +89,7 @@ fun CardsScreen(onEditEntry: (String) -> Unit, viewModel: CardsViewModel = hiltV
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Figure("Bills paid this cycle", cards.billsPaid, c.ink, Modifier.weight(1f))
+                Figure("Bills paid this ${cards.unit}", cards.billsPaid, c.ink, Modifier.weight(1f))
                 Figure("Refunds to card", cards.refundsToCard, c.savingsText, Modifier.weight(1f))
             }
 
@@ -101,7 +102,7 @@ fun CardsScreen(onEditEntry: (String) -> Unit, viewModel: CardsViewModel = hiltV
 
             if (cards.rows.isEmpty()) {
                 Text(
-                    "No card activity this cycle. Spends you log with a credit card show up here.",
+                    "No card activity this ${cards.unit}. Spends you log with a credit card show up here.",
                     style = NummusType.body, color = c.muted,
                     modifier = Modifier.padding(top = 12.dp),
                 )

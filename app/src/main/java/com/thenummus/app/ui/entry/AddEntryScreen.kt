@@ -257,7 +257,7 @@ fun AddEntryScreen(onDone: () -> Unit, viewModel: AddEntryViewModel = hiltViewMo
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text("Delete this entry?") },
-            text = { Text("${f.amount?.formatRupees() ?: "It"} will be removed from this cycle. This can't be undone.") },
+            text = { Text("${f.amount?.formatRupees() ?: "It"} will be removed. This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = { confirmingDelete = false; viewModel.delete() }) { Text("Delete", color = c.debtText) }
             },
@@ -278,6 +278,11 @@ fun AddEntryScreen(onDone: () -> Unit, viewModel: AddEntryViewModel = hiltViewMo
 
 @Composable
 private fun PreviewLine(state: AddEntryUi) {
+    state.trackingPreview?.let {
+        Text(it, style = NummusType.label, color = Nummus.colors.muted, textAlign = TextAlign.Center)
+        return
+    }
+    if (state.isTracking) return
     val after = state.fractionAfter ?: return
     val now = (state.fractionNow * 100).roundToInt()
     val next = (after * 100).roundToInt()

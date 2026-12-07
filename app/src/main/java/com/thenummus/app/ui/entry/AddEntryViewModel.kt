@@ -7,6 +7,10 @@ import com.thenummus.app.data.FinanceData
 import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
 import com.thenummus.app.domain.CycleCalculator
+import com.thenummus.app.domain.TrackingCalculator
+import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.monthName
+import kotlin.math.roundToInt
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Entry
 import com.thenummus.app.domain.model.EntryType
@@ -40,6 +44,9 @@ data class AddEntryUi(
     val isEditing: Boolean,
     val saving: Boolean,
     val error: String?,
+    /** Tracking mode's line under the amount; null in salary mode or with no amount yet. */
+    val trackingPreview: String? = null,
+    val isTracking: Boolean = false,
 )
 
 @HiltViewModel
@@ -86,7 +93,8 @@ class AddEntryViewModel @Inject constructor(
             categories = data.profile.categories.mapIndexedNotNull { i, cat ->
                 if (cat.archived) null else CategoryOption(cat, i)
             },
-            earliestDate = data.currentCycle.start,
+            // Tracking mode locks no month, so older spends can be added too.
+            earliestDate = if (data.isTracking) trackingEarliest(data) else data.currentCycle.start,
             today = today,
             fractionNow = data.summary().remainingFraction,
             fractionAfter = preview(data, f),
@@ -94,6 +102,8 @@ class AddEntryViewModel @Inject constructor(
             isEditing = editingId != null,
             saving = saving,
             error = error,
+            trackingPreview = if (data.isTracking) trackingPreview(data, f) else null,
+            isTracking = data.isTracking,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -106,6 +116,37 @@ class AddEntryViewModel @Inject constructor(
         return CycleCalculator.summarize(
             data.currentCycle, data.entries.filterNot { it.id == editingId } + draft, data.profile.paymentMethodsById, data.profile.fixedDeductions,
         ).remainingFraction
+    }
+
+    private fun trackingEarliest(data: FinanceData): LocalDate {
+        val floor = today.minusYears(2).withDayOfMonth(1)
+        return data.entries.minOfOrNull { it.date }?.takeIf { it.isBefore(floor) } ?: floor
+    }
+
+    /** What this entry does to the month it falls in, the tracking way. */
+    private fun trackingPreview(data: FinanceData, f: EntryForm): String? {
+        val amount = f.amount ?: return null
+        if (f.type == EntryType.CARD_BILL_PAYMENT) return "Card bills don't count as spending: the card spends already did."
+        if (f.date !in data.currentCycle) return "Counts in ${f.date.monthName()} ${f.date.year}"
+        val others = data.entries.filterNot { it.id == editingId }
+        val draft = Entry("draft", f.type, amount, f.date, f.categoryId, f.paymentMethodId)
+        fun summary(entries: List<Entry>) = TrackingCalculator.summarize(
+            data.currentCycle, entries, data.profile.paymentMethodsById, data.profile.fixedDeductions, data.profile.monthlyLimit,
+        )
+        val before = summary(others)
+        val after = summary(others + draft)
+        if (f.type == EntryType.INCOME) {
+            return "Money in this month: ${before.totals.moneyIn.formatRupees()} → ${after.totals.moneyIn.formatRupees()}"
+        }
+        val now = before.leftFraction
+        val next = after.leftFraction
+        return if (now != null && next != null) {
+            val a = (now * 100).roundToInt()
+            val b = (next * 100).roundToInt()
+            if (b < 0) "$a% → over the limit by ${after.overBy.formatRupees()}" else "$a% → $b% of your limit left"
+        } else {
+            "Spent this month: ${before.spent.formatRupees()} → ${after.spent.formatRupees()}"
+        }
     }
 
     private fun methods(): List<PaymentMethod> =

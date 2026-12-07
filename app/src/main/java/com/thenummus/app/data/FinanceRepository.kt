@@ -230,10 +230,7 @@ class FinanceRepository(
      */
     suspend fun switchToSalary(salaryDay: Int, salary: Money) = mutate { data ->
         if (!data.isTracking) return@mutate data to Unit
-        val natural = Cycle.containing(today(), salaryDay, salary)
-        val afterClosed = data.cycleResults.maxOfOrNull { it.end }?.plusDays(1)
-        val start = if (afterClosed != null && afterClosed.isAfter(natural.start)) afterClosed else natural.start
-        val cycle = natural.copy(start = start)
+        val cycle = Cycle.containingAfter(today(), salaryDay, salary, data.cycleResults.maxOfOrNull { it.end })
         val next = data.copy(
             profile = data.profile.copy(mode = AppMode.SALARY, salaryDay = salaryDay, salary = salary),
             currentCycle = cycle.copy(appliedDeductionIds = carriedDeductions(data, cycle)),

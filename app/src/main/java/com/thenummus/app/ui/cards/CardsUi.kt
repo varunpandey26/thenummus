@@ -27,7 +27,12 @@ data class CardsUi(
     val categories: List<CategorySlice>,
     /** Card spends, refunds to cards and bill payments, newest first. */
     val rows: List<HistoryRow>,
+    /** Tracking mode: card spends count as spending, and bills don't. */
+    val isTracking: Boolean = false,
 ) {
+    /** "cycle", or "month" in tracking mode. */
+    val unit: String get() = if (isTracking) "month" else "cycle"
+
     companion object {
         fun from(data: FinanceData): CardsUi {
             val cycle = data.currentCycle
@@ -54,7 +59,7 @@ data class CardsUi(
                 .sortedWith(compareByDescending<IndexedValue<Entry>> { it.value.date }.thenByDescending { it.index })
                 .map { (_, e) ->
                     val row = describe(e, editable = true)
-                    val extra = if (e.type == EntryType.CARD_BILL_PAYMENT) " · counts against salary" else ""
+                    val extra = if (e.type == EntryType.CARD_BILL_PAYMENT && !data.isTracking) " · counts against salary" else ""
                     row.copy(subtitle = listOf(row.subtitle + extra, e.date.dayMonth()).filter { it.isNotEmpty() }.joinToString(" · "))
                 }
 
@@ -65,6 +70,7 @@ data class CardsUi(
                 refundsToCard = refunds,
                 categories = categorySlices(byCategory, data.profile.categories).foldedTo(CATEGORY_SLICES),
                 rows = rows,
+                isTracking = data.isTracking,
             )
         }
     }

@@ -2,6 +2,7 @@ package com.thenummus.app.ui.onboarding
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,16 +64,92 @@ import com.thenummus.app.ui.theme.StatusBarIcons
 
 @Composable
 fun OnboardingFlow(signIn: SignInViewModel = hiltViewModel()) {
-    var onSetup by rememberSaveable { mutableStateOf(false) }
+    // 0: welcome, 1: choose a mode, 2: salary details.
+    var step by rememberSaveable { mutableIntStateOf(0) }
     val signInUi by signIn.ui.collectAsStateWithLifecycle()
-    // Signed in with no backup to restore: carry on to salary setup. (A restore loads the data and
-    // the app leaves onboarding by itself.)
-    LaunchedEffect(signInUi.restored) { if (signInUi.restored == false) onSetup = true }
-    if (onSetup) {
-        BackHandler { onSetup = false }
-        SetupScreen()
-    } else {
-        WelcomeScreen(signIn, signInUi, onContinue = { onSetup = true })
+    // Signed in with no backup to restore: carry on to setup. (A restore loads the data and the app
+    // leaves onboarding by itself.)
+    LaunchedEffect(signInUi.restored) { if (signInUi.restored == false && step == 0) step = 1 }
+    when (step) {
+        0 -> WelcomeScreen(signIn, signInUi, onContinue = { step = 1 })
+        1 -> {
+            BackHandler { step = 0 }
+            ModeScreen(onSalary = { step = 2 })
+        }
+        else -> {
+            BackHandler { step = 1 }
+            SetupScreen()
+        }
+    }
+}
+
+/** The two ways to use the app. Tracking needs nothing more; salary goes on to its details. */
+@Composable
+private fun ModeScreen(onSalary: () -> Unit, viewModel: SetupViewModel = hiltViewModel()) {
+    StatusBarIcons(lightIcons = Nummus.colors.isDark)
+    val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val c = Nummus.colors
+    var tracking by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(c.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text("How do you want to use it?", style = NummusType.heading.copy(fontSize = 28.sp), color = c.ink)
+            Text("You can switch any time in Settings.", style = NummusType.body, color = c.muted)
+            ModeCard(
+                title = "Budget by salary",
+                body = "Your salary is 100% and it goes down as you spend. It fills back up on payday. What's left goes to Savings, any overspend to Debt.",
+                selected = !tracking, onClick = { tracking = false },
+            )
+            ModeCard(
+                title = "Just track spending",
+                body = "No salary needed. See what you spend each month, where and how. Set a monthly limit if you like.",
+                selected = tracking, onClick = { tracking = true },
+            )
+            ui.error?.let { Text(it, style = NummusType.body, color = c.debtText) }
+        }
+        NummusButton(
+            if (tracking) "Start tracking" else "Continue",
+            onClick = { if (tracking) viewModel.startTracking() else onSalary() },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !ui.saving,
+        )
+    }
+}
+
+@Composable
+internal fun ModeCard(title: String, body: String, selected: Boolean, onClick: () -> Unit) {
+    val c = Nummus.colors
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) c.primarySoft else c.surface)
+            .border(2.dp, if (selected) c.primary else c.outline, shape)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).border(2.dp, if (selected) c.primary else c.muted, RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Box(Modifier.size(11.dp).clip(RoundedCornerShape(6.dp)).background(c.primary))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = NummusType.title, color = c.ink)
+            Text(body, style = NummusType.body, color = c.muted)
+        }
     }
 }
 
@@ -96,14 +174,14 @@ private fun WelcomeScreen(signIn: SignInViewModel, signInUi: SignInUi, onContinu
             CoinMark(140.dp)
             Text("thenummus", style = NummusType.display.copy(fontSize = 40.sp), color = Color.White)
             Text(
-                "See what's left of your salary, every day. It fills back to 100% on payday.",
+                "Know where your money goes. Budget from payday to payday, or just track what you spend.",
                 style = NummusType.body.copy(fontSize = 17.sp, lineHeight = 25.sp),
                 color = c.onPrimaryMuted,
                 textAlign = TextAlign.Center,
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Feature(NummusIcons.Repeat, "Resets on your salary day, every month")
+            Feature(NummusIcons.Repeat, "Fills back to 100% on payday, if you budget by salary")
             Feature(NummusIcons.Cloud, "Backed up to your own Google Drive")
             Feature(NummusIcons.Lock, "No servers. Your data stays yours.")
         }
@@ -230,7 +308,7 @@ private fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
             }
             ui.error?.let { Text(it, style = NummusType.body, color = c.debtText) }
         }
-        NummusButton("Start tracking", viewModel::submit, Modifier.fillMaxWidth(), enabled = ui.canSubmit && !ui.saving)
+        NummusButton("Start budgeting", viewModel::submit, Modifier.fillMaxWidth(), enabled = ui.canSubmit && !ui.saving)
     }
 }
 

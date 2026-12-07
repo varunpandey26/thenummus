@@ -83,11 +83,11 @@ fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = hiltViewModel(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             when (val s = ui) {
-                ImportUi.Start -> StartCard(choose)
+                ImportUi.Start -> StartCard(choose, d.isTracking)
                 is ImportUi.Working -> WorkingCard(s, viewModel::cancel)
                 is ImportUi.Failed -> FailedCard(s.message, choose)
                 is ImportUi.Review -> ReviewContent(s, d, viewModel)
-                is ImportUi.Done -> DoneCard(s, onBack) { viewModel.undo(s.record.id) }
+                is ImportUi.Done -> DoneCard(s, d.isTracking, onBack) { viewModel.undo(s.record.id) }
             }
             if (ui == ImportUi.Start || ui is ImportUi.Failed) {
                 PastImports(d.profile.imports, undoError, viewModel::undo)
@@ -97,7 +97,7 @@ fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = hiltViewModel(
 }
 
 @Composable
-private fun StartCard(onChoose: () -> Unit) {
+private fun StartCard(onChoose: () -> Unit, tracking: Boolean) {
     val c = Nummus.colors
     SurfaceCard(Modifier.fillMaxWidth()) {
         Text("From your own spreadsheet", style = NummusType.title, color = c.ink)
@@ -109,7 +109,8 @@ private fun StartCard(onChoose: () -> Unit) {
         NummusButton("Choose .xlsx file", onChoose, Modifier.fillMaxWidth().padding(top = 14.dp), icon = NummusIcons.Import)
     }
     Text(
-        "This cycle's entries count towards your %. Earlier months show in History for looking back, without changing Savings or Debt. Salary rows are skipped: your salary comes from Profile.",
+        if (tracking) "Every month counts as normal spending and stays editable. Salary rows are skipped."
+        else "This cycle's entries count towards your %. Earlier months show in History for looking back, without changing Savings or Debt. Salary rows are skipped: your salary comes from Profile.",
         style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
     )
 }
@@ -175,8 +176,13 @@ private fun ReviewContent(s: ImportUi.Review, data: FinanceData, viewModel: Impo
             if (plan.entries.isEmpty()) "Nothing to import" else "${"%,d".format(plan.entries.size)} ${plural(plan.entries.size, "entry", "entries")} found",
             style = NummusType.heading, color = c.ink, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
         )
-        if (plan.currentCount > 0) SummaryLine("${plan.currentCount} in this cycle, counted in your %")
-        if (plan.earlierCount > 0) SummaryLine("${plan.earlierCount} from earlier months, shown in History only")
+        if (data.isTracking) {
+            if (plan.currentCount > 0) SummaryLine("${plan.currentCount} this month")
+            if (plan.earlierCount > 0) SummaryLine("${plan.earlierCount} from earlier months")
+        } else {
+            if (plan.currentCount > 0) SummaryLine("${plan.currentCount} in this cycle, counted in your %")
+            if (plan.earlierCount > 0) SummaryLine("${plan.earlierCount} from earlier months, shown in History only")
+        }
         if (plan.newCategoryCount > 0) SummaryLine("${plan.newCategoryCount} new ${plural(plan.newCategoryCount, "category", "categories")}")
         if (plan.newMethodCount > 0) SummaryLine("${plan.newMethodCount} new payment ${plural(plan.newMethodCount, "method", "methods")}")
         if (plan.duplicates > 0) SummaryLine("${plan.duplicates} already in the app, left out")
@@ -439,7 +445,7 @@ private fun SkippedSection(skipped: List<SkippedRow>) {
 private const val SHOWN_ROWS = 30
 
 @Composable
-private fun DoneCard(s: ImportUi.Done, onBack: () -> Unit, onUndo: () -> Unit) {
+private fun DoneCard(s: ImportUi.Done, tracking: Boolean, onBack: () -> Unit, onUndo: () -> Unit) {
     val c = Nummus.colors
     var confirming by rememberSaveable { mutableStateOf(false) }
     SurfaceCard(Modifier.fillMaxWidth()) {
@@ -448,7 +454,7 @@ private fun DoneCard(s: ImportUi.Done, onBack: () -> Unit, onUndo: () -> Unit) {
             style = NummusType.heading, color = c.ink,
         )
         Text(
-            buildList {
+            if (tracking) "They're in History, month by month, and in Trends." else buildList {
                 if (s.currentCount > 0) add("This cycle's are on Home and in History.")
                 if (s.earlierCount > 0) add("Earlier months are in History, marked with their year.")
             }.joinToString(" "),

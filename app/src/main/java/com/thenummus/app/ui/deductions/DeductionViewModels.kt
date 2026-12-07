@@ -51,6 +51,7 @@ data class DeductionEditUi(
     val categories: List<CategoryOption>,
     val saving: Boolean,
     val error: String?,
+    val isTracking: Boolean = false,
 )
 
 @HiltViewModel
@@ -81,6 +82,7 @@ class DeductionEditViewModel @Inject constructor(
         DeductionEditUi(
             form = f,
             isNew = editingId == null,
+            isTracking = data.isTracking,
             methods = data.profile.paymentMethods.filter { !it.archived || it.id == f.paymentMethodId },
             categories = data.profile.categories.mapIndexedNotNull { i, c ->
                 if (c.archived && c.id != f.categoryId) null else CategoryOption(c, i)

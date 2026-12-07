@@ -6,6 +6,8 @@ import com.thenummus.app.domain.CycleCalculator
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.domain.Spending
+import com.thenummus.app.ui.history.CycleTab
 import com.thenummus.app.ui.history.DayGroup
 import com.thenummus.app.ui.history.HistoryUi
 import com.thenummus.app.ui.home.categorySlices
@@ -78,6 +80,7 @@ data class CycleReport(
         fun build(data: FinanceData, today: LocalDate, tab: Int): CycleReport {
             val history = HistoryUi.from(data, today, tab)
             val t = history.tabs[history.selected]
+            if (data.isTracking) return month(data, history, t, today)
             val figures = mutableListOf<Pair<String, String>>()
             val summary = if (t.isCurrent) {
                 data.summary()
@@ -97,7 +100,7 @@ data class CycleReport(
                 if (summary.extraIncome.isPositive) figures += "Extra income" to summary.extraIncome.formatRupees()
                 figures += "Spent from salary" to summary.salarySpent.formatRupees()
             } else {
-                val result = data.cycleResults.first { it.start == t.start }
+                val result = t.period.result ?: error("Closed cycle ${t.start} has no result")
                 figures += "Salary + extra income" to result.pool.formatRupees()
                 figures += "Spent from salary" to result.salarySpent.formatRupees()
                 figures += if (result.balance.isNegative) "Went to Debt" to (-result.balance).formatRupees()
@@ -115,6 +118,30 @@ data class CycleReport(
                 figures = figures,
                 categories = categorySlices(summary.byCategory, data.profile.categories).map { it.label to it.amount.formatRupees() },
                 // "Today" means nothing once the file is opened later: plain dates instead.
+                days = history.days.map { it.copy(label = it.date.format(dayLabel).uppercase(Locale.ENGLISH)) },
+                footer = "thenummus · made ${today.format(longDate)}",
+            )
+        }
+
+        /** Tracking mode: a calendar month, with no salary, Savings or Debt. */
+        private fun month(data: FinanceData, history: HistoryUi, t: CycleTab, today: LocalDate): CycleReport {
+            val totals = Spending.totals(data.entries, t.start, t.end, data.profile.paymentMethodsById)
+            val figures = mutableListOf("Spent" to totals.spent.formatRupees())
+            if (totals.moneyIn.isPositive) figures += "Money in" to totals.moneyIn.formatRupees()
+            if (t.isCurrent) {
+                val s = data.trackingSummary()
+                s.limit?.let { limit ->
+                    figures += "Monthly limit" to limit.formatRupees()
+                    figures += if (s.isOverLimit) "Over the limit" to s.overBy.formatRupees() else "Left" to s.left!!.formatRupees()
+                }
+                if (s.committed.isPositive) figures += "Fixed deductions still to come" to s.committed.formatRupees()
+            }
+            if (totals.cardSpent.isPositive) figures += "Card spends" to totals.cardSpent.formatRupees()
+            return CycleReport(
+                title = "Month summary",
+                range = "${history.rangeLabel} ${t.end.year}" + if (t.isCurrent) " (in progress)" else "",
+                figures = figures,
+                categories = categorySlices(totals.byCategory, data.profile.categories).map { it.label to it.amount.formatRupees() },
                 days = history.days.map { it.copy(label = it.date.format(dayLabel).uppercase(Locale.ENGLISH)) },
                 footer = "thenummus · made ${today.format(longDate)}",
             )

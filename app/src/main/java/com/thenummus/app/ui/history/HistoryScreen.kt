@@ -88,7 +88,7 @@ fun HistoryScreen(onEditEntry: (String) -> Unit, viewModel: HistoryViewModel = h
             if (history.days.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        if (history.isLocked) "No entries in this cycle." else "Nothing logged yet this cycle. Tap the gold + to add one.",
+                        if (history.isLocked) "No entries in this cycle." else "Nothing logged yet. Tap the gold + to add one.",
                         style = NummusType.body, color = c.muted, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
                     )
@@ -121,9 +121,12 @@ fun HistoryScreen(onEditEntry: (String) -> Unit, viewModel: HistoryViewModel = h
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (history.isImported) {
+                        if (history.isTracking) {
+                            Text("Tap an entry to edit it.", style = NummusType.label, color = c.muted)
+                        } else if (history.isImported) {
                             Text(
-                                "Imported from a spreadsheet, for looking back. It didn't change Savings or Debt.",
+                                if (history.allImported) "Imported from a spreadsheet, for looking back. It didn't change Savings or Debt."
+                                else "Outside any salary cycle, for looking back. It didn't change Savings or Debt.",
                                 style = NummusType.label, color = c.muted, textAlign = TextAlign.Center,
                             )
                         } else if (history.isLocked) {

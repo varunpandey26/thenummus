@@ -106,7 +106,8 @@ object ImportPlanner {
             if (date.isAfter(today)) { skip(SkipReason.FUTURE); continue }
             val amount = item.amount?.let(::toMoney)?.takeIf { it.isPositive && amountInRow(it, row) }
             if (amount == null) { skip(SkipReason.NO_AMOUNT); continue }
-            if (!date.isBefore(appStart) && date.isBefore(current.start)) { skip(SkipReason.CLOSED_CYCLE); continue }
+            // Tracking mode closes nothing, so every past month is open.
+            if (!data.isTracking && !date.isBefore(appStart) && date.isBefore(current.start)) { skip(SkipReason.CLOSED_CYCLE); continue }
 
             val hasCategory = type == EntryType.EXPENSE || type == EntryType.REFUND
             planned += PlannedEntry(

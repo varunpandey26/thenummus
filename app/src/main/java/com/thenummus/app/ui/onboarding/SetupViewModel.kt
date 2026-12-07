@@ -49,6 +49,16 @@ class SetupViewModel @Inject constructor(
         return Cycle.containing(LocalDate.now(clock), day, salary)
     }
 
+    /** Tracking mode: nothing to fill in. */
+    fun startTracking() {
+        if (_ui.value.saving) return
+        _ui.update { it.copy(saving = true, error = null) }
+        viewModelScope.launch {
+            runCatching { repository.setUpTracking() }
+                .onFailure { e -> _ui.update { it.copy(saving = false, error = e.message ?: "Couldn't save. Try again.") } }
+        }
+    }
+
     fun submit() {
         val ui = _ui.value
         val cycle = ui.preview ?: return

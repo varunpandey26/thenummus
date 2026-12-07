@@ -81,6 +81,8 @@ object Reminders {
             val method = d.paymentMethodId?.let { methods[it] }
             val text = if (method?.isCreditCard == true) {
                 "${d.amount.formatRupees()} goes on ${method.name} tomorrow."
+            } else if (data.isTracking) {
+                "${d.amount.formatRupees()} is due tomorrow."
             } else {
                 "${d.amount.formatRupees()} comes out of your salary tomorrow."
             }

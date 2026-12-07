@@ -151,7 +151,7 @@ fun ListEditorScreen(onBack: () -> Unit, viewModel: ListEditorViewModel = hiltVi
         ) {
             Text(
                 if (isCategories) "What you spend on. Colours follow the order here and match Home." else
-                    "How you pay. Credit cards are tracked on the Card dashboard, apart from your salary %.",
+                    "How you pay. Credit card spends also show on the Card dashboard.",
                 style = NummusType.chip, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
             )
             SettingsGroup(active.map { item -> { ItemRow(item, onClick = { viewModel.clearError(); editingId = item.id }) } })

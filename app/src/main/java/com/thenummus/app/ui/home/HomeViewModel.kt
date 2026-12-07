@@ -24,8 +24,14 @@ class HomeViewModel @Inject constructor(
     private val clock: Clock,
 ) : ViewModel() {
 
+    /** Salary mode's Home; null in tracking mode. */
     val ui: StateFlow<HomeUi?> = repository.state
-        .map { (it as? FinanceState.Ready)?.data?.let { data -> HomeUi.from(data, LocalDate.now(clock)) } }
+        .map { (it as? FinanceState.Ready)?.data?.takeIf { d -> !d.isTracking }?.let { data -> HomeUi.from(data, LocalDate.now(clock)) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Tracking mode's Home; null in salary mode. */
+    val tracking: StateFlow<TrackingHomeUi?> = repository.state
+        .map { (it as? FinanceState.Ready)?.data?.takeIf { d -> d.isTracking }?.let { data -> TrackingHomeUi.from(data, LocalDate.now(clock)) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Yesterday's summary, only while a key is set and the summary is switched on. */

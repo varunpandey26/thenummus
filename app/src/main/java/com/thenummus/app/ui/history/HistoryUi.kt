@@ -6,7 +6,8 @@ import com.thenummus.app.domain.model.Entry
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.sum
-import com.thenummus.app.domain.SalaryCalendar
+import com.thenummus.app.domain.Period
+import com.thenummus.app.domain.Spending
 import com.thenummus.app.ui.format.dayMonth
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -17,37 +18,25 @@ private val shortMonth = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
 private val monthYear = DateTimeFormatter.ofPattern("MMM ''yy", Locale.ENGLISH)
 
 /**
- * One cycle the user can pick in History: the current one first, then closed ones, then months
- * from a spreadsheet import (before the app was used), each newest first.
+ * One cycle (or month, in tracking mode) the user can pick in History, newest first: the current
+ * one, closed cycles, and spans of entries no salary cycle covered (imported, or kept from when
+ * the user was just tracking spending).
  */
-data class CycleTab(val start: LocalDate, val end: LocalDate, val isCurrent: Boolean, val imported: Boolean = false) {
+data class CycleTab(val period: Period) {
+    val start: LocalDate get() = period.start
+    val end: LocalDate get() = period.end
+    val isCurrent: Boolean get() = period.kind == Period.Kind.CURRENT
+    /** A salary-mode span outside any cycle: for looking back, never part of Savings or Debt. */
+    val imported: Boolean get() = period.kind == Period.Kind.EARLIER
+    /** A past month in tracking mode: nothing is closed, so its entries can still be changed. */
+    val isPastMonth: Boolean get() = period.kind == Period.Kind.MONTH
+
     val label: String
         get() = when {
             isCurrent -> start.format(shortMonth) + " · now"
-            imported -> start.format(monthYear)
+            imported || isPastMonth -> start.format(monthYear)
             else -> start.format(shortMonth)
         }
-
-    companion object {
-        /**
-         * Cycles for imported entries dated before the app's first cycle, using today's salary day.
-         * The last one stops the day before the app's first cycle.
-         */
-        fun imported(data: FinanceData): List<CycleTab> {
-            val appStart = (data.cycleResults.map { it.start } + data.currentCycle.start).min()
-            val day = data.profile.salaryDay
-            return data.entries.asSequence()
-                .filter { it.date.isBefore(appStart) }
-                .map { SalaryCalendar.latestSalaryDateOnOrBefore(it.date, day) }
-                .distinct()
-                .sortedDescending()
-                .map { start ->
-                    val end = SalaryCalendar.nextSalaryDateAfter(start, day).minusDays(1)
-                    CycleTab(start, if (end.isBefore(appStart)) end else appStart.minusDays(1), isCurrent = false, imported = true)
-                }
-                .toList()
-        }
-    }
 }
 
 /** What colours the bar at the start of a row. */
@@ -76,7 +65,7 @@ sealed interface CycleOutcome {
     data class Left(val fraction: Double) : CycleOutcome
     data class Saved(val amount: Money) : CycleOutcome
     data class Debt(val amount: Money) : CycleOutcome
-    /** A month from a spreadsheet import: what was spent. It never touched Savings or Debt. */
+    /** What was spent: a month in tracking mode, or a span outside any salary cycle. */
     data class Imported(val spent: Money) : CycleOutcome
 }
 
@@ -87,33 +76,34 @@ data class HistoryUi(
     val entryCount: Int,
     val outcome: CycleOutcome,
     val days: List<DayGroup>,
+    /** Tracking mode: every month stays editable. */
+    val isTracking: Boolean,
+    /** Every entry in the chosen span came from a spreadsheet import. */
+    val allImported: Boolean,
 ) {
-    val isLocked: Boolean get() = !tabs[selected].isCurrent
+    val isLocked: Boolean get() = !isTracking && !tabs[selected].isCurrent
     val isImported: Boolean get() = tabs[selected].imported
 
     companion object {
         fun from(data: FinanceData, today: LocalDate, selected: Int): HistoryUi {
-            val current = data.currentCycle
-            val closed = data.cycleResults.sortedByDescending { it.start }
-            val tabs = listOf(CycleTab(current.start, current.end, isCurrent = true)) +
-                closed.map { CycleTab(it.start, it.end, isCurrent = false) } +
-                CycleTab.imported(data)
+            val tabs = data.periods().map(::CycleTab)
             val index = selected.coerceIn(tabs.indices)
             val tab = tabs[index]
 
-            val entries = data.entries.filter { !it.date.isBefore(tab.start) && !it.date.isAfter(tab.end) }
+            val entries = data.entries.filter { it.date in tab.period }
+            val spent = Spending.totals(entries, tab.start, tab.end, data.profile.paymentMethodsById).spent
+            val result = tab.period.result
             val outcome = when {
-                tab.isCurrent -> CycleOutcome.Left(
-                    CycleCalculator.summarize(
-                        current, data.entries, data.profile.paymentMethodsById, data.profile.fixedDeductions,
-                    ).remainingFraction,
-                )
-                tab.imported -> CycleOutcome.Imported(entries.filter { it.type == EntryType.EXPENSE }.map { it.amount }.sum())
-                else -> {
-                    val balance = closed[index - 1].balance
-                    if (balance.isNegative) CycleOutcome.Debt(-balance) else CycleOutcome.Saved(balance)
+                data.isTracking -> {
+                    val limit = data.profile.monthlyLimit
+                    if (tab.isCurrent && limit != null) CycleOutcome.Left(data.trackingSummary().leftFraction ?: 0.0)
+                    else CycleOutcome.Imported(spent)
                 }
+                tab.isCurrent -> CycleOutcome.Left(data.summary().remainingFraction)
+                result != null -> if (result.balance.isNegative) CycleOutcome.Debt(-result.balance) else CycleOutcome.Saved(result.balance)
+                else -> CycleOutcome.Imported(spent)
             }
+            val editable = data.isTracking || tab.isCurrent
 
             val describe = RowDescriber(data)
             // Newest day first; within a day, the most recently added entry first.
@@ -125,7 +115,7 @@ data class HistoryUi(
                     DayGroup(
                         date = date,
                         label = dayLabel(date, today),
-                        rows = items.sortedByDescending { it.index }.map { describe(it.value, editable = tab.isCurrent) },
+                        rows = items.sortedByDescending { it.index }.map { describe(it.value, editable = editable) },
                     )
                 }
 
@@ -136,6 +126,8 @@ data class HistoryUi(
                 entryCount = entries.size,
                 outcome = outcome,
                 days = days,
+                isTracking = data.isTracking,
+                allImported = entries.isNotEmpty() && entries.all { it.importId != null },
             )
         }
 
