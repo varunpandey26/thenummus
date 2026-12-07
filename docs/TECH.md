@@ -21,7 +21,7 @@ One app module, with code grouped into three layers:
 ## Data storage
 - **JSON files are the database** (decided in the idea phase), read and written with **kotlinx.serialization**.
 - Files:
-  - `profile.json`: salary day and amount, categories, payment methods, fixed deductions
+  - `profile.json`: mode (`salary` or `tracking`), salary day and amount, monthly limit, categories, payment methods, fixed deductions
   - `ledger-<year>.json`: all entries for that year
   - `balances.json`: the current cycle (with the fixed deductions already applied in it), Savings and Debt totals, past cycle results, transfers between them
   - `secrets.json`: the Gemini API key (comes with the Gemini feature)
@@ -80,12 +80,20 @@ One app module, with code grouped into three layers:
 - Nothing is saved until the user confirms the review screen. Entries carry an `importId`; an `ImportRecord` in `profile.json` lists the categories and payment methods the import created, so undo can remove them if nothing else uses them.
 - Imported entries before the app's first cycle show in History as their own cycles, using today's salary day. They never touch Savings or Debt.
 
+## Tracking mode
+- `Profile.mode` is `SALARY` or `TRACKING`; `monthlyLimit` is optional. Someone who starts in tracking mode gets placeholder salary values (day 1, ₹0) that are never shown.
+- In tracking mode the current cycle is the calendar month with no salary. Rolling over moves to the next month and records nothing: no `CycleResult`, no Savings or Debt change. No date is locked.
+- Spending is counted by `Spending.totals`: expenses on any method minus refunds, card bill payments left out. Trends uses the same count in both modes, so a cycle's bar includes card spends.
+- Switching to tracking replaces the current cycle with the month; switching to salary starts a cycle on the latest salary day, cut to start after the last closed cycle. Deductions the old cycle already handled on a date inside the new one carry over, so nothing is taken twice.
+- History and Trends work from `Periods`: months in tracking mode; in salary mode the current cycle, closed cycles, and "earlier" spans for entries no cycle covered (imported, or logged while tracking).
+
 ## Other features
 - **App lock:** Android's BiometricPrompt, with the phone's own PIN or pattern as fallback. The app never stores a PIN itself.
   - Turning it on needs one successful check. It locks at launch and after the app has been out of sight for 30 seconds, so a quick switch to another app doesn't lock it.
   - The setting is per phone (`device.json`, not synced). On Android 13+ the recent-apps preview is hidden while it's on.
+- **Appearance:** Light, Dark or System default, per phone in `device.json`. On Android 12+ it's also handed to `UiModeManager.setApplicationNightMode`, so the launch screen and window background match.
   - If the phone's screen lock is later removed, the app opens without a check (there is nothing to check against) and Settings says why.
-- **Charts:** a Compose charting library (e.g. Vico).
+- **Charts:** drawn with plain Compose (the Trends bars and the category bar); no chart library.
 - **Export:** CSV, plus a PDF summary using Android's built-in PDF support. The user picks where to save through the system file picker.
   - CSV: every entry, oldest first, with plain amounts (640.50) so spreadsheets read numbers. It starts with a UTF-8 byte-order mark for Excel, and cells starting with = + - @ are prefixed with ' so they can't run as formulas.
   - PDF: one cycle (current or closed) on A4: headline figures, spends by category, and every entry by day.
