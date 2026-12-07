@@ -46,7 +46,8 @@ import com.thenummus.app.ui.theme.NummusType
 fun GroupLabel(text: String) {
     Text(
         text.uppercase(), style = NummusType.label.copy(fontWeight = FontWeight.Bold), color = Nummus.colors.muted,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+        // Clear space above, so a heading reads as the start of a new group, not the end of the last note.
+        modifier = Modifier.padding(start = 4.dp, top = 14.dp),
     )
 }
 

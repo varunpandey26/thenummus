@@ -4,6 +4,9 @@ import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -36,27 +39,36 @@ fun ThenummusTheme(
     content: @Composable () -> Unit,
 ) {
     val colors = if (darkTheme) DarkNummusColors else LightNummusColors
-    // Material components (dialogs, date picker, text fields) pick up the brand too.
-    val material = if (darkTheme) {
-        darkColorScheme(
-            primary = colors.primary, onPrimary = colors.onPrimary,
-            background = colors.background, onBackground = colors.ink,
-            surface = colors.surface, onSurface = colors.ink, onSurfaceVariant = colors.muted,
-            surfaceContainerHigh = colors.surface, outline = colors.outline,
-            secondaryContainer = colors.primarySoft, onSecondaryContainer = colors.onPrimarySoft,
-        )
-    } else {
-        lightColorScheme(
-            primary = colors.primary, onPrimary = colors.onPrimary,
-            background = colors.background, onBackground = colors.ink,
-            surface = colors.surface, onSurface = colors.ink, onSurfaceVariant = colors.muted,
-            surfaceContainerHigh = colors.surface, outline = colors.outline,
-            secondaryContainer = colors.primarySoft, onSecondaryContainer = colors.onPrimarySoft,
-        )
-    }
+    // Material components (dialogs, time picker, text fields) pick up the brand too.
+    val base = if (darkTheme) darkColorScheme() else lightColorScheme()
+    val material = base.copy(
+        primary = colors.primary, onPrimary = colors.onPrimary,
+        primaryContainer = colors.primarySoft, onPrimaryContainer = colors.onPrimarySoft,
+        secondaryContainer = colors.primarySoft, onSecondaryContainer = colors.onPrimarySoft,
+        // The time picker's am/pm selector.
+        tertiaryContainer = colors.goldSoft, onTertiaryContainer = colors.goldText,
+        background = colors.background, onBackground = colors.ink,
+        surface = colors.surface, onSurface = colors.ink, onSurfaceVariant = colors.muted,
+        // Dialogs sit on surfaceContainerHigh; the picker's dial and fields on Highest.
+        surfaceContainerHigh = colors.surface, surfaceContainerHighest = colors.background,
+        outline = colors.outline, outlineVariant = colors.divider,
+    )
     CompositionLocalProvider(LocalNummusColors provides colors) {
-        MaterialTheme(colorScheme = material, content = content)
+        MaterialTheme(colorScheme = material, typography = BrandTypography, content = content)
     }
+}
+
+/** Material's type scale in the brand font, so dialogs and pickers match the screens. */
+private val BrandTypography: Typography = Typography().run {
+    fun TextStyle.brand() = copy(fontFamily = PlusJakartaSans)
+    Typography(
+        displayLarge = displayLarge.brand(), displayMedium = displayMedium.brand(), displaySmall = displaySmall.brand(),
+        headlineLarge = headlineLarge.brand(), headlineMedium = headlineMedium.brand(),
+        headlineSmall = headlineSmall.brand().copy(fontWeight = FontWeight.ExtraBold),
+        titleLarge = titleLarge.brand(), titleMedium = titleMedium.brand(), titleSmall = titleSmall.brand(),
+        bodyLarge = bodyLarge.brand(), bodyMedium = bodyMedium.brand(), bodySmall = bodySmall.brand(),
+        labelLarge = labelLarge.brand().copy(fontWeight = FontWeight.Bold), labelMedium = labelMedium.brand(), labelSmall = labelSmall.brand(),
+    )
 }
 
 /** Sets status bar icon colour: light icons over the indigo header, dark over light screens. */
