@@ -9,6 +9,8 @@ thenummus is a personal finance app for Android built around your **salary cycle
 
 You set your salary day and amount once. Each salary day the dashboard resets to **100%**, and it drops as you log what you spend. At the end of every cycle, whatever is left over goes to **Savings**, and any overspend goes to **Debt**.
 
+Not everyone has a fixed salary day. For them there's a second way to use the app, **Just track spending**: no salary and no salary day, just a record of what was spent, where, how and how much, month by month, with an optional monthly limit (see 4.8).
+
 Your data belongs to you. You sign in with Google, and everything is backed up to **your own Google Drive**, the same way WhatsApp backs up chats. There's no outside server.
 
 ## 2. Who it's for
@@ -28,6 +30,8 @@ Your data belongs to you. You sign in with Google, and everything is backed up t
 | **Fixed deduction** | A recurring monthly expense (rent, EMI, SIP, subscription) with a set amount and day. |
 | **Savings** | Running total of leftover money from past cycles. |
 | **Debt** | Running total of overspend from past cycles. |
+| **Mode** | How the app is used: **Budget by salary** (everything above) or **Just track spending** (calendar months, no salary). |
+| **Monthly limit** | In tracking mode, an optional spending target for each calendar month. |
 
 ## 4. Rules
 
@@ -74,6 +78,45 @@ On salary day:
 - On a salary payment method, it adds back to the pool. On a card, it reduces the card spend total.
 - It also reduces that category's total in the breakdown.
 
+### 4.8 Just track spending (second mode)
+
+For people who don't want to enter a salary or salary day and only want to see where their money goes.
+
+- **Setup:** after sign-in, the user picks a mode: **Budget by salary** or **Just track spending**. Tracking mode asks for nothing else.
+- **Months, not cycles:** everything is grouped by calendar month (1st to the month's last day).
+- **Logging is the same:** amount, type, payment method, category, date (today by default) and note. Extra income can be logged too.
+- **What counts as spent:** every expense counts in the month it happened, including credit card spends. A card bill payment does **not** count, because those spends were already counted when the card was swiped. Refunds reduce what was spent.
+- **Home** shows, for this month:
+  - total spent, and money in (income) if any
+  - the breakdown by category, and card spends
+  - how it compares with last month
+- **Optional monthly limit:**
+  - The user can set a monthly limit (for example ₹20,000), change it or remove it at any time in Settings.
+  - With a limit, Home shows the coin: the % of the limit left this month, and "over the limit by ₹X" when it's passed.
+  - Income doesn't raise the limit. The limit is a target for spending, not money available.
+  - Nothing carries over: each month starts fresh. There is no Savings or Debt in this mode.
+- **Recurring expenses:** fixed deductions still work as recurring expenses (rent, subscriptions), added automatically on their day each month. With a limit set, those still to come this month show as committed, as in 4.2.
+- **Nothing is locked:** entries from any month can be edited or deleted, since nothing has been carried into Savings or Debt.
+- **Hidden in this mode:** salary, the Savings & Debt section and its tab, and cycle closing.
+- **Spreadsheet import** works the same, except that every month counts normally (there are no "earlier months, History only"). Salary rows are still skipped.
+
+**Switching modes** (Settings, any time):
+- **Tracking → salary:** the user enters salary day and amount. The salary cycle starts from the latest salary day on or before today; entries in it count towards the 100%. Earlier months stay in History, for looking back, like imported months. Savings and Debt start at ₹0.
+- **Salary → tracking:** the current cycle isn't closed. Savings and Debt are kept but hidden, and come back unchanged if the user switches back. History shows calendar months.
+
+### 4.9 Trends (both modes)
+
+A tab that shows how spending changes over time.
+- Spending for each of the last 6 periods (salary cycles in salary mode, calendar months in tracking mode), as a simple bar chart, with the average.
+- The top categories over those periods, and which ones went up or down compared with the period before.
+- Card spends per period.
+- In salary mode, each closed cycle also shows what it added to Savings or Debt.
+
+### 4.10 Appearance
+
+- Settings has **Light**, **Dark** and **System default** (the default, which follows the phone).
+- The choice belongs to the phone it's set on and isn't synced.
+
 ## 5. Logging an entry
 
 One **Add** button, always within reach. Each entry has:
@@ -96,20 +139,24 @@ The app starts with these defaults, all editable:
 
 ## 6. Screens
 
-1. **Onboarding:** Google sign-in, then salary day and amount. If a backup already exists on Drive, it's restored.
+1. **Onboarding:** Google sign-in, then the mode. Budget by salary asks for salary day and amount; Just track spending asks for nothing more (the monthly limit can be set later). If a backup already exists on Drive, it's restored.
 2. **Home dashboard**
    - Big remaining % for the current cycle (or the in-debt amount)
    - Pool, spent, committed and days left in the cycle
    - Breakdown by category (salary and card spends)
    - **AI summary of yesterday** (only when a Gemini key is set)
-   - Quick view of Savings and Debt totals
+   - Quick view of Savings and Debt totals (tapping it opens Savings & Debt)
+   - In tracking mode: this month's spent and money in, the limit coin if a limit is set, the breakdown and the change from last month (see 4.8)
 3. **Add / Edit entry**
 4. **Card dashboard:** card spends, card refunds and bill payments
 5. **Savings & Debt:** totals, history of what each cycle added, and moving money between the two
 6. **Fixed deductions:** add, edit and remove recurring monthly expenses
 7. **History:** past cycles, their entries and how they ended
-8. **Profile:** salary day and amount
-9. **Settings**
+8. **Profile:** salary day and amount (salary mode), or the monthly limit (tracking mode)
+9. **Trends:** spending over the last 6 cycles or months (see 4.9)
+10. **Settings**
+   - Mode: Budget by salary or Just track spending
+   - Appearance: Light, Dark or System default
    - Manage categories
    - Manage payment methods
    - Gemini API key
@@ -118,6 +165,8 @@ The app starts with these defaults, all editable:
    - Daily reminder to log spends
    - Export data (CSV / PDF)
    - Backup & sync status
+
+**Bottom bar** (the same in both modes): **Home · Cards · + · Trends · History**. Trends takes the place the Savings & Debt tab has today. In salary mode Savings & Debt opens from its tile on Home; in tracking mode that tile isn't shown.
 
 ## 7. AI (Gemini)
 
@@ -180,6 +229,11 @@ These weren't discussed directly. They are sensible defaults and can be changed:
 - **Short months:** if the salary day is 29–31 and the month is shorter, the cycle resets on the month's last day.
 - **Two phones edited offline at the same time:** the most recent change wins.
 - **Changing the salary amount mid-cycle** applies from the next cycle. Changing the salary day applies from the next reset.
+- **Tracking mode, card spends:** counted in the month they're swiped; card bill payments don't count as spending (otherwise the same money would count twice).
+- **Tracking mode, income:** shown as "money in" next to what was spent, but it doesn't raise the monthly limit.
+- **Tracking mode, limit:** one limit for every month; changing it applies to the current month straight away.
+- **Daily AI summary in tracking mode:** talks about the month so far (and the limit, if set) instead of the salary cycle.
+- **Mode and limit are synced** across phones (they're part of the profile); the appearance choice is per phone.
 
 ## 11. Decided for the tech phase
 
