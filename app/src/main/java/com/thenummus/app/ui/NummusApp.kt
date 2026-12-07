@@ -37,6 +37,9 @@ import com.thenummus.app.ui.entry.AddEntryScreen
 import com.thenummus.app.ui.history.HistoryScreen
 import com.thenummus.app.ui.home.HomeScreen
 import com.thenummus.app.ui.onboarding.OnboardingFlow
+import com.thenummus.app.ui.settings.ProfileScreen
+import com.thenummus.app.ui.settings.SettingsNav
+import com.thenummus.app.ui.settings.SettingsScreen
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.ui.theme.StatusBarIcons
@@ -49,6 +52,10 @@ import kotlinx.serialization.Serializable
 /** [entryId] set: edit that entry. Its name must match AddEntryViewModel.ENTRY_ID. */
 @Serializable data class AddEntryRoute(val entryId: String? = null)
 @Serializable object SettingsRoute
+@Serializable object ProfileRoute
+@Serializable object CategoriesRoute
+@Serializable object PaymentMethodsRoute
+@Serializable object DeductionsRoute
 
 @Composable
 fun NummusApp(appViewModel: AppViewModel = hiltViewModel()) {
@@ -94,7 +101,21 @@ private fun MainNav() {
             composable<CardsRoute> { CardsScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }) }
             composable<BalancesRoute> { BalancesScreen() }
             composable<HistoryRoute> { HistoryScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }) }
-            composable<SettingsRoute> { ComingSoon("Settings", onBack = { nav.popBackStack() }) }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    SettingsNav(
+                        back = { nav.popBackStack() },
+                        profile = { nav.navigate(ProfileRoute) },
+                        categories = { nav.navigate(CategoriesRoute) },
+                        paymentMethods = { nav.navigate(PaymentMethodsRoute) },
+                        deductions = { nav.navigate(DeductionsRoute) },
+                    ),
+                )
+            }
+            composable<ProfileRoute> { ProfileScreen(onBack = { nav.popBackStack() }) }
+            composable<CategoriesRoute> { ComingSoon("Categories", onBack = { nav.popBackStack() }) }
+            composable<PaymentMethodsRoute> { ComingSoon("Payment methods", onBack = { nav.popBackStack() }) }
+            composable<DeductionsRoute> { ComingSoon("Fixed deductions", onBack = { nav.popBackStack() }) }
             composable<AddEntryRoute> { AddEntryScreen(onDone = { nav.popBackStack() }) }
         }
     }

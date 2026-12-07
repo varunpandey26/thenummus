@@ -1,0 +1,129 @@
+package com.thenummus.app.ui.settings
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.thenummus.app.ui.components.SurfaceCard
+import com.thenummus.app.ui.theme.Nummus
+import com.thenummus.app.ui.theme.NummusIcons
+import com.thenummus.app.ui.theme.NummusType
+
+/** A small caps heading above a group of settings. */
+@Composable
+fun GroupLabel(text: String) {
+    Text(
+        text.uppercase(), style = NummusType.label.copy(fontWeight = FontWeight.Bold), color = Nummus.colors.muted,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+    )
+}
+
+/** A white card of rows separated by hairlines. */
+@Composable
+fun SettingsGroup(rows: List<@Composable () -> Unit>) {
+    SurfaceCard(Modifier.fillMaxWidth(), padding = 0) {
+        Column(Modifier.padding(horizontal = 14.dp)) {
+            rows.forEachIndexed { i, row ->
+                if (i > 0) HorizontalDivider(color = Nummus.colors.divider)
+                row()
+            }
+        }
+    }
+}
+
+/** One tappable row: a title, an optional value on the right, and a chevron. */
+@Composable
+fun SettingsRow(title: String, value: String? = null, onClick: () -> Unit) {
+    val c = Nummus.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title, style = NummusType.bodyStrong.copy(fontWeight = FontWeight.SemiBold), color = c.ink, modifier = Modifier.weight(1f))
+        value?.let { Text(it, style = NummusType.chip, color = c.muted) }
+        Icon(NummusIcons.Chevron, null, tint = c.muted, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** A dialog with one text field, used for amounts and names. */
+@Composable
+fun TextFieldDialog(
+    title: String,
+    initial: String,
+    confirmLabel: String = "Save",
+    prefix: String? = null,
+    hint: String? = null,
+    error: String? = null,
+    numeric: Boolean = false,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    extra: @Composable ColumnScope.() -> Unit = {},
+) {
+    val c = Nummus.colors
+    var text by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                hint?.let { Text(it, style = NummusType.body, color = c.muted) }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .border(1.5.dp, c.outline, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    prefix?.let { Text(it, style = NummusType.amount, color = c.muted) }
+                    BasicTextField(
+                        value = text,
+                        onValueChange = { v -> text = if (numeric) v.filter { it.isDigit() || it == '.' || it == ',' } else v.take(40) },
+                        textStyle = (if (numeric) NummusType.amount else NummusType.bodyStrong).copy(color = c.ink),
+                        cursorBrush = SolidColor(c.primary),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                extra()
+                error?.let { Text(it, style = NummusType.label, color = c.debtText) }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(text) }) { Text(confirmLabel) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

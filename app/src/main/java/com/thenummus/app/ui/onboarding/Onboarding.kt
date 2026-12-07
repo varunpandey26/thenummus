@@ -196,7 +196,7 @@ private fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun DayGrid(selected: Int?, onSelect: (Int) -> Unit) {
+internal fun DayGrid(selected: Int?, onSelect: (Int) -> Unit) {
     val c = Nummus.colors
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         (1..31).chunked(7).forEach { week ->
