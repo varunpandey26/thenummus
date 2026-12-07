@@ -76,6 +76,8 @@ One app module, with code grouped into three layers:
   - If the phone's screen lock is later removed, the app opens without a check (there is nothing to check against) and Settings says why.
 - **Charts:** a Compose charting library (e.g. Vico).
 - **Export:** CSV, plus a PDF summary using Android's built-in PDF support. The user picks where to save through the system file picker.
+  - CSV: every entry, oldest first, with plain amounts (640.50) so spreadsheets read numbers. It starts with a UTF-8 byte-order mark for Excel, and cells starting with = + - @ are prefixed with ' so they can't run as formulas.
+  - PDF: one cycle (current or closed) on A4: headline figures, spends by category, and every entry by day.
 - **Notifications:** daily reminder and fixed-deduction alerts.
   - Both are off until turned on in Settings → Reminders, which is when Android 13+ asks for the notification permission.
   - One evening job (default 9:00 PM, user can change it) sends both: the reminder says how much was logged today, and the alert lists deductions due tomorrow.

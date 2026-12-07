@@ -130,6 +130,7 @@ class SettingsNav(
     val categories: () -> Unit,
     val paymentMethods: () -> Unit,
     val deductions: () -> Unit,
+    val export: () -> Unit,
 )
 
 @Composable
@@ -190,6 +191,9 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                 else "Optional. Add your own free key from Google AI Studio to get a short summary of yesterday on Home.",
                 style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
             )
+
+            GroupLabel("Data")
+            SettingsGroup(listOf({ SettingsRow("Export", "CSV · PDF", nav.export) }))
 
             BackupGroup()
         }
