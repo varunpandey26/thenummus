@@ -50,6 +50,7 @@ import com.thenummus.app.ui.deductions.DeductionEditScreen
 import com.thenummus.app.ui.deductions.DeductionsScreen
 import com.thenummus.app.ui.entry.AddEntryScreen
 import com.thenummus.app.ui.history.HistoryScreen
+import com.thenummus.app.ui.importer.ImportScreen
 import com.thenummus.app.ui.home.HomeScreen
 import com.thenummus.app.ui.lists.ListEditorScreen
 import com.thenummus.app.ui.lists.ListKind
@@ -75,6 +76,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class ListEditorRoute(val kind: String)
 @Serializable object DeductionsRoute
 @Serializable object ExportRoute
+@Serializable object ImportRoute
 /** [deductionId] null: a new deduction. Its name must match DeductionEditViewModel.DEDUCTION_ID. */
 @Serializable data class DeductionEditRoute(val deductionId: String? = null)
 
@@ -172,10 +174,12 @@ private fun MainNav() {
                         paymentMethods = { nav.navigate(ListEditorRoute(ListKind.PaymentMethods.name)) },
                         deductions = { nav.navigate(DeductionsRoute) },
                         export = { nav.navigate(ExportRoute) },
+                        import = { nav.navigate(ImportRoute) },
                     ),
                 )
             }
             composable<ExportRoute> { ExportScreen(onBack = { nav.popBackStack() }) }
+            composable<ImportRoute> { ImportScreen(onBack = { nav.popBackStack() }) }
             composable<ProfileRoute> { ProfileScreen(onBack = { nav.popBackStack() }) }
             composable<ListEditorRoute> { ListEditorScreen(onBack = { nav.popBackStack() }) }
             composable<DeductionsRoute> {

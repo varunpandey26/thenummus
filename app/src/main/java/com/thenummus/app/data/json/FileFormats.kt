@@ -39,6 +39,17 @@ data class ProfileFile(
     val categories: List<CategoryJson>,
     val paymentMethods: List<PaymentMethodJson>,
     val fixedDeductions: List<FixedDeductionJson> = emptyList(),
+    val imports: List<ImportRecordJson> = emptyList(),
+)
+
+@Serializable
+data class ImportRecordJson(
+    val id: String,
+    val date: String,
+    val fileName: String,
+    val entryCount: Int,
+    val categoryIds: List<String> = emptyList(),
+    val paymentMethodIds: List<String> = emptyList(),
 )
 
 @Serializable
@@ -88,6 +99,7 @@ data class EntryJson(
     val paymentMethodId: String? = null,
     val note: String = "",
     val fixedDeductionId: String? = null,
+    val importId: String? = null,
 )
 
 @Serializable

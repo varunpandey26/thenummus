@@ -19,6 +19,7 @@ import com.thenummus.app.domain.model.BalanceTransfer
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Entry
 import com.thenummus.app.domain.model.FixedDeduction
+import com.thenummus.app.domain.model.ImportRecord
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.PaymentMethod
@@ -210,6 +211,57 @@ class FinanceRepository(
     /** Removes a fixed deduction. Entries it already made stay, labelled with its name. */
     suspend fun deleteFixedDeduction(id: String) = mutate { data ->
         data.copy(profile = data.profile.copy(fixedDeductions = data.profile.fixedDeductions.filterNot { it.id == id })) to Unit
+    }
+
+    // Spreadsheet import
+
+    /**
+     * Saves a reviewed import in one go: its new categories and payment methods, its entries, and
+     * a record so it can be undone. Entries may be dated before the current cycle (earlier months
+     * shown in History only), but not in a cycle the app closed itself, and not in the future.
+     */
+    suspend fun applyImport(record: ImportRecord, categories: List<Category>, methods: List<PaymentMethod>, entries: List<Entry>) =
+        mutate { data ->
+            val appStart = (data.cycleResults.map { it.start } + data.currentCycle.start).min()
+            entries.forEach { e ->
+                require(e.importId == record.id) { "Entry ${e.id} isn't part of import ${record.id}" }
+                if (e.date.isAfter(today())) throw EntryNotEditableException("Entries cannot be dated in the future")
+                if (!e.date.isBefore(appStart) && e.date.isBefore(data.currentCycle.start)) {
+                    throw EntryNotEditableException("Entries on ${e.date} belong to a closed cycle")
+                }
+            }
+            data.copy(
+                profile = data.profile.copy(
+                    categories = data.profile.categories + categories,
+                    paymentMethods = data.profile.paymentMethods + methods,
+                    imports = data.profile.imports + record.copy(
+                        entryCount = entries.size,
+                        categoryIds = categories.map { it.id },
+                        paymentMethodIds = methods.map { it.id },
+                    ),
+                ),
+                entries = data.entries + entries,
+            ) to Unit
+        }
+
+    /**
+     * Removes everything an import added: its entries (even ones edited since), and the categories
+     * and payment methods it created unless something else now uses them.
+     */
+    suspend fun undoImport(id: String) = mutate { data ->
+        val record = data.profile.imports.firstOrNull { it.id == id } ?: throw NoSuchElementException("No import $id")
+        val entries = data.entries.filterNot { it.importId == id }
+        val deductions = data.profile.fixedDeductions
+        val usedCategories = entries.mapNotNull { it.categoryId }.toSet() + deductions.mapNotNull { it.categoryId }
+        val usedMethods = entries.mapNotNull { it.paymentMethodId }.toSet() + deductions.mapNotNull { it.paymentMethodId }
+        data.copy(
+            entries = entries,
+            profile = data.profile.copy(
+                categories = data.profile.categories.filterNot { it.id in record.categoryIds && it.id !in usedCategories },
+                paymentMethods = data.profile.paymentMethods.filterNot { it.id in record.paymentMethodIds && it.id !in usedMethods },
+                imports = data.profile.imports.filterNot { it.id == id },
+            ),
+        ) to Unit
     }
 
     // Savings & Debt

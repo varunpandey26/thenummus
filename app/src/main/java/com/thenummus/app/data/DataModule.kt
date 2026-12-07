@@ -22,7 +22,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import com.thenummus.app.data.importer.SheetImporter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import java.io.File
 import java.time.Clock
 import java.util.UUID
@@ -58,6 +60,16 @@ object DataModule {
         finance = finance,
         clock = clock,
         io = Dispatchers.IO,
+    )
+
+    @Provides
+    @Singleton
+    fun sheetImporter(ai: AiRepository, finance: FinanceRepository, clock: Clock) = SheetImporter(
+        ai = ai,
+        finance = finance,
+        clock = clock,
+        io = Dispatchers.IO,
+        pause = { delay(it) },
     )
 
     @Provides

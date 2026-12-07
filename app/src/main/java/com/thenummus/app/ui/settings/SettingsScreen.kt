@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,7 +27,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -131,6 +140,7 @@ class SettingsNav(
     val paymentMethods: () -> Unit,
     val deductions: () -> Unit,
     val export: () -> Unit,
+    val import: () -> Unit,
 )
 
 @Composable
@@ -140,6 +150,7 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
     val ai by viewModel.aiSettings.collectAsStateWithLifecycle()
     val keyStatus by viewModel.keyStatus.collectAsStateWithLifecycle()
     var editingKey by rememberSaveable { mutableStateOf(false) }
+    var showingKeyHelp by rememberSaveable { mutableStateOf(false) }
     val s = ui ?: return
     val c = Nummus.colors
 
@@ -179,24 +190,38 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
 
             ReminderGroup()
 
-            GroupLabel("AI summary")
+            GroupLabel("Gemini AI")
             SettingsGroup(
                 buildList {
                     add { SettingsRow("Gemini API key", if (ai.hasKey) "Added" else "Not set") { viewModel.clearKeyError(); editingKey = true } }
+                    add { SettingsRow("How to get a free key", null) { showingKeyHelp = true } }
                     if (ai.hasKey) add { SettingsSwitchRow("Daily summary on Home", ai.summaryEnabled, viewModel::setSummaryEnabled) }
                 },
             )
             Text(
                 if (ai.hasKey) "Once a day, yesterday's entries and your cycle totals are sent to Gemini with your key to write a short summary."
-                else "Optional. Add your own free key from Google AI Studio to get a short summary of yesterday on Home.",
+                else "Optional. Add your own free key from Google AI Studio to get a short summary of yesterday on Home, and to import a spreadsheet you already keep.",
                 style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
             )
 
             GroupLabel("Data")
-            SettingsGroup(listOf({ SettingsRow("Export", "CSV · PDF", nav.export) }))
+            SettingsGroup(
+                buildList {
+                    // Import needs Gemini to read the sheet, so it only appears once a key is saved.
+                    if (ai.hasKey) add { SettingsRow("Import from a spreadsheet", "XLSX", nav.import) }
+                    add { SettingsRow("Export", "CSV · PDF", nav.export) }
+                },
+            )
 
             BackupGroup()
         }
+    }
+
+    if (showingKeyHelp) {
+        KeyHelpDialog(
+            onPasteKey = { showingKeyHelp = false; viewModel.clearKeyError(); editingKey = true },
+            onDismiss = { showingKeyHelp = false },
+        )
     }
 
     if (editingKey) {
@@ -207,6 +232,9 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
             confirmLabel = if (checking) "Checking…" else "Save",
             hint = if (ai.hasKey) "A key is saved. Paste a new one to replace it." else "Paste the key from aistudio.google.com. It's stored encrypted on this phone.",
             error = error,
+            // Newer keys ("AQ.…") are 50+ characters; leave plenty of room.
+            maxLength = 300,
+            autoCorrect = false,
             onConfirm = { if (!checking) viewModel.saveKey(it) { editingKey = false } },
             onDismiss = { editingKey = false },
         ) {
@@ -222,6 +250,65 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
             }
         }
     }
+}
+
+/** Where Google AI Studio lists and creates API keys. */
+const val AI_STUDIO_KEYS_URL = "https://aistudio.google.com/app/apikey"
+
+/** Step-by-step help for getting a Gemini key, with the AI Studio link. */
+@Composable
+private fun KeyHelpDialog(onPasteKey: () -> Unit, onDismiss: () -> Unit) {
+    val c = Nummus.colors
+    val uriHandler = LocalUriHandler.current
+    val steps = listOf(
+        "Open Google AI Studio (link below) and sign in with your Google account.",
+        "Tap “Create API key”. If it asks for a project, pick one or let it create one.",
+        "Copy the key. It's a long line of letters and numbers.",
+        "Come back here, tap Gemini API key and paste it.",
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Get a free Gemini key") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                steps.forEachIndexed { i, step ->
+                    Row {
+                        Text("${i + 1}.", style = NummusType.bodyStrong, color = c.primary, modifier = Modifier.width(22.dp))
+                        Text(step, style = NummusType.body, color = c.ink)
+                    }
+                }
+                Text(
+                    buildAnnotatedString {
+                        withLink(
+                            LinkAnnotation.Url(
+                                AI_STUDIO_KEYS_URL,
+                                TextLinkStyles(SpanStyle(color = c.primary, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)),
+                            ),
+                        ) { append(AI_STUDIO_KEYS_URL) }
+                    },
+                    style = NummusType.body,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(c.primarySoft)
+                        .padding(12.dp),
+                )
+                Text(
+                    "The free tier is plenty for thenummus. The key is stored encrypted on this phone. Don't share it with anyone.",
+                    style = NummusType.label, color = c.muted,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { uriHandler.openUri(AI_STUDIO_KEYS_URL) }) { Text("Open AI Studio") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onPasteKey) { Text("Paste key") }
+                TextButton(onClick = onDismiss) { Text("Close") }
+            }
+        },
+    )
 }
 
 @Composable

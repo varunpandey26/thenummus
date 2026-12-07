@@ -92,6 +92,10 @@ fun TextFieldDialog(
     hint: String? = null,
     error: String? = null,
     numeric: Boolean = false,
+    /** Longest text allowed. Names stay short; API keys need more room. */
+    maxLength: Int = 40,
+    /** Off for keys and codes, so the keyboard doesn't "fix" them. */
+    autoCorrect: Boolean = true,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
     extra: @Composable ColumnScope.() -> Unit = {},
@@ -116,11 +120,14 @@ fun TextFieldDialog(
                     prefix?.let { Text(it, style = NummusType.amount, color = c.muted) }
                     BasicTextField(
                         value = text,
-                        onValueChange = { v -> text = if (numeric) v.filter { it.isDigit() || it == '.' || it == ',' } else v.take(40) },
+                        onValueChange = { v -> text = if (numeric) v.filter { it.isDigit() || it == '.' || it == ',' } else v.take(maxLength) },
                         textStyle = (if (numeric) NummusType.amount else NummusType.bodyStrong).copy(color = c.ink),
                         cursorBrush = SolidColor(c.primary),
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = if (numeric) KeyboardType.Decimal else if (autoCorrect) KeyboardType.Text else KeyboardType.Ascii,
+                            autoCorrectEnabled = autoCorrect,
+                        ),
                         modifier = Modifier.weight(1f),
                     )
                 }

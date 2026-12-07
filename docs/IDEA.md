@@ -113,6 +113,7 @@ The app starts with these defaults, all editable:
    - Manage categories
    - Manage payment methods
    - Gemini API key
+   - Import from a spreadsheet (once a Gemini key is set)
    - App lock (PIN / fingerprint)
    - Daily reminder to log spends
    - Export data (CSV / PDF)
@@ -123,7 +124,37 @@ The app starts with these defaults, all editable:
 - **Optional.** The user enters their own Gemini API key in Settings. Without a key, AI features are hidden and the rest of the app works as normal.
 - Most users will be on the **free tier**, so AI use is kept small and focused:
   - **Daily summary:** a short write-up of the previous day's spending, shown on the Home screen.
+  - **Spreadsheet import** (see 7.1).
 - There is **no AI chat**. Other insights (trends, comparisons, end-of-cycle recap) are calculated by the app itself, without AI.
+
+### 7.1 Spreadsheet import
+
+For people who already track their money in a spreadsheet, so they don't start from zero.
+
+- **Unlocks with the Gemini key.** "Import from a spreadsheet" appears in Settings only once a Gemini key is saved.
+- **File:** an Excel file (.xlsx) picked from the phone. **Every tab** is read; a sheet kept as one tab per month works as is.
+- **Any layout.** Gemini works out which column is the date, amount, category, payment method, note and type, whatever the columns are called.
+- **Each row becomes a normal entry:** expense, extra income, refund-cashback or card bill payment, with its date, amount, category, payment method and note.
+- **Categories and payment methods are matched first.** A name that means the same as an existing one ("Groceries" → essential needs, "GPay" → UPI) goes into the existing one. A name with no match is added as a new category or payment method.
+- **Skipped rows:** salary rows (the salary comes from Profile), totals, blank rows and headers, rows with no date or amount, future-dated rows, and rows dated in a cycle the app has already closed (its balance has already gone to Savings or Debt).
+
+**Review before saving.** Nothing is saved until the user checks a summary, for example "214 entries · 3 new categories · 5 rows skipped". There they can:
+- rename a new category, or merge it into an existing one
+- fix a wrong match
+- see which rows were skipped and why
+Then they tap **Import**.
+
+**Where the entries go:**
+- **Current cycle:** imported entries count like any other. They lower the %, appear in the breakdown and stay editable.
+- **Earlier months:** grouped into past cycles by the current salary day and shown in **History**, marked as imported. They are for looking back only:
+  - They **do not change Savings or Debt**.
+  - They show what was spent and earned, but no remaining %, because the salary for those months isn't known.
+  - Like any closed cycle, their entries are locked.
+
+**Safety:**
+- **No duplicates.** An entry already in the app (same date, amount and type) isn't added again, so importing the same sheet twice is harmless. This also catches a fixed deduction the app already applied this cycle.
+- **One-step undo.** The whole import can be undone together.
+- **Privacy notice first.** Before sending, the app explains that the sheet's contents go to Google's Gemini using the user's own key.
 
 ## 8. Backup & sync
 

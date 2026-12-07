@@ -92,6 +92,10 @@ data class CycleReport(
                 figures += if (summary.isOverspent) "Overspent" to summary.overspent.formatRupees()
                 else "Left" to "${summary.remaining.formatRupees()} (${Math.round(summary.remainingFraction * 100)}%)"
                 if (summary.committed.isPositive) figures += "Fixed deductions still to come" to summary.committed.formatRupees()
+            } else if (t.imported) {
+                // Imported months have no salary or outcome in the app: just what the entries show.
+                if (summary.extraIncome.isPositive) figures += "Extra income" to summary.extraIncome.formatRupees()
+                figures += "Spent from salary" to summary.salarySpent.formatRupees()
             } else {
                 val result = data.cycleResults.first { it.start == t.start }
                 figures += "Salary + extra income" to result.pool.formatRupees()
@@ -103,7 +107,11 @@ data class CycleReport(
 
             return CycleReport(
                 title = "Cycle summary",
-                range = "${history.rangeLabel} ${t.end.year}" + if (t.isCurrent) " (in progress)" else "",
+                range = "${history.rangeLabel} ${t.end.year}" + when {
+                    t.isCurrent -> " (in progress)"
+                    t.imported -> " (imported)"
+                    else -> ""
+                },
                 figures = figures,
                 categories = categorySlices(summary.byCategory, data.profile.categories).map { it.label to it.amount.formatRupees() },
                 // "Today" means nothing once the file is opened later: plain dates instead.

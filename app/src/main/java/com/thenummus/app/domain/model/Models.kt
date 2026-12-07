@@ -38,6 +38,8 @@ data class Profile(
     val categories: List<Category>,
     val paymentMethods: List<PaymentMethod>,
     val fixedDeductions: List<FixedDeduction>,
+    /** Spreadsheet imports that can still be undone, oldest first. */
+    val imports: List<ImportRecord> = emptyList(),
 ) {
     init {
         require(salaryDay in 1..31) { "Salary day must be 1–31, was $salaryDay" }
@@ -73,11 +75,24 @@ data class Entry(
     val note: String = "",
     /** Set when this entry was created automatically from a fixed deduction. */
     val fixedDeductionId: String? = null,
+    /** Set when this entry came from a spreadsheet import, so the import can be undone as a whole. */
+    val importId: String? = null,
 ) {
     init {
         require(amount.isPositive) { "Entry amount must be positive, was $amount" }
     }
 }
+
+/** One spreadsheet import: what it added, so it can be undone together. */
+data class ImportRecord(
+    val id: String,
+    val date: LocalDate,
+    val fileName: String,
+    val entryCount: Int,
+    /** Categories and payment methods the import created. Undo removes them if nothing else uses them. */
+    val categoryIds: List<String> = emptyList(),
+    val paymentMethodIds: List<String> = emptyList(),
+)
 
 data class FixedDeduction(
     val id: String,

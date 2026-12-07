@@ -69,6 +69,17 @@ class GeminiParsingTest {
         assertTrue(HttpGeminiApi.errorFor(503).retryable)
         assertFalse(HttpGeminiApi.errorFor(404).retryable)
     }
+
+    @Test
+    fun `a rejected key says what Google objected to`() {
+        fun msg(code: Int, body: String) = HttpGeminiApi.errorFor(code, body).message.orEmpty()
+        assertTrue(msg(400, """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}""").contains("isn't valid"))
+        assertTrue(msg(403, """{"error":{"message":"Generative Language API has not been used in project 123 before or it is disabled.","status":"PERMISSION_DENIED","details":[{"reason":"SERVICE_DISABLED"}]}}""").contains("turned off"))
+        assertTrue(msg(403, """{"error":{"message":"Requests from this Android client application <empty> are blocked.","status":"PERMISSION_DENIED","details":[{"reason":"API_KEY_ANDROID_APP_BLOCKED"}]}}""").contains("API_KEY_ANDROID_APP_BLOCKED"))
+        assertEquals("Gemini didn't accept this key. Google says: Something new.", msg(401, """{"error":{"message":"Something new.","status":"UNAUTHENTICATED"}}"""))
+        assertEquals("Gemini turned the request down. Google says: Invalid schema.", msg(400, """{"error":{"message":"Invalid schema.","status":"INVALID_ARGUMENT"}}"""))
+        assertTrue(HttpGeminiApi.errorFor(429, "not json").retryable)
+    }
 }
 
 private class FakeCipher : SecretCipher {

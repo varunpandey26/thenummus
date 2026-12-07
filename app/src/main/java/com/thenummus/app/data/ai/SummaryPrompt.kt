@@ -60,6 +60,8 @@ object SummaryPrompt {
 
             $standing
 
+            They read this the next morning under the heading "Yesterday", so call that day "yesterday",
+            never "today".
             Write 2 or 3 short sentences about that day for them. Mention the biggest item and how they
             stand for the rest of the cycle. Be warm and plain, never preachy. Use ₹ with Indian digit
             grouping. No lists, headings, emoji or markdown. Don't give investment or financial advice.

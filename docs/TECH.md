@@ -70,6 +70,15 @@ One app module, with code grouped into three layers:
   - On Drive it sits in the hidden app folder, which only this app can open, and only with the user's Google account.
   - Trade-off, accepted: anyone with access to the user's Google account could get to the key.
 - With no key set, AI features are hidden.
+- Keys: older keys start `AIza` (39 characters); newer authorization keys start `AQ.` and are 50+ characters. Both go in the `x-goog-api-key` header. The key box allows 300 characters with autocorrect off; pasted keys are stripped of spaces, quotes and invisible characters. When Google refuses a key, its own reason (e.g. `API_KEY_INVALID`, `SERVICE_DISABLED`, `*_BLOCKED`) is turned into a plain message.
+- If the chosen model is overloaded (503) or gone (404), a call is retried once on `gemini-flash-lite-latest`.
+
+### Spreadsheet import
+- Reads `.xlsx` itself (zip + DOM parsing, no library): every tab, shared and inline strings, and date-formatted numbers turned into `yyyy-MM-dd`. Capped at 5,000 rows.
+- Rows go to Gemini about 60 per request in JSON mode with a response schema. Each row comes back as typed items (expense, income, refund, card bill, salary, not an entry) with the sheet's own category and payment names and Gemini's match to the app's names. New names found are passed to later batches so the same thing keeps the same name.
+- The app checks every item: the amount must be written in that row (so Gemini can't invent figures), the date must be real and not in the future, and nothing may land in a cycle the app has already closed. Rows already in the app (same date, amount and type) are left out, counting each existing entry once.
+- Nothing is saved until the user confirms the review screen. Entries carry an `importId`; an `ImportRecord` in `profile.json` lists the categories and payment methods the import created, so undo can remove them if nothing else uses them.
+- Imported entries before the app's first cycle show in History as their own cycles, using today's salary day. They never touch Savings or Debt.
 
 ## Other features
 - **App lock:** Android's BiometricPrompt, with the phone's own PIN or pattern as fallback. The app never stores a PIN itself.

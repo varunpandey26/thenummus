@@ -2,8 +2,12 @@ package com.thenummus.app.data
 
 import com.thenummus.app.data.json.FileNames
 import com.thenummus.app.data.json.JsonFileStore
+import com.thenummus.app.domain.model.Category
+import com.thenummus.app.domain.model.Entry
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.FixedDeduction
+import com.thenummus.app.domain.model.ImportRecord
+import com.thenummus.app.domain.model.PaymentMethod
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.TransferKind
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -262,5 +266,47 @@ class FinanceRepositoryTest {
         assertTrue(r.data.profile.fixedDeductions.isEmpty())
         assertEquals(1, r.data.entries.size)
         assertEquals(1, reloaded().data.entries.size)
+    }
+
+    @Test
+    fun `an import saves its entries and new names, and undo takes them all back`() = runTest {
+        val r = readyRepo()
+        val gym = Category("gym", "Gym")
+        val amex = PaymentMethod("amex", "Amex", isCreditCard = true)
+        val entries = listOf(
+            // An earlier month, before the app was used, and one in the current cycle.
+            Entry("e1", EntryType.EXPENSE, Money.rupees(2_000), LocalDate.of(2026, 3, 4), "gym", "amex", importId = "imp"),
+            Entry("e2", EntryType.EXPENSE, Money.rupees(300), LocalDate.of(2026, 12, 3), "gym", r.upi, importId = "imp"),
+        )
+        r.applyImport(ImportRecord("imp", clock.date, "money.xlsx", 0), listOf(gym), listOf(amex), entries)
+        val saved = reloaded().data
+        assertEquals(2, saved.entries.size)
+        assertEquals(listOf("imp"), saved.profile.imports.map { it.id })
+        assertEquals(2, saved.profile.imports.single().entryCount)
+        assertEquals(listOf("gym"), saved.profile.imports.single().categoryIds)
+        assertTrue(saved.profile.categories.any { it.id == "gym" })
+
+        // An entry edited since still goes; a category something else now uses stays.
+        r.updateEntry(r.data.entries.first { it.id == "e2" }.copy(note = "Protein"))
+        r.addEntry(EntryType.EXPENSE, Money.rupees(50), LocalDate.of(2026, 12, 4), "gym", r.upi)
+        r.undoImport("imp")
+        val after = reloaded().data
+        assertEquals(listOf(Money.rupees(50)), after.entries.map { it.amount })
+        assertTrue(after.profile.categories.any { it.id == "gym" })
+        assertTrue(after.profile.paymentMethods.none { it.id == "amex" })
+        assertTrue(after.profile.imports.isEmpty())
+    }
+
+    @Test
+    fun `an import can't put entries into a cycle the app closed, or in the future`() = runTest {
+        val r = readyRepo()
+        clock.date = LocalDate.of(2027, 1, 5)
+        r.refresh()
+        fun entry(date: LocalDate) = listOf(Entry("e", EntryType.EXPENSE, Money.rupees(1), date, importId = "imp"))
+        val record = ImportRecord("imp", clock.date, "money.xlsx", 1)
+        assertTrue(runCatching { r.applyImport(record, emptyList(), emptyList(), entry(LocalDate.of(2026, 12, 20))) }.exceptionOrNull() is EntryNotEditableException)
+        assertTrue(runCatching { r.applyImport(record, emptyList(), emptyList(), entry(LocalDate.of(2027, 1, 6))) }.exceptionOrNull() is EntryNotEditableException)
+        r.applyImport(record, emptyList(), emptyList(), entry(LocalDate.of(2026, 11, 20)))
+        assertEquals(1, r.data.entries.count { it.importId == "imp" })
     }
 }

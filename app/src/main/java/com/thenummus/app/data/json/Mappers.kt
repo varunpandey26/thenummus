@@ -8,6 +8,7 @@ import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Entry
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.FixedDeduction
+import com.thenummus.app.domain.model.ImportRecord
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.PaymentMethod
 import com.thenummus.app.domain.model.Profile
@@ -25,6 +26,9 @@ fun Profile.toJson(updatedAt: Long) = ProfileFile(
     fixedDeductions = fixedDeductions.map {
         FixedDeductionJson(it.id, it.name, it.amount.paise, it.dayOfMonth, it.categoryId, it.paymentMethodId, it.active)
     },
+    imports = imports.map {
+        ImportRecordJson(it.id, it.date.toString(), it.fileName, it.entryCount, it.categoryIds, it.paymentMethodIds)
+    },
 )
 
 fun ProfileFile.toDomain() = Profile(
@@ -34,6 +38,9 @@ fun ProfileFile.toDomain() = Profile(
     paymentMethods = paymentMethods.map { PaymentMethod(it.id, it.name, it.isCreditCard, it.archived) },
     fixedDeductions = fixedDeductions.map {
         FixedDeduction(it.id, it.name, Money(it.amountPaise), it.dayOfMonth, it.categoryId, it.paymentMethodId, it.active)
+    },
+    imports = imports.map {
+        ImportRecord(it.id, LocalDate.parse(it.date), it.fileName, it.entryCount, it.categoryIds, it.paymentMethodIds)
     },
 )
 
@@ -48,6 +55,7 @@ fun Entry.toJson() = EntryJson(
     paymentMethodId = paymentMethodId,
     note = note,
     fixedDeductionId = fixedDeductionId,
+    importId = importId,
 )
 
 fun EntryJson.toDomain() = Entry(
@@ -59,6 +67,7 @@ fun EntryJson.toDomain() = Entry(
     paymentMethodId = paymentMethodId,
     note = note,
     fixedDeductionId = fixedDeductionId,
+    importId = importId,
 )
 
 // Cycles, balances, transfers

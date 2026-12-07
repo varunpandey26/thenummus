@@ -20,6 +20,12 @@ import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.LocalDate
 
+/** A Gemini client bound to the user's key. Blocking calls: use off the main thread. */
+class GeminiSession(private val api: GeminiApi, private val key: String, val model: String) {
+    fun generateJson(prompt: String, schema: kotlinx.serialization.json.JsonObject): String =
+        HttpGeminiApi.withFallback(model) { m -> api.generateJson(key, m, prompt, schema) }
+}
+
 data class AiSettings(val hasKey: Boolean, val model: String?, val summaryEnabled: Boolean)
 
 /** What Home shows in the summary card. */
@@ -73,7 +79,8 @@ class AiRepository(
     suspend fun saveKey(rawKey: String) = mutex.withLock {
         withContext(io) {
             loadLocked()
-            val key = rawKey.trim()
+            // Copying from a browser can bring spaces, line breaks or invisible characters along.
+            val key = rawKey.filterNot { it.isWhitespace() || it in "​‌‍⁠﻿\"'" }
             if (key.isEmpty()) throw GeminiException("Paste your Gemini API key.", retryable = false)
             val model = ModelChooser.choose(api.listModels(key))
                 ?: throw GeminiException("This key can't use a Gemini Flash model. Check it in Google AI Studio.", retryable = false)
@@ -123,7 +130,7 @@ class AiRepository(
                 try {
                     val secrets = store.read(FileNames.SECRETS, SecretsFile.serializer())
                     val key = cipher.decrypt(secrets?.geminiKeyEncrypted ?: return@withContext)
-                    DailySummary.Ready(day, api.generate(key, settings.model, prompt), fromAi = true)
+                    DailySummary.Ready(day, HttpGeminiApi.withFallback(settings.model) { m -> api.generate(key, m, prompt) }, fromAi = true)
                 } catch (e: GeminiException) {
                     DailySummary.Failed(day, e.message ?: "Couldn't get the summary.", e.retryable)
                 }
@@ -132,6 +139,17 @@ class AiRepository(
                 store.write(FileNames.SUMMARY, SummaryFile.serializer(), SummaryFile(date = day.toString(), text = result.text, fromAi = result.fromAi))
             }
             _summary.value = result
+        }
+    }
+
+    /** Gemini with the user's key and model, for calls the user starts (such as an import). Null without a key. */
+    suspend fun session(): GeminiSession? = mutex.withLock {
+        withContext(io) {
+            loadLocked()
+            val s = store.read(FileNames.SECRETS, SecretsFile.serializer()) ?: return@withContext null
+            val model = s.geminiModel ?: return@withContext null
+            val key = s.geminiKeyEncrypted?.let(cipher::decrypt) ?: return@withContext null
+            GeminiSession(api, key, model)
         }
     }
 

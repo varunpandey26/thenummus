@@ -5,6 +5,8 @@ import com.thenummus.app.domain.CycleCalculator
 import com.thenummus.app.domain.model.Entry
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
+import com.thenummus.app.domain.model.sum
+import com.thenummus.app.domain.SalaryCalendar
 import com.thenummus.app.ui.format.dayMonth
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -12,10 +14,40 @@ import java.util.Locale
 
 private val shortMonth = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
 
-/** One cycle the user can pick in History: the current one first, then closed ones, newest first. */
-data class CycleTab(val start: LocalDate, val end: LocalDate, val isCurrent: Boolean) {
+private val monthYear = DateTimeFormatter.ofPattern("MMM ''yy", Locale.ENGLISH)
+
+/**
+ * One cycle the user can pick in History: the current one first, then closed ones, then months
+ * from a spreadsheet import (before the app was used), each newest first.
+ */
+data class CycleTab(val start: LocalDate, val end: LocalDate, val isCurrent: Boolean, val imported: Boolean = false) {
     val label: String
-        get() = start.format(shortMonth) + if (isCurrent) " · now" else ""
+        get() = when {
+            isCurrent -> start.format(shortMonth) + " · now"
+            imported -> start.format(monthYear)
+            else -> start.format(shortMonth)
+        }
+
+    companion object {
+        /**
+         * Cycles for imported entries dated before the app's first cycle, using today's salary day.
+         * The last one stops the day before the app's first cycle.
+         */
+        fun imported(data: FinanceData): List<CycleTab> {
+            val appStart = (data.cycleResults.map { it.start } + data.currentCycle.start).min()
+            val day = data.profile.salaryDay
+            return data.entries.asSequence()
+                .filter { it.date.isBefore(appStart) }
+                .map { SalaryCalendar.latestSalaryDateOnOrBefore(it.date, day) }
+                .distinct()
+                .sortedDescending()
+                .map { start ->
+                    val end = SalaryCalendar.nextSalaryDateAfter(start, day).minusDays(1)
+                    CycleTab(start, if (end.isBefore(appStart)) end else appStart.minusDays(1), isCurrent = false, imported = true)
+                }
+                .toList()
+        }
+    }
 }
 
 /** What colours the bar at the start of a row. */
@@ -44,6 +76,8 @@ sealed interface CycleOutcome {
     data class Left(val fraction: Double) : CycleOutcome
     data class Saved(val amount: Money) : CycleOutcome
     data class Debt(val amount: Money) : CycleOutcome
+    /** A month from a spreadsheet import: what was spent. It never touched Savings or Debt. */
+    data class Imported(val spent: Money) : CycleOutcome
 }
 
 data class HistoryUi(
@@ -55,26 +89,30 @@ data class HistoryUi(
     val days: List<DayGroup>,
 ) {
     val isLocked: Boolean get() = !tabs[selected].isCurrent
+    val isImported: Boolean get() = tabs[selected].imported
 
     companion object {
         fun from(data: FinanceData, today: LocalDate, selected: Int): HistoryUi {
             val current = data.currentCycle
             val closed = data.cycleResults.sortedByDescending { it.start }
             val tabs = listOf(CycleTab(current.start, current.end, isCurrent = true)) +
-                closed.map { CycleTab(it.start, it.end, isCurrent = false) }
+                closed.map { CycleTab(it.start, it.end, isCurrent = false) } +
+                CycleTab.imported(data)
             val index = selected.coerceIn(tabs.indices)
             val tab = tabs[index]
 
             val entries = data.entries.filter { !it.date.isBefore(tab.start) && !it.date.isAfter(tab.end) }
-            val outcome = if (tab.isCurrent) {
-                CycleOutcome.Left(
+            val outcome = when {
+                tab.isCurrent -> CycleOutcome.Left(
                     CycleCalculator.summarize(
                         current, data.entries, data.profile.paymentMethodsById, data.profile.fixedDeductions,
                     ).remainingFraction,
                 )
-            } else {
-                val balance = closed[index - 1].balance
-                if (balance.isNegative) CycleOutcome.Debt(-balance) else CycleOutcome.Saved(balance)
+                tab.imported -> CycleOutcome.Imported(entries.filter { it.type == EntryType.EXPENSE }.map { it.amount }.sum())
+                else -> {
+                    val balance = closed[index - 1].balance
+                    if (balance.isNegative) CycleOutcome.Debt(-balance) else CycleOutcome.Saved(balance)
+                }
             }
 
             val describe = RowDescriber(data)

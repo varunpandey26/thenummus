@@ -121,7 +121,12 @@ fun HistoryScreen(onEditEntry: (String) -> Unit, viewModel: HistoryViewModel = h
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (history.isLocked) {
+                        if (history.isImported) {
+                            Text(
+                                "Imported from a spreadsheet, for looking back. It didn't change Savings or Debt.",
+                                style = NummusType.label, color = c.muted, textAlign = TextAlign.Center,
+                            )
+                        } else if (history.isLocked) {
                             Icon(NummusIcons.Lock, null, tint = c.muted, modifier = Modifier.size(14.dp))
                             Text(" This cycle is closed, so its entries can't be changed.", style = NummusType.label, color = c.muted)
                         } else {
@@ -152,6 +157,7 @@ private fun SummaryStrip(history: HistoryUi) {
                 }
                 is CycleOutcome.Saved -> "Saved ${o.amount.formatRupees()}" to c.savingsText
                 is CycleOutcome.Debt -> "${o.amount.formatRupees()} to debt" to c.debtText
+                is CycleOutcome.Imported -> "${o.spent.formatRupees()} spent" to c.ink
             }
             Text(text, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = color)
         }
