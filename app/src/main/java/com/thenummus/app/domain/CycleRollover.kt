@@ -41,7 +41,7 @@ object CycleRollover {
 
         while (true) {
             val upTo = if (today.isAfter(cycle.end)) cycle.end else today
-            val (applied, added) = FixedDeductionSchedule.apply(cycle, fixedDeductions, upTo, newId)
+            val (applied, added) = FixedDeductionSchedule.apply(cycle, fixedDeductions, upTo, newId, allEntries)
             cycle = applied
             allEntries += added
             newEntries += added

@@ -16,15 +16,51 @@ enum class EntryType {
     CARD_BILL_PAYMENT,
 }
 
+/** Removing a payment method archives it, so past entries still show its name. */
 data class PaymentMethod(
     val id: String,
     val name: String,
     val isCreditCard: Boolean,
+    val archived: Boolean = false,
 )
 
+/** Removing a category archives it, so past entries still show its name. */
 data class Category(
     val id: String,
     val name: String,
+    val archived: Boolean = false,
+)
+
+/** Settings from the Profile screen plus the user's editable lists. */
+data class Profile(
+    val salaryDay: Int,
+    val salary: Money,
+    val categories: List<Category>,
+    val paymentMethods: List<PaymentMethod>,
+    val fixedDeductions: List<FixedDeduction>,
+) {
+    init {
+        require(salaryDay in 1..31) { "Salary day must be 1–31, was $salaryDay" }
+        require(!salary.isNegative) { "Salary cannot be negative" }
+    }
+
+    val paymentMethodsById: Map<String, PaymentMethod> get() = paymentMethods.associateBy { it.id }
+}
+
+enum class TransferKind {
+    /** Savings used to pay off debt. */
+    SAVINGS_TO_DEBT,
+
+    /** Debt paid off by other means. */
+    DEBT_REPAID,
+}
+
+/** A manual move recorded in the Savings & Debt section. */
+data class BalanceTransfer(
+    val id: String,
+    val date: LocalDate,
+    val kind: TransferKind,
+    val amount: Money,
 )
 
 data class Entry(

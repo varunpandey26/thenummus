@@ -36,19 +36,27 @@ object FixedDeductionSchedule {
     /**
      * Applies every pending deduction due on or before [upTo]. Returns the updated cycle, which
      * remembers what was applied, and the new expense entries.
+     *
+     * A deduction that already has an entry in this cycle among [existingEntries] is marked as
+     * applied without adding a second one. This covers a save that was cut off halfway.
      */
     fun apply(
         cycle: Cycle,
         deductions: List<FixedDeduction>,
         upTo: LocalDate,
         newId: () -> String,
+        existingEntries: List<Entry> = emptyList(),
     ): Pair<Cycle, List<Entry>> {
         val due = pending(cycle, deductions)
             .map { it to dueDate(it, cycle) }
             .filter { (_, date) -> !date.isAfter(upTo) }
         if (due.isEmpty()) return cycle to emptyList()
 
-        val entries = due.map { (d, date) ->
+        val alreadyEntered = existingEntries
+            .filter { it.fixedDeductionId != null && it.date in cycle }
+            .mapTo(HashSet()) { it.fixedDeductionId }
+
+        val entries = due.filterNot { (d, _) -> d.id in alreadyEntered }.map { (d, date) ->
             Entry(
                 id = newId(),
                 type = EntryType.EXPENSE,

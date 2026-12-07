@@ -54,6 +54,16 @@ class FixedDeductionScheduleTest {
     }
 
     @Test
+    fun `an existing entry for the deduction is not duplicated`() {
+        val rent = deduction("rent", 20_000, 5)
+        val existing = expense(20_000, d(2026, 12, 5)).copy(fixedDeductionId = "rent")
+        val (updated, entries) =
+            FixedDeductionSchedule.apply(cycle, listOf(rent), d(2026, 12, 10), ::nextId, listOf(existing))
+        assertTrue(entries.isEmpty())
+        assertEquals(setOf("rent"), updated.appliedDeductionIds)
+    }
+
+    @Test
     fun `inactive deductions are skipped`() {
         val (_, entries) = FixedDeductionSchedule.apply(
             cycle, listOf(deduction("old", 1_000, 1, active = false)), d(2026, 12, 24), ::nextId,

@@ -1,0 +1,305 @@
+package com.thenummus.app.data
+
+import com.thenummus.app.data.json.BalancesFile
+import com.thenummus.app.data.json.FileNames
+import com.thenummus.app.data.json.JsonFileStore
+import com.thenummus.app.data.json.LedgerFile
+import com.thenummus.app.data.json.ProfileFile
+import com.thenummus.app.data.json.balances
+import com.thenummus.app.data.json.toDomain
+import com.thenummus.app.data.json.toJson
+import com.thenummus.app.domain.Balances
+import com.thenummus.app.domain.Cycle
+import com.thenummus.app.domain.CycleCalculator
+import com.thenummus.app.domain.CycleResult
+import com.thenummus.app.domain.CycleRollover
+import com.thenummus.app.domain.CycleSummary
+import com.thenummus.app.domain.model.BalanceTransfer
+import com.thenummus.app.domain.model.Category
+import com.thenummus.app.domain.model.Entry
+import com.thenummus.app.domain.model.EntryType
+import com.thenummus.app.domain.model.Money
+import com.thenummus.app.domain.model.PaymentMethod
+import com.thenummus.app.domain.model.Profile
+import com.thenummus.app.domain.model.TransferKind
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.time.Clock
+import java.time.LocalDate
+
+/** Everything the app knows, held in memory. */
+data class FinanceData(
+    val profile: Profile,
+    val entries: List<Entry>,
+    val currentCycle: Cycle,
+    val balances: Balances,
+    val cycleResults: List<CycleResult>,
+    val transfers: List<BalanceTransfer>,
+) {
+    fun summary(): CycleSummary =
+        CycleCalculator.summarize(currentCycle, entries, profile.paymentMethodsById, profile.fixedDeductions)
+}
+
+sealed interface FinanceState {
+    data object Loading : FinanceState
+    /** No profile yet: show onboarding. */
+    data object NeedsSetup : FinanceState
+    data class Ready(val data: FinanceData) : FinanceState
+    data class Failed(val error: Throwable) : FinanceState
+}
+
+/** Entries can only be added, changed or removed within the current cycle, up to today. */
+class EntryNotEditableException(message: String) : IllegalArgumentException(message)
+
+/**
+ * The single source of truth for the user's data. Loads the JSON files into memory, applies
+ * every change to memory and disk together, and reports which files were written so they can be
+ * synced to Drive.
+ */
+class FinanceRepository(
+    private val store: JsonFileStore,
+    private val clock: Clock,
+    private val io: CoroutineDispatcher,
+    private val idGenerator: () -> String,
+) {
+    private val mutex = Mutex()
+
+    private val _state = MutableStateFlow<FinanceState>(FinanceState.Loading)
+    val state: StateFlow<FinanceState> = _state.asStateFlow()
+
+    private val _written = MutableSharedFlow<Set<String>>(extraBufferCapacity = 64)
+    /** Names of files written by each change, for the sync layer. */
+    val written: SharedFlow<Set<String>> = _written.asSharedFlow()
+
+    fun newId(): String = idGenerator()
+
+    private fun today(): LocalDate = LocalDate.now(clock)
+
+    // Loading and setup
+
+    /** Reads all files, then brings cycles and fixed deductions up to today. */
+    suspend fun load() = mutex.withLock {
+        withContext(io) {
+            _state.value = try {
+                val data = readAll()
+                if (data == null) {
+                    FinanceState.NeedsSetup
+                } else {
+                    val rolled = rolledOver(data)
+                    persist(data, rolled)
+                    if (FileNames.BALANCES !in store.list()) {
+                        writeBalances(rolled)
+                        _written.tryEmit(setOf(FileNames.BALANCES))
+                    }
+                    FinanceState.Ready(rolled)
+                }
+            } catch (e: Exception) {
+                FinanceState.Failed(e)
+            }
+        }
+    }
+
+    /** First run: saves the salary details with the default categories and payment methods. */
+    suspend fun setUp(salaryDay: Int, salary: Money) = mutex.withLock {
+        withContext(io) {
+            check(_state.value == FinanceState.NeedsSetup) { "Already set up" }
+            val profile = Profile(salaryDay, salary, defaultCategories(), defaultPaymentMethods(), emptyList())
+            val data = FinanceData(
+                profile = profile,
+                entries = emptyList(),
+                currentCycle = Cycle.containing(today(), salaryDay, salary),
+                balances = Balances(),
+                cycleResults = emptyList(),
+                transfers = emptyList(),
+            )
+            writeProfile(data)
+            writeBalances(data)
+            _written.tryEmit(setOf(FileNames.PROFILE, FileNames.BALANCES))
+            _state.value = FinanceState.Ready(data)
+        }
+    }
+
+    /** Closes ended cycles and applies due fixed deductions. Call on app open and from daily work. */
+    suspend fun refresh() = mutate { rolledOver(it) to Unit }
+
+    // Entries
+
+    suspend fun addEntry(
+        type: EntryType,
+        amount: Money,
+        date: LocalDate,
+        categoryId: String?,
+        paymentMethodId: String?,
+        note: String = "",
+    ): Entry = mutate { data ->
+        requireEditableDate(data, date)
+        val entry = Entry(newId(), type, amount, date, categoryId, paymentMethodId, note.trim())
+        data.copy(entries = data.entries + entry) to entry
+    }
+
+    suspend fun updateEntry(entry: Entry) = mutate { data ->
+        val old = data.entries.firstOrNull { it.id == entry.id }
+            ?: throw NoSuchElementException("No entry ${entry.id}")
+        requireEditableDate(data, old.date)
+        requireEditableDate(data, entry.date)
+        data.copy(entries = data.entries.map { if (it.id == entry.id) entry else it }) to Unit
+    }
+
+    suspend fun deleteEntry(id: String) = mutate { data ->
+        val old = data.entries.firstOrNull { it.id == id } ?: throw NoSuchElementException("No entry $id")
+        requireEditableDate(data, old.date)
+        data.copy(entries = data.entries.filterNot { it.id == id }) to Unit
+    }
+
+    private fun requireEditableDate(data: FinanceData, date: LocalDate) {
+        if (date.isBefore(data.currentCycle.start)) {
+            throw EntryNotEditableException("Entries before ${data.currentCycle.start} belong to a closed cycle")
+        }
+        if (date.isAfter(today())) throw EntryNotEditableException("Entries cannot be dated in the future")
+    }
+
+    // Profile
+
+    /**
+     * Changes salary, categories, payment methods or fixed deductions. Salary changes take effect
+     * from the next cycle. Remove categories and payment methods by archiving them.
+     */
+    suspend fun updateProfile(transform: (Profile) -> Profile) = mutate { data ->
+        data.copy(profile = transform(data.profile)) to Unit
+    }
+
+    // Savings & Debt
+
+    suspend fun useSavingsForDebt(amount: Money) = transfer(TransferKind.SAVINGS_TO_DEBT, amount) {
+        it.useSavingsForDebt(amount)
+    }
+
+    suspend fun repayDebt(amount: Money) = transfer(TransferKind.DEBT_REPAID, amount) { it.repayDebt(amount) }
+
+    private suspend fun transfer(kind: TransferKind, amount: Money, op: (Balances) -> Balances) = mutate { data ->
+        data.copy(
+            balances = op(data.balances),
+            transfers = data.transfers + BalanceTransfer(newId(), today(), kind, amount),
+        ) to Unit
+    }
+
+    // Internals
+
+    private suspend fun <T> mutate(block: (FinanceData) -> Pair<FinanceData, T>): T = mutex.withLock {
+        withContext(io) {
+            val current = (_state.value as? FinanceState.Ready)?.data ?: error("Data is not loaded")
+            val (next, result) = block(current)
+            persist(current, next)
+            _state.value = FinanceState.Ready(next)
+            result
+        }
+    }
+
+    private fun rolledOver(data: FinanceData): FinanceData {
+        val r = CycleRollover.advance(
+            current = data.currentCycle,
+            today = today(),
+            salaryDay = data.profile.salaryDay,
+            salary = data.profile.salary,
+            entries = data.entries,
+            paymentMethods = data.profile.paymentMethodsById,
+            fixedDeductions = data.profile.fixedDeductions,
+            balances = data.balances,
+            newId = ::newId,
+        )
+        return data.copy(
+            entries = data.entries + r.newEntries,
+            currentCycle = r.current,
+            balances = r.balances,
+            cycleResults = data.cycleResults + r.closed,
+        )
+    }
+
+    /**
+     * Writes only the files whose content changed. Ledger files go first, so if the app dies
+     * halfway, fixed deductions already written are recognised and not added twice.
+     */
+    private fun persist(old: FinanceData, new: FinanceData) {
+        val written = linkedSetOf<String>()
+
+        val oldByYear = old.entries.groupBy { it.date.year }
+        val newByYear = new.entries.groupBy { it.date.year }
+        for (year in (oldByYear.keys + newByYear.keys).sorted()) {
+            val entries = newByYear[year].orEmpty()
+            if (oldByYear[year].orEmpty() != entries) {
+                store.write(
+                    FileNames.ledger(year),
+                    LedgerFile.serializer(),
+                    LedgerFile(updatedAt = clock.millis(), year = year, entries = entries.map { it.toJson() }),
+                )
+                written += FileNames.ledger(year)
+            }
+        }
+        if (old.currentCycle != new.currentCycle || old.balances != new.balances ||
+            old.cycleResults != new.cycleResults || old.transfers != new.transfers
+        ) {
+            writeBalances(new)
+            written += FileNames.BALANCES
+        }
+        if (old.profile != new.profile) {
+            writeProfile(new)
+            written += FileNames.PROFILE
+        }
+        if (written.isNotEmpty()) _written.tryEmit(written)
+    }
+
+    private fun writeProfile(data: FinanceData) =
+        store.write(FileNames.PROFILE, ProfileFile.serializer(), data.profile.toJson(clock.millis()))
+
+    private fun writeBalances(data: FinanceData) = store.write(
+        FileNames.BALANCES,
+        BalancesFile.serializer(),
+        BalancesFile(
+            updatedAt = clock.millis(),
+            savingsPaise = data.balances.savings.paise,
+            debtPaise = data.balances.debt.paise,
+            currentCycle = data.currentCycle.toJson(),
+            cycleResults = data.cycleResults.map { it.toJson() },
+            transfers = data.transfers.map { it.toJson() },
+        ),
+    )
+
+    private fun readAll(): FinanceData? {
+        val profile = store.read(FileNames.PROFILE, ProfileFile.serializer())?.toDomain() ?: return null
+        val entries = store.list()
+            .filter { FileNames.ledgerYear(it) != null }
+            .flatMap { name -> store.read(name, LedgerFile.serializer())?.entries.orEmpty() }
+            .map { it.toDomain() }
+        val balancesFile = store.read(FileNames.BALANCES, BalancesFile.serializer())
+        return FinanceData(
+            profile = profile,
+            entries = entries,
+            currentCycle = balancesFile?.currentCycle?.toDomain()
+                ?: Cycle.containing(today(), profile.salaryDay, profile.salary),
+            balances = balancesFile?.balances() ?: Balances(),
+            cycleResults = balancesFile?.cycleResults?.map { it.toDomain() }.orEmpty(),
+            transfers = balancesFile?.transfers?.map { it.toDomain() }.orEmpty(),
+        )
+    }
+
+    private fun defaultCategories() = listOf(
+        "Online food orders", "Essential needs", "Personal needs", "Home needs",
+        "Bills & utilities", "Travel", "Health", "Entertainment", "Other",
+    ).map { Category(newId(), it) }
+
+    private fun defaultPaymentMethods() = listOf(
+        PaymentMethod(newId(), "UPI", isCreditCard = false),
+        PaymentMethod(newId(), "Cash", isCreditCard = false),
+        PaymentMethod(newId(), "Debit card", isCreditCard = false),
+        PaymentMethod(newId(), "Bank transfer", isCreditCard = false),
+        PaymentMethod(newId(), "Credit card", isCreditCard = true),
+    )
+}

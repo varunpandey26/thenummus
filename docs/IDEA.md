@@ -84,7 +84,15 @@ One **Add** button, always within reach. Each entry has:
 - **Date** (defaults to today; can be backdated)
 - **Note** (optional)
 
-Every entry can be **edited or deleted** later.
+Every entry can be **edited or deleted** later, while its cycle is still running.
+
+- Dates can go back to the start of the current cycle, but not into the future.
+- Once a cycle closes, its entries are **locked**, because their balance has already gone to Savings or Debt.
+- Removing a category or payment method hides it from new entries, but past entries keep showing its name.
+
+The app starts with these defaults, all editable:
+- Categories: online food orders, essential needs, personal needs, home needs, bills & utilities, travel, health, entertainment, other.
+- Payment methods: UPI, cash, debit card, bank transfer, credit card.
 
 ## 6. Screens
 

@@ -1,0 +1,119 @@
+package com.thenummus.app.data.json
+
+import kotlinx.serialization.Serializable
+
+/*
+ * The on-disk JSON formats. These are what gets backed up to Drive, so change them with care:
+ * add fields with defaults, and bump CURRENT_SCHEMA_VERSION with a migration for anything else.
+ * Money is whole paise; dates are ISO yyyy-MM-dd; updatedAt is epoch milliseconds.
+ */
+
+const val CURRENT_SCHEMA_VERSION = 1
+
+object FileNames {
+    const val PROFILE = "profile.json"
+    const val BALANCES = "balances.json"
+    private val LEDGER = Regex("""ledger-(\d{4})\.json""")
+
+    fun ledger(year: Int) = "ledger-$year.json"
+    fun ledgerYear(name: String): Int? = LEDGER.matchEntire(name)?.groupValues?.get(1)?.toInt()
+}
+
+@Serializable
+data class ProfileFile(
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    val updatedAt: Long,
+    val salaryDay: Int,
+    val salaryPaise: Long,
+    val categories: List<CategoryJson>,
+    val paymentMethods: List<PaymentMethodJson>,
+    val fixedDeductions: List<FixedDeductionJson> = emptyList(),
+)
+
+@Serializable
+data class CategoryJson(
+    val id: String,
+    val name: String,
+    val archived: Boolean = false,
+)
+
+@Serializable
+data class PaymentMethodJson(
+    val id: String,
+    val name: String,
+    val isCreditCard: Boolean,
+    val archived: Boolean = false,
+)
+
+@Serializable
+data class FixedDeductionJson(
+    val id: String,
+    val name: String,
+    val amountPaise: Long,
+    val dayOfMonth: Int,
+    val categoryId: String? = null,
+    val paymentMethodId: String? = null,
+    val active: Boolean = true,
+)
+
+@Serializable
+data class LedgerFile(
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    val updatedAt: Long,
+    val year: Int,
+    val entries: List<EntryJson>,
+)
+
+@Serializable
+enum class EntryTypeJson { EXPENSE, INCOME, REFUND, CARD_BILL_PAYMENT }
+
+@Serializable
+data class EntryJson(
+    val id: String,
+    val type: EntryTypeJson,
+    val amountPaise: Long,
+    val date: String,
+    val categoryId: String? = null,
+    val paymentMethodId: String? = null,
+    val note: String = "",
+    val fixedDeductionId: String? = null,
+)
+
+@Serializable
+data class BalancesFile(
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    val updatedAt: Long,
+    val savingsPaise: Long,
+    val debtPaise: Long,
+    val currentCycle: CycleJson,
+    val cycleResults: List<CycleResultJson> = emptyList(),
+    val transfers: List<TransferJson> = emptyList(),
+)
+
+@Serializable
+data class CycleJson(
+    val start: String,
+    val end: String,
+    val salaryPaise: Long,
+    val appliedDeductionIds: List<String> = emptyList(),
+)
+
+@Serializable
+data class CycleResultJson(
+    val start: String,
+    val end: String,
+    val poolPaise: Long,
+    val salarySpentPaise: Long,
+    val balancePaise: Long,
+)
+
+@Serializable
+enum class TransferKindJson { SAVINGS_TO_DEBT, DEBT_REPAID }
+
+@Serializable
+data class TransferJson(
+    val id: String,
+    val date: String,
+    val kind: TransferKindJson,
+    val amountPaise: Long,
+)

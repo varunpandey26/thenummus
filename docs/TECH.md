@@ -23,8 +23,11 @@ One app module, with code grouped into three layers:
 - Files:
   - `profile.json`: salary day and amount, categories, payment methods, fixed deductions
   - `ledger-<year>.json`: all entries for that year
-  - `balances.json`: Savings and Debt totals, cycle results, transfers between them
-  - `secrets.json`: the Gemini API key
+  - `balances.json`: the current cycle (with the fixed deductions already applied in it), Savings and Debt totals, past cycle results, transfers between them
+  - `secrets.json`: the Gemini API key (comes with the Gemini feature)
+- Ledger files are always written before `balances.json`. If the app is killed in between, deductions that were already written aren't added a second time.
+- A data file from a newer app version (higher `schemaVersion`) is refused rather than misread. Unknown fields are ignored.
+- Files live in the app's private storage (`files/data/`). Code: `data/json/` for file formats, `data/FinanceRepository` for reads and writes.
 - Every file carries a `schemaVersion` so its format can change in later versions, plus `updatedAt` for sync.
 - The app loads all files into memory at launch. Each save writes a temporary file first, then swaps it in, so a crash mid-save can't corrupt the data.
 - **Money is stored as whole paise (`Long`)**, never as floating-point numbers.
