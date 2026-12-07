@@ -159,7 +159,7 @@ private fun SummaryStrip(history: HistoryUi) {
 }
 
 @Composable
-private fun EntryRow(row: HistoryRow, onClick: () -> Unit) {
+internal fun EntryRow(row: HistoryRow, onClick: () -> Unit) {
     val c = Nummus.colors
     val barColor = when (val m = row.mark) {
         is RowMark.Category -> categoryColor(m.colorIndex)

@@ -115,7 +115,7 @@ data class HistoryUi(
 }
 
 /** Turns an entry into the words on its row, using the user's own names for things. */
-private class RowDescriber(data: FinanceData) {
+internal class RowDescriber(data: FinanceData) {
     private val categories = data.profile.categories
     private val methods = data.profile.paymentMethodsById
     private val deductions = data.profile.fixedDeductions.associateBy { it.id }

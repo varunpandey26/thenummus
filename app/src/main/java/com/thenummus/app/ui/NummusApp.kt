@@ -26,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.thenummus.app.data.FinanceState
+import com.thenummus.app.ui.cards.CardsScreen
 import com.thenummus.app.ui.components.BottomBar
 import com.thenummus.app.ui.components.CoinMark
 import com.thenummus.app.ui.components.NummusButton
@@ -89,7 +90,7 @@ private fun MainNav() {
             composable<HomeRoute> {
                 HomeScreen(onOpenSettings = { nav.navigate(SettingsRoute) }, onOpenTab = { nav.goToTab(it) })
             }
-            composable<CardsRoute> { ComingSoon("Card dashboard") }
+            composable<CardsRoute> { CardsScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }) }
             composable<BalancesRoute> { ComingSoon("Savings & Debt") }
             composable<HistoryRoute> { HistoryScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }) }
             composable<SettingsRoute> { ComingSoon("Settings", onBack = { nav.popBackStack() }) }
