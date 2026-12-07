@@ -122,7 +122,7 @@ fun ExportScreen(onBack: () -> Unit, viewModel: ExportViewModel = hiltViewModel(
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Text("All entries · CSV", style = NummusType.title, color = c.ink)
                 Text(
-                    "${d.entries.size} entries from every cycle, for a spreadsheet: date, type, amount, category, payment method and note.",
+                    "${d.entries.size} ${if (d.entries.size == 1) "entry" else "entries"} from every cycle, for a spreadsheet: date, type, amount, category, payment method and note.",
                     style = NummusType.body, color = c.muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
                 )
                 NummusButton("Save CSV", { csvPicker.launch(EntriesCsv.fileName(today)) }, Modifier.fillMaxWidth(), icon = NummusIcons.Export)

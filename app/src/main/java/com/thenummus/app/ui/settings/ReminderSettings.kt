@@ -60,6 +60,9 @@ class ReminderViewModel @Inject constructor(
     }
 }
 
+private const val DAILY = "daily"
+private const val ALERTS = "alerts"
+
 /** "9:00 PM", or "21:00" on phones set to 24-hour time. */
 fun reminderTimeText(minutes: Int, is24Hour: Boolean): String =
     LocalTime.of(minutes / 60, minutes % 60).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.ENGLISH))
@@ -77,8 +80,13 @@ fun ReminderGroup(viewModel: ReminderViewModel = hiltViewModel()) {
     var blocked by remember { mutableStateOf(!Reminders.canNotify(context)) }
     var denied by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
-    // The switch waiting on the permission answer.
-    var waiting by remember { mutableStateOf<((DeviceFile) -> DeviceFile)?>(null) }
+    // The switch waiting on the permission answer. Saveable: the screen can be rebuilt while the
+    // system prompt is up, and a plain remember would forget which switch was tapped.
+    var waiting by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun apply(key: String) = viewModel.update {
+        if (key == DAILY) it.copy(dailyReminder = true) else it.copy(deductionAlerts = true)
+    }
 
     // Back from the phone's notification settings: check again.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { blocked = !Reminders.canNotify(context) }
@@ -86,19 +94,19 @@ fun ReminderGroup(viewModel: ReminderViewModel = hiltViewModel()) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         blocked = !Reminders.canNotify(context)
         denied = !granted
-        val change = waiting
+        val key = waiting
         waiting = null
-        if (granted && change != null) viewModel.update(change)
+        if (granted && key != null) apply(key)
     }
 
-    fun turnOn(change: (DeviceFile) -> DeviceFile) {
+    fun turnOn(key: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            waiting = change
+            waiting = key
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            viewModel.update(change)
+            apply(key)
         }
     }
 
@@ -108,12 +116,12 @@ fun ReminderGroup(viewModel: ReminderViewModel = hiltViewModel()) {
         buildList {
             add {
                 SettingsSwitchRow("Daily reminder", s.dailyReminder) { on ->
-                    if (on) turnOn { it.copy(dailyReminder = true) } else viewModel.update { it.copy(dailyReminder = false) }
+                    if (on) turnOn(DAILY) else viewModel.update { it.copy(dailyReminder = false) }
                 }
             }
             add {
                 SettingsSwitchRow("Fixed deduction alerts", s.deductionAlerts) { on ->
-                    if (on) turnOn { it.copy(deductionAlerts = true) } else viewModel.update { it.copy(deductionAlerts = false) }
+                    if (on) turnOn(ALERTS) else viewModel.update { it.copy(deductionAlerts = false) }
                 }
             }
             if (anyOn) add { SettingsRow("Time", time) { pickingTime = true } }

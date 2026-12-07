@@ -66,7 +66,7 @@ fun TitleHeader(title: String, onBack: (() -> Unit)? = null, content: @Composabl
     IndigoHeader {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
-                IconAction(NummusIcons.Back, "Back", onBack, tint = Nummus.colors.onPrimary, background = Color.Transparent)
+                IconAction(NummusIcons.Back, "Back", onBack, tint = Color.White, background = Color.Transparent)
                 Spacer(Modifier.width(4.dp))
             }
             Text(title, style = NummusType.screenTitle, color = Color.White)

@@ -72,6 +72,7 @@ data class CycleReport(
 ) {
     companion object {
         private val longDate = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
+        private val dayLabel = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
         /** [tab] indexes the cycles as History lists them: 0 is the current one. */
         fun build(data: FinanceData, today: LocalDate, tab: Int): CycleReport {
@@ -105,7 +106,8 @@ data class CycleReport(
                 range = "${history.rangeLabel} ${t.end.year}" + if (t.isCurrent) " (in progress)" else "",
                 figures = figures,
                 categories = categorySlices(summary.byCategory, data.profile.categories).map { it.label to it.amount.formatRupees() },
-                days = history.days,
+                // "Today" means nothing once the file is opened later: plain dates instead.
+                days = history.days.map { it.copy(label = it.date.format(dayLabel).uppercase(Locale.ENGLISH)) },
                 footer = "thenummus · made ${today.format(longDate)}",
             )
         }

@@ -65,6 +65,7 @@ class ExportTest {
         assertTrue(figures.getValue("Left").startsWith("₹43,359.50"))
         assertEquals(listOf("Home, rent", "Food"), r.categories.map { it.first })
         assertEquals(3, r.days.sumOf { it.rows.size })
+        assertEquals("SUN 6 DEC", r.days.first().label)
     }
 
     @Test
