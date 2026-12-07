@@ -25,7 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import com.thenummus.app.ui.theme.Radius
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -160,29 +168,71 @@ internal fun HomeTopRow(onOpenSettings: () -> Unit) {
 @Composable
 internal fun SummaryCard(summary: DailySummary, onRetry: () -> Unit) {
     val c = Nummus.colors
-    SurfaceCard(Modifier.fillMaxWidth(), padding = 0) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.goldSoft), contentAlignment = Alignment.Center) {
-                Icon(NummusIcons.Sparkle, null, tint = c.goldText, modifier = Modifier.size(18.dp))
+    val day = when (summary) {
+        is DailySummary.Ready -> summary.day
+        is DailySummary.Failed -> summary.day
+    }
+    val fromAi = summary is DailySummary.Ready && summary.fromAi
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .shadow(6.dp, Radius.l, ambientColor = Color(0x1417142E), spotColor = Color(0x1417142E))
+            .clip(Radius.l)
+            .background(c.surface)
+            // A warm wash from the top-left corner, so the card reads as a note from someone, not a form.
+            .background(Brush.linearGradient(listOf(c.goldSoft, c.goldSoft.copy(alpha = 0f)), end = Offset(900f, 500f)))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(34.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {
+                Icon(NummusIcons.Sparkle, null, tint = c.onGold, modifier = Modifier.size(18.dp))
             }
-            when (summary) {
-                is DailySummary.Ready -> Text(
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Yesterday: ") }
-                        append(summary.text)
-                    },
-                    style = NummusType.body.copy(lineHeight = 20.sp), color = c.ink,
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Yesterday", style = NummusType.title, color = c.ink)
+                Text(day.format(SUMMARY_DAY), style = NummusType.label, color = c.muted)
+            }
+            if (fromAi) {
+                Text(
+                    "Gemini", style = NummusType.tiny.copy(fontWeight = FontWeight.Bold), color = c.goldText,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(c.goldSoft).padding(horizontal = 8.dp, vertical = 4.dp),
                 )
-                is DailySummary.Failed -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(summary.message, style = NummusType.body, color = c.muted)
-                    if (summary.retryable) {
-                        Text(
-                            "Try again", style = NummusType.chip.copy(fontWeight = FontWeight.Bold), color = c.primary,
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onRetry).padding(vertical = 4.dp),
-                        )
-                    }
+            }
+        }
+        when (summary) {
+            is DailySummary.Ready -> Text(
+                highlightFigures(summary.text, c.ink),
+                style = NummusType.body.copy(fontSize = 15.sp, lineHeight = 23.sp), color = c.ink.copy(alpha = 0.86f),
+            )
+            is DailySummary.Failed -> {
+                Text(summary.message, style = NummusType.body, color = c.muted)
+                if (summary.retryable) {
+                    Text(
+                        "Try again", style = NummusType.chip.copy(fontWeight = FontWeight.Bold), color = c.onPrimarySoft,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(c.primarySoft)
+                            .clickable(role = Role.Button, onClick = onRetry)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
                 }
             }
         }
     }
 }
+
+private val SUMMARY_DAY = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)
+
+/** Amounts (₹1,250) and percentages (89%) in bold, so the figures stand out as you skim. */
+internal fun highlightFigures(text: String, color: Color): AnnotatedString = buildAnnotatedString {
+    var last = 0
+    for (m in FIGURE.findAll(text)) {
+        append(text, last, m.range.first)
+        withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = color)) { append(m.value) }
+        last = m.range.last + 1
+    }
+    append(text, last, text.length)
+}
+
+private val FIGURE = Regex("""[−-]?₹\s?\d+(,\d+)*(\.\d+)?|\d+(\.\d+)?%""")
