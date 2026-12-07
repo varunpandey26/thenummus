@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The coin mark (BRAND.md), scaled into the adaptive icon's 66dp safe zone. Same shapes as CoinMark.
+     A gold disc with the indigo face drawn only above the wave, so no seam shows where wave meets rim. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFC93C"
+        android:pathData="M54,27a27,27 0,1 1,0 54a27,27 0,1 1,0 -54z" />
+    <group>
+        <clip-path android:pathData="M28.8,57.6Q41.4,52.2 54,57.6Q66.6,63 79.2,57.6L79.2,20L28.8,20Z" />
+        <path
+            android:fillColor="#FF2A1EA8"
+            android:pathData="M54,31.5a22.5,22.5 0,1 1,0 45a22.5,22.5 0,1 1,0 -45z" />
+    </group>
+</vector>

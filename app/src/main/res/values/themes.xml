@@ -1,4 +1,5 @@
 <resources>
-    <!-- AppCompat parent: the fingerprint dialog on Android 8 and 8.1 needs it. -->
-    <style name="Theme.Thenummus" parent="Theme.AppCompat.Light.NoActionBar" />
+    <!-- AppCompat parent: the fingerprint dialog on Android 8 and 8.1 needs it.
+         DayNight: the window behind the first frame follows dark mode, so there's no white flash. -->
+    <style name="Theme.Thenummus" parent="Theme.AppCompat.DayNight.NoActionBar" />
 </resources>

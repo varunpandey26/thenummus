@@ -1,0 +1,7 @@
+<resources>
+    <!-- Android 12+ launch screen: the coin on brand indigo, like the Welcome screen. -->
+    <style name="Theme.Thenummus" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

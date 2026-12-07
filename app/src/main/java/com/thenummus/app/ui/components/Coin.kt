@@ -29,18 +29,18 @@ fun CoinMark(size: Dp, modifier: Modifier = Modifier, inside: Color = Color(0xFF
     Canvas(modifier.size(size)) {
         val s = this.size.minDimension / 64f
         val c = Offset(32f * s, 32f * s)
+        // A gold disc, with the indigo face drawn only above the wave. (Painting a gold wave over an
+        // indigo face left a faint dark seam where the wave meets the rim.)
         drawCircle(gold, radius = 30f * s, center = c)
-        drawCircle(inside, radius = 25f * s, center = c)
-        val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, 25f * s)) }
-        val wave = Path().apply {
+        val aboveWave = Path().apply {
             moveTo(4f * s, 36f * s)
             quadraticTo(18f * s, 30f * s, 32f * s, 36f * s)
             quadraticTo(46f * s, 42f * s, 60f * s, 36f * s)
-            lineTo(60f * s, 64f * s)
-            lineTo(4f * s, 64f * s)
+            lineTo(60f * s, 0f)
+            lineTo(4f * s, 0f)
             close()
         }
-        clipPath(clip) { drawPath(wave, gold) }
+        clipPath(aboveWave) { drawCircle(inside, radius = 25f * s, center = c) }
     }
 }
 
