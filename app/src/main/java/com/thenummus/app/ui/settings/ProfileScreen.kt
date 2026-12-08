@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -36,10 +38,6 @@ import androidx.lifecycle.viewModelScope
 import com.thenummus.app.data.FinanceData
 import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
-import com.thenummus.app.data.sync.GoogleAuth
-import com.thenummus.app.data.sync.SyncManager
-import com.thenummus.app.data.sync.SyncStatus
-import com.thenummus.app.ui.account.backupLine
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.Profile
 import com.thenummus.app.ui.components.SurfaceCard
@@ -108,13 +106,7 @@ data class ProfileUi(
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val repository: FinanceRepository,
-    sync: SyncManager,
-    auth: GoogleAuth,
 ) : ViewModel() {
-
-    val syncStatus: StateFlow<SyncStatus> = sync.status
-    val backupConfigured: Boolean = auth.isConfigured
-
 
     val ui: StateFlow<ProfileUi?> = repository.state
         .map { (it as? FinanceState.Ready)?.data?.let(ProfileUi::from) }
@@ -158,7 +150,6 @@ fun ProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel = hiltViewMode
     StatusBarIcons(lightIcons = true)
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
-    val sync by viewModel.syncStatus.collectAsStateWithLifecycle()
     val p = ui ?: return
     val c = Nummus.colors
     var editingSalary by rememberSaveable { mutableStateOf(false) }
@@ -166,21 +157,16 @@ fun ProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel = hiltViewMode
     var editingLimit by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
-        TitleHeader("Profile", onBack = onBack) {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.onPrimary.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(NummusIcons.Cloud, null, tint = c.gold, modifier = Modifier.size(18.dp))
-                Text(backupLine(sync, viewModel.backupConfigured, System.currentTimeMillis()), style = NummusType.chip, color = c.onPrimaryMuted)
-            }
-        }
+        TitleHeader("Profile", onBack = onBack)
 
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Text("Google account & backup", style = NummusType.title, color = c.ink)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { BackupGroup() }
+            Spacer(Modifier.height(6.dp))
+
             if (p.isTracking) {
                 Text("Monthly limit", style = NummusType.title, color = c.ink)
                 SurfaceCard(Modifier.fillMaxWidth(), padding = 0) {

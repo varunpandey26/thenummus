@@ -216,25 +216,21 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                 buildList {
                     add { SettingsRow("Gemini API key", if (ai.hasKey) "Added" else "Not set") { viewModel.clearKeyError(); editingKey = true } }
                     add { SettingsRow("How to get a free key", null) { showingKeyHelp = true } }
-                    if (ai.hasKey) add { SettingsSwitchRow("Daily summary on Home", ai.summaryEnabled, viewModel::setSummaryEnabled) }
+                    if (ai.hasKey) {
+                        add { SettingsSwitchRow("Daily summary on Home", ai.summaryEnabled, viewModel::setSummaryEnabled) }
+                        // Import needs Gemini to read the sheet, so it only appears once a key is saved.
+                        add { SettingsRow("Import from a spreadsheet", "XLSX", nav.import) }
+                    }
                 },
             )
             Text(
-                if (ai.hasKey) "Once a day, yesterday's entries and your totals so far are sent to Gemini with your key to write a short summary."
+                if (ai.hasKey) "Once a day, yesterday's entries and your totals so far are sent to Gemini with your key to write a short summary. Importing sends the sheet's rows to Gemini to read them."
                 else "Optional. Add your own free key from Google AI Studio to get a short summary of yesterday on Home, and to import a spreadsheet you already keep.",
                 style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
             )
 
             GroupLabel("Data")
-            SettingsGroup(
-                buildList {
-                    // Import needs Gemini to read the sheet, so it only appears once a key is saved.
-                    if (ai.hasKey) add { SettingsRow("Import from a spreadsheet", "XLSX", nav.import) }
-                    add { SettingsRow("Export", "CSV · PDF", nav.export) }
-                },
-            )
-
-            BackupGroup()
+            SettingsGroup(listOf({ SettingsRow("Export", "CSV · PDF", nav.export) }))
         }
     }
 
@@ -332,15 +328,15 @@ private fun KeyHelpDialog(onPasteKey: () -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+/** Google account, Back up now and the last backup line. Lives on the Profile screen. */
 @Composable
-private fun BackupGroup(signIn: SignInViewModel = hiltViewModel()) {
+internal fun BackupGroup(signIn: SignInViewModel = hiltViewModel()) {
     val c = Nummus.colors
     val status by signIn.status.collectAsStateWithLifecycle()
     val ui by signIn.ui.collectAsStateWithLifecycle()
     val startSignIn = rememberSignIn(signIn)
     var confirmingSignOut by rememberSaveable { mutableStateOf(false) }
 
-    GroupLabel("Backup & sync")
     if (!signIn.isConfigured) {
         Text(backupLine(status, configured = false, System.currentTimeMillis()), style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp))
         return

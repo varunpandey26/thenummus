@@ -182,7 +182,7 @@ The app starts with these defaults, all editable:
 5. **Savings & Debt:** totals, history of what each cycle added, and moving money between the two
 6. **Recurring & renewals** (opened from its own section in Settings, not a tab): every recurring item grouped by "belongs to" and sorted by next date, with add, edit, remove, mark done, skip and each item's history (see 4.5)
 7. **History:** past cycles, their entries and how they ended
-8. **Profile:** salary day and amount (salary mode), or the monthly limit (tracking mode)
+8. **Profile:** the Google account and backup (sign in, sign out, Back up now, last backup), then salary day and amount (salary mode) or the monthly limit (tracking mode)
 9. **Trends:** spending over the last 6 cycles or months (see 4.9)
 10. **Settings**
    - Mode: Budget by salary or Just track spending
@@ -190,12 +190,11 @@ The app starts with these defaults, all editable:
    - Appearance: Light, Dark or System default
    - Manage categories
    - Manage payment methods
-   - Gemini API key
-   - Import from a spreadsheet (once a Gemini key is set)
+   - **Gemini AI** section: API key, how to get one, daily summary switch, and Import from a spreadsheet (once a key is set)
    - App lock (PIN / fingerprint)
    - Daily reminder to log spends, and recurring item reminders (one switch for all of them; this replaces "Fixed deduction alerts")
    - Export data (CSV / PDF)
-   - Backup & sync status
+   - Google account and backup live on the Profile screen, opened from the profile card at the top
 
 **Bottom bar** (the same in both modes): **Home · Cards · + · Trends · History**. Trends takes the place the Savings & Debt tab has today. In salary mode Savings & Debt opens from its tile on Home; in tracking mode that tile isn't shown.
 
