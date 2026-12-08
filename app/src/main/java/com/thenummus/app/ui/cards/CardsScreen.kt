@@ -56,7 +56,7 @@ class CardsViewModel @Inject constructor(repository: FinanceRepository) : ViewMo
 }
 
 @Composable
-fun CardsScreen(onEditEntry: (String) -> Unit, viewModel: CardsViewModel = hiltViewModel()) {
+fun CardsScreen(onEditEntry: (String) -> Unit, onOpenSettings: () -> Unit, viewModel: CardsViewModel = hiltViewModel()) {
     StatusBarIcons(lightIcons = true)
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val cards = ui ?: return
@@ -64,7 +64,7 @@ fun CardsScreen(onEditEntry: (String) -> Unit, viewModel: CardsViewModel = hiltV
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         IndigoHeader {
-            Text("Card dashboard", style = NummusType.screenTitle, color = Color.White)
+            com.thenummus.app.ui.components.TabTitle("Card dashboard", onOpenSettings)
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Text("Spent on cards · ${cards.rangeLabel}", style = NummusType.chip, color = c.onPrimaryMuted)

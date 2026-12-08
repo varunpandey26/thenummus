@@ -13,6 +13,7 @@ import com.thenummus.app.data.lock.AppLock
 import com.thenummus.app.data.sync.DriveAccess
 import com.thenummus.app.data.sync.GoogleAuth
 import com.thenummus.app.data.sync.HttpDriveApi
+import com.thenummus.app.data.sync.ProfilePhoto
 import com.thenummus.app.data.sync.SyncEngine
 import com.thenummus.app.data.sync.SyncManager
 import com.thenummus.app.data.sync.TokenSource
@@ -76,6 +77,11 @@ object DataModule {
     @Singleton
     fun googleAuth(@ApplicationContext context: Context) = GoogleAuth(context, BuildConfig.GOOGLE_WEB_CLIENT_ID)
 
+    /** The Google account photo, kept in private storage outside the data folder so it never syncs. */
+    @Provides
+    @Singleton
+    fun profilePhoto(@ApplicationContext context: Context) = ProfilePhoto(context.filesDir, HttpDriveApi())
+
     @Provides
     @Singleton
     fun syncManager(
@@ -85,6 +91,7 @@ object DataModule {
         ai: AiRepository,
         auth: GoogleAuth,
         clock: Clock,
+        photo: ProfilePhoto,
     ) = SyncManager(
         store = store,
         engine = SyncEngine(store, HttpDriveApi(), mapOf(FileNames.SECRETS to ai.syncTransform)),
@@ -93,6 +100,8 @@ object DataModule {
         tokens = TokenSource { email -> (auth.driveAccess(email) as? DriveAccess.Granted)?.token },
         clock = clock,
         io = Dispatchers.IO,
+        onToken = photo::refresh,
+        onSignedOut = photo::clear,
         scheduleRetry = { SyncWorker.enqueue(context) },
     )
 

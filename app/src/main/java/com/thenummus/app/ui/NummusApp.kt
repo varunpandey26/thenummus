@@ -168,10 +168,10 @@ private fun MainNav() {
                     onOpenRecurring = { id -> if (id == null) nav.navigate(DeductionsRoute) else nav.navigate(DeductionEditRoute(id)) },
                 )
             }
-            composable<CardsRoute> { CardsScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }) }
-            composable<TrendsRoute> { TrendsScreen() }
+            composable<CardsRoute> { CardsScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }, onOpenSettings = { nav.navigate(SettingsRoute) }) }
+            composable<TrendsRoute> { TrendsScreen(onOpenSettings = { nav.navigate(SettingsRoute) }) }
             composable<BalancesRoute> { BalancesScreen(onBack = { nav.popBackStack() }) }
-            composable<HistoryRoute> { HistoryScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }) }
+            composable<HistoryRoute> { HistoryScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }, onOpenSettings = { nav.navigate(SettingsRoute) }) }
             composable<SettingsRoute> {
                 SettingsScreen(
                     SettingsNav(

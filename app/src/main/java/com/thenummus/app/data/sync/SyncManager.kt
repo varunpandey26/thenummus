@@ -47,6 +47,9 @@ class SyncManager(
     private val tokens: TokenSource,
     private val clock: Clock,
     private val io: CoroutineDispatcher,
+    /** Called with a fresh token after each good sync, e.g. to update the profile photo. Its failures are ignored. */
+    private val onToken: (String) -> Unit = {},
+    private val onSignedOut: () -> Unit = {},
     private val scheduleRetry: () -> Unit,
 ) {
     private val mutex = Mutex()
@@ -85,6 +88,7 @@ class SyncManager(
             val done = engine.push(token, state.pending)
             state = state.copy(pending = state.pending - done, lastSyncedAt = clock.millis())
             saveState(error = null, needsSignIn = false)
+            runCatching { onToken(token) }
             restore
         }
     }
@@ -106,6 +110,8 @@ class SyncManager(
                 val done = engine.push(token, state.pending)
                 state = state.copy(pending = state.pending - done, lastSyncedAt = clock.millis())
                 saveState(error = null, needsSignIn = false)
+                // The full sync on launch also checks the profile photo.
+                if (pull) runCatching { onToken(token) }
             } catch (e: Exception) {
                 saveState(error = e.message ?: "Sync failed.", needsSignIn = (e as? DriveException)?.authExpired == true)
                 scheduleRetry()
@@ -122,6 +128,7 @@ class SyncManager(
             readState()
             state = SyncStateFile()
             saveState(error = null, needsSignIn = false)
+            runCatching { onSignedOut() }
         }
     }
 

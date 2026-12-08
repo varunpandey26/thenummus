@@ -165,7 +165,7 @@ internal fun HomeTopRow(onOpenSettings: () -> Unit) {
         CoinMark(26.dp)
         Spacer(Modifier.width(8.dp))
         Text("thenummus", style = NummusType.title.copy(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold), color = Color.White, modifier = Modifier.weight(1f))
-        IconAction(NummusIcons.Profile, "Settings", onOpenSettings, tint = Color.White, background = Color.White.copy(alpha = 0.14f))
+        com.thenummus.app.ui.components.ProfileButton(onOpenSettings)
     }
 }
 

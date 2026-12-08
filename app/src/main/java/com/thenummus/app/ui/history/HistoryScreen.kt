@@ -47,7 +47,7 @@ import com.thenummus.app.ui.theme.categoryColor
 import kotlin.math.roundToInt
 
 @Composable
-fun HistoryScreen(onEditEntry: (String) -> Unit, viewModel: HistoryViewModel = hiltViewModel()) {
+fun HistoryScreen(onEditEntry: (String) -> Unit, onOpenSettings: () -> Unit, viewModel: HistoryViewModel = hiltViewModel()) {
     StatusBarIcons(lightIcons = true)
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val history = ui ?: return
@@ -55,7 +55,7 @@ fun HistoryScreen(onEditEntry: (String) -> Unit, viewModel: HistoryViewModel = h
 
     Column(Modifier.fillMaxSize()) {
         IndigoHeader {
-            Text("History", style = NummusType.screenTitle, color = Color.White)
+            com.thenummus.app.ui.components.TabTitle("History", onOpenSettings)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(history.tabs) { i, tab ->
                     val on = i == history.selected

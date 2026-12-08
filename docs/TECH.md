@@ -45,6 +45,7 @@ One app module, with code grouped into three layers:
 - At sign-in: if the phone has no data and Drive has a backup, it is restored; otherwise the phone's data is uploaded.
 - Signing in is optional in builds without a client ID (data stays on the phone), and "Continue without backup" is offered if sign-in fails.
 - Before publishing: check what Google's verification requires for this permission.
+- **Profile photo:** after the launch sync (and at sign-in), Drive's `about?fields=user(photoLink)` gives the account photo link; it's downloaded at 192 px only when the link changes, and kept in the app's private storage outside the data folder, so it never syncs. Signing out deletes it. Every tab's header shows it on the profile button.
 
 ### One-time Google Cloud setup (needed for sign-in to work)
 1. In a Google Cloud project, enable the **Google Drive API** and set up the OAuth consent screen with the `drive.appdata` scope (add yourself as a test user while it's in testing).

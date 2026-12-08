@@ -28,6 +28,9 @@ interface DriveApi {
     fun download(token: String, id: String): ByteArray
     /** Creates the file if [id] is null, otherwise replaces its content. */
     fun upload(token: String, id: String?, name: String, bytes: ByteArray, updatedAt: Long?): RemoteFile
+
+    /** The signed-in account's profile photo link, or null if it has none. */
+    fun photoUrl(token: String): String? = null
 }
 
 /** Drive REST API v3 over plain HTTP, with the drive.appdata scope only. */
@@ -78,6 +81,12 @@ class HttpDriveApi : DriveApi {
         val response = call(if (id == null) "POST" else "PATCH", url, token, body, "multipart/related; boundary=$boundary")
         val o = json.parseToJsonElement(response.toString(Charsets.UTF_8)).jsonObject
         return RemoteFile(o["id"]!!.jsonPrimitive.content, name, updatedAt)
+    }
+
+    override fun photoUrl(token: String): String? {
+        val body = call("GET", "$API/about?fields=" + enc("user(photoLink)"), token).toString(Charsets.UTF_8)
+        return json.parseToJsonElement(body).jsonObject["user"]?.jsonObject?.get("photoLink")?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.startsWith("https://") }
     }
 
     private fun call(method: String, url: String, token: String, body: ByteArray? = null, contentType: String? = null): ByteArray {

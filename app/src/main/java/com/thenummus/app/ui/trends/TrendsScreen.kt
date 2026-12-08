@@ -52,7 +52,7 @@ import com.thenummus.app.ui.theme.StatusBarIcons
 import com.thenummus.app.ui.theme.categoryColor
 
 @Composable
-fun TrendsScreen(viewModel: TrendsViewModel = hiltViewModel()) {
+fun TrendsScreen(onOpenSettings: () -> Unit, viewModel: TrendsViewModel = hiltViewModel()) {
     StatusBarIcons(lightIcons = true)
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val t = ui ?: return
@@ -61,7 +61,7 @@ fun TrendsScreen(viewModel: TrendsViewModel = hiltViewModel()) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         IndigoHeader {
-            Text("Trends", style = NummusType.screenTitle, color = Color.White)
+            com.thenummus.app.ui.components.TabTitle("Trends", onOpenSettings)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     (if (bar.isCurrent) "This ${t.unit} so far" else "Spent") + " · ${t.rangeLabel}",
