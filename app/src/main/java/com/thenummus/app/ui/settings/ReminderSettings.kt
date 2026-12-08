@@ -140,7 +140,7 @@ fun ReminderGroup(viewModel: ReminderViewModel = hiltViewModel()) {
                 }
             }
             add {
-                SettingsSwitchRow("Fixed deduction alerts", s.deductionAlerts) { on ->
+                SettingsSwitchRow("Recurring & renewal alerts", s.deductionAlerts) { on ->
                     if (on) turnOn(ALERTS) else viewModel.update { it.copy(deductionAlerts = false) }
                 }
             }
@@ -160,10 +160,10 @@ fun ReminderGroup(viewModel: ReminderViewModel = hiltViewModel()) {
     Text(
         when {
             blocked && (anyOn || denied) -> "Notifications are off for thenummus, so reminders can't show. Allow them in your phone's settings."
-            s.dailyReminder && s.deductionAlerts -> "At $time: a nudge to log the day's spends, and a heads-up the evening before a fixed deduction."
+            s.dailyReminder && s.deductionAlerts -> "At $time: a nudge to log the day's spends, and a heads-up before fixed deductions, payments, insurance, renewals and services are due."
             s.dailyReminder -> "A nudge at $time to log the day's spends."
-            s.deductionAlerts -> "A heads-up at $time the evening before a fixed deduction is taken."
-            else -> "An evening nudge to log your spends, and a heads-up before fixed deductions. Amounts are hidden on the lock screen."
+            s.deductionAlerts -> "A heads-up at $time before fixed deductions, payments, insurance, renewals and services are due."
+            else -> "An evening nudge to log your spends, and a heads-up before things you keep track of are due. Amounts are hidden on the lock screen."
         },
         style = NummusType.label, color = if (blocked && (anyOn || denied)) c.debtText else c.muted,
         modifier = Modifier.padding(horizontal = 4.dp),

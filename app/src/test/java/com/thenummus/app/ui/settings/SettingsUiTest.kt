@@ -10,6 +10,8 @@ import com.thenummus.app.domain.deduction
 import com.thenummus.app.domain.income
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Profile
+import com.thenummus.app.domain.model.RecurringItem
+import com.thenummus.app.domain.model.RecurringKind
 import com.thenummus.app.domain.rs
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -33,11 +35,21 @@ class SettingsUiTest {
 
     @Test
     fun `settings counts only what is in use`() {
-        val ui = SettingsUi.from(data)
+        val ui = SettingsUi.from(data, d(2026, 12, 7))
         assertEquals("₹35,000 on the 1st", ui.salaryLine)
         assertEquals(2, ui.categoryCount)
         assertEquals(1, ui.methodCount)
-        assertEquals(rs(11_499), ui.deductionsPerMonth)
+        assertEquals("3 items", ui.recurringValue)
+        assertEquals(null, ui.recurringNext)
+    }
+
+    @Test
+    fun `settings shows the next recurring item`() {
+        val puc = RecurringItem("puc", RecurringKind.RENEWAL, "PUC", group = "Bike", everyMonths = 12, nextDate = d(2026, 12, 19))
+        val gym = RecurringItem("gym", RecurringKind.PAYMENT, "Gym", amount = rs(4_500), everyMonths = 3, nextDate = d(2026, 12, 10))
+        val ui = SettingsUi.from(data.copy(profile = data.profile.copy(recurring = listOf(puc, gym))), d(2026, 12, 7))
+        assertEquals("5 items", ui.recurringValue)
+        assertEquals("Next: Gym due in 3 days.", ui.recurringNext)
     }
 
     @Test

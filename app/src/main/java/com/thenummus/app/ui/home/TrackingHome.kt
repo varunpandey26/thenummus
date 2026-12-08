@@ -47,8 +47,10 @@ import com.thenummus.app.ui.theme.categoryColor
 internal fun TrackingHome(
     home: TrackingHomeUi,
     summary: DailySummary?,
+    comingUp: List<ComingUpItem>,
     onOpenSettings: () -> Unit,
     onOpenTab: (Tab) -> Unit,
+    onOpenRecurring: (String?) -> Unit,
     onRetrySummary: () -> Unit,
 ) {
     val c = Nummus.colors
@@ -104,6 +106,8 @@ internal fun TrackingHome(
                     )
                 }
             }
+
+            ComingUpCard(comingUp, onOpenRecurring)
 
             summary?.let { SummaryCard(it, onRetry = onRetrySummary) }
 

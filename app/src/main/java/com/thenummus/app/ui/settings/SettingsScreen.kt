@@ -69,7 +69,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
+import com.thenummus.app.ui.deductions.dueText
 
 data class SettingsUi(
     val profileTitle: String,
@@ -77,11 +79,13 @@ data class SettingsUi(
     val modeLabel: String,
     val categoryCount: Int,
     val methodCount: Int,
-    /** Active fixed deductions per month. */
-    val deductionsPerMonth: Money,
+    /** Fixed deductions and recurring items, e.g. "6 items". */
+    val recurringValue: String,
+    /** The next recurring item due, e.g. "Next: Bike insurance runs out in 12 days"; null when none. */
+    val recurringNext: String?,
 ) {
     companion object {
-        fun from(data: FinanceData): SettingsUi {
+        fun from(data: FinanceData, today: LocalDate = LocalDate.now()): SettingsUi {
             val p = data.profile
             return SettingsUi(
                 profileTitle = if (p.isTracking) "Profile & limit" else "Profile & salary",
@@ -93,7 +97,8 @@ data class SettingsUi(
                 modeLabel = if (p.isTracking) "Just tracking" else "By salary",
                 categoryCount = p.categories.count { !it.archived },
                 methodCount = p.paymentMethods.count { !it.archived },
-                deductionsPerMonth = p.fixedDeductions.filter { it.active }.map { it.amount }.sum(),
+                recurringValue = (p.fixedDeductions.size + p.recurring.size).let { if (it == 0) "None" else "$it ${if (it == 1) "item" else "items"}" },
+                recurringNext = p.recurring.minByOrNull { it.nextDate }?.let { "Next: ${it.name} ${dueText(it, today)}." },
             )
         }
     }
@@ -187,14 +192,16 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                 { SettingsRow("How you use it", s.modeLabel, nav.mode) },
                 { SettingsRow("Categories", s.categoryCount.toString(), nav.categories) },
                 { SettingsRow("Payment methods", s.methodCount.toString(), nav.paymentMethods) },
-                {
-                    SettingsRow(
-                        "Fixed deductions",
-                        if (s.deductionsPerMonth.isPositive) "${s.deductionsPerMonth.formatRupees()}/mo" else "None",
-                        nav.deductions,
-                    )
-                },
             ))
+
+            GroupLabel("Recurring & renewals")
+            SettingsGroup(listOf(
+                { SettingsRow("Payments, insurance, renewals & services", s.recurringValue, nav.deductions) },
+            ))
+            Text(
+                s.recurringNext ?: "Rent, gym, your bike's insurance and PUC, the next service: get a heads-up before each is due.",
+                style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
+            )
 
             SecurityGroup()
 

@@ -16,9 +16,13 @@ import androidx.work.WorkManager
 import com.thenummus.app.R
 import com.thenummus.app.data.FinanceData
 import com.thenummus.app.data.json.DeviceFile
+import com.thenummus.app.domain.RecurringSchedule
 import com.thenummus.app.domain.SalaryCalendar
 import com.thenummus.app.domain.model.EntryType
+import com.thenummus.app.domain.model.RecurringItem
+import com.thenummus.app.domain.model.RecurringKind
 import com.thenummus.app.domain.model.sum
+import com.thenummus.app.ui.format.dayMonth
 import com.thenummus.app.ui.format.formatRupees
 import java.time.Duration
 import java.time.LocalDate
@@ -36,17 +40,57 @@ data class ReminderNote(
     val publicText: String,
 )
 
-/** The evening notifications: the reminder to log spends, and fixed deductions due tomorrow. */
+/** The evening notifications: the reminder to log spends, fixed deductions due tomorrow, and recurring items coming up. */
 object Reminders {
     const val CHANNEL_DAILY = "daily-reminder"
     const val CHANNEL_DEDUCTIONS = "deduction-alerts"
     private const val ID_DAILY = 1
     private const val ID_DEDUCTIONS = 2
+    private const val ID_RECURRING = 3
     private const val WORK_NAME = "evening-reminders"
 
     fun notes(data: FinanceData, settings: DeviceFile, today: LocalDate): List<ReminderNote> = buildList {
         if (settings.dailyReminder) add(daily(data, today))
-        if (settings.deductionAlerts) deductions(data, today)?.let(::add)
+        if (settings.deductionAlerts) {
+            deductions(data, today)?.let(::add)
+            recurring(data, today)?.let(::add)
+        }
+    }
+
+    /** Recurring items reaching their heads-up day, or due today. */
+    internal fun recurring(data: FinanceData, today: LocalDate): ReminderNote? {
+        val due = data.profile.recurring
+            .map { it to RecurringSchedule.daysUntil(it, today) }
+            .filter { (item, days) -> days == 0L || (days > 0 && days == item.remindDaysBefore.toLong()) }
+            .sortedBy { it.second }
+        if (due.isEmpty()) return null
+        val publicText = "Something you keep track of is coming up."
+        fun line(item: RecurringItem, days: Long): String {
+            val what = listOfNotNull(item.group, item.amount?.formatRupees()).joinToString(" · ")
+            val whenText = when (days) {
+                0L -> "today"
+                1L -> "tomorrow"
+                else -> "in $days days, on ${item.nextDate.dayMonth()}"
+            }
+            return listOf(whenText, what).filter { it.isNotEmpty() }.joinToString(" · ")
+        }
+        if (due.size == 1) {
+            val (item, days) = due.single()
+            val title = "${item.name} ${dueWord(item)} ${if (days == 0L) "today" else if (days == 1L) "tomorrow" else "in $days days"}"
+            val text = listOfNotNull(if (days == 0L) "Today" else "On ${item.nextDate.dayMonth()}", item.group, item.amount?.formatRupees())
+                .joinToString(" · ") + ". Mark it done in the app once it's sorted."
+            return ReminderNote(ID_RECURRING, CHANNEL_DEDUCTIONS, title, text, publicText)
+        }
+        return ReminderNote(
+            ID_RECURRING, CHANNEL_DEDUCTIONS, "${due.size} things coming up",
+            due.joinToString("\n") { (item, days) -> "${item.name}: ${line(item, days)}" }, publicText,
+        )
+    }
+
+    private fun dueWord(item: RecurringItem) = when (item.kind) {
+        RecurringKind.INSURANCE -> "runs out"
+        RecurringKind.RENEWAL -> "expires"
+        RecurringKind.PAYMENT, RecurringKind.SERVICE -> "is due"
     }
 
     private fun daily(data: FinanceData, today: LocalDate): ReminderNote {
@@ -121,8 +165,8 @@ object Reminders {
         manager.createNotificationChannels(listOf(
             NotificationChannel(CHANNEL_DAILY, "Daily reminder", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "An evening nudge to log the day's spends" },
-            NotificationChannel(CHANNEL_DEDUCTIONS, "Fixed deduction alerts", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "The day before a fixed deduction is taken" },
+            NotificationChannel(CHANNEL_DEDUCTIONS, "Recurring & renewal alerts", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Before fixed deductions, payments, insurance, renewals and services are due" },
         ))
     }
 

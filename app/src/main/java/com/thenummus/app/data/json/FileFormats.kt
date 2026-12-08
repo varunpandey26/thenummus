@@ -43,6 +43,37 @@ data class ProfileFile(
     /** "salary" or "tracking". Anything else reads as salary. */
     val mode: String = "salary",
     val monthlyLimitPaise: Long? = null,
+    val recurring: List<RecurringItemJson> = emptyList(),
+)
+
+@Serializable
+data class RecurringItemJson(
+    val id: String,
+    /** "payment", "insurance", "renewal" or "service". Anything else reads as payment. */
+    val kind: String,
+    val name: String,
+    val group: String? = null,
+    val amountPaise: Long? = null,
+    val everyMonths: Int,
+    val nextDate: String,
+    val remindDaysBefore: Int,
+    val categoryId: String? = null,
+    val paymentMethodId: String? = null,
+    val insurer: String = "",
+    val policyNumber: String = "",
+    val coverStart: String? = null,
+    val history: List<RecurringRecordJson> = emptyList(),
+)
+
+@Serializable
+data class RecurringRecordJson(
+    val date: String,
+    val amountPaise: Long? = null,
+    val skipped: Boolean = false,
+    val note: String = "",
+    val coverStart: String? = null,
+    val coverEnd: String? = null,
+    val entryId: String? = null,
 )
 
 @Serializable
@@ -79,6 +110,7 @@ data class FixedDeductionJson(
     val categoryId: String? = null,
     val paymentMethodId: String? = null,
     val active: Boolean = true,
+    val group: String? = null,
 )
 
 @Serializable

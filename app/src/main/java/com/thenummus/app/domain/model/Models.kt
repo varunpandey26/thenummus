@@ -57,6 +57,8 @@ data class Profile(
     val mode: AppMode = AppMode.SALARY,
     /** Tracking mode's spending target for each calendar month; null when none is set. */
     val monthlyLimit: Money? = null,
+    /** Payments every few months, insurance, renewals and services. Monthly automatic ones are [fixedDeductions]. */
+    val recurring: List<RecurringItem> = emptyList(),
 ) {
     init {
         require(salaryDay in 1..31) { "Salary day must be 1–31, was $salaryDay" }
@@ -122,9 +124,76 @@ data class FixedDeduction(
     val categoryId: String?,
     val paymentMethodId: String?,
     val active: Boolean = true,
+    /** "Belongs to" label shared with recurring items, e.g. "Home"; null for none. */
+    val group: String? = null,
 ) {
     init {
         require(amount.isPositive) { "Deduction amount must be positive" }
         require(dayOfMonth in 1..31) { "Day of month must be 1–31, was $dayOfMonth" }
+    }
+}
+
+/** What a recurring item is. Each kind keeps slightly different details and is reminded at its own pace. */
+enum class RecurringKind(val label: String, val defaultRemindDays: Int) {
+    /** Paid every few months: gym, Prime, school fees. A monthly one can instead be a [FixedDeduction]. */
+    PAYMENT("Payment", 3),
+
+    /** A policy that runs out: bike, car, health, life. [RecurringItem.nextDate] is the day cover ends. */
+    INSURANCE("Insurance", 15),
+
+    /** A document that expires: PUC, passport, licence. [RecurringItem.nextDate] is the expiry date. */
+    RENEWAL("Renewal", 30),
+
+    /** Upkeep done every so often: bike servicing, AC servicing. */
+    SERVICE("Service", 7),
+}
+
+/** One time a recurring item was done (paid, renewed, serviced) or skipped. */
+data class RecurringRecord(
+    val date: LocalDate,
+    val amount: Money? = null,
+    val skipped: Boolean = false,
+    val note: String = "",
+    /** Insurance: the period the renewal covers. */
+    val coverStart: LocalDate? = null,
+    val coverEnd: LocalDate? = null,
+    /** The expense logged for it, if any. */
+    val entryId: String? = null,
+)
+
+/**
+ * Something that comes back on a date and is reminded before it, then marked done by the user.
+ * Nothing is logged or set aside automatically.
+ */
+data class RecurringItem(
+    val id: String,
+    val kind: RecurringKind,
+    val name: String,
+    /** "Belongs to" label, e.g. "Bike"; items with the same label are listed together. */
+    val group: String? = null,
+    /** The usual amount (premium, fee, cost); null when there isn't one. */
+    val amount: Money? = null,
+    /** How often it comes back, in months (12 a year). */
+    val everyMonths: Int,
+    /** When it's next due: the payment day, or the day cover or the document runs out. */
+    val nextDate: LocalDate,
+    val remindDaysBefore: Int = kind.defaultRemindDays,
+    val categoryId: String? = null,
+    val paymentMethodId: String? = null,
+    /** Insurance only. */
+    val insurer: String = "",
+    val policyNumber: String = "",
+    val coverStart: LocalDate? = null,
+    /** Oldest first. */
+    val history: List<RecurringRecord> = emptyList(),
+) {
+    init {
+        require(amount == null || amount.isPositive) { "Amount must be positive" }
+        require(everyMonths in 1..MAX_MONTHS) { "Every must be 1–$MAX_MONTHS months, was $everyMonths" }
+        require(remindDaysBefore in 0..365) { "Remind days must be 0–365, was $remindDaysBefore" }
+    }
+
+    companion object {
+        const val MAX_MONTHS = 240
     }
 }

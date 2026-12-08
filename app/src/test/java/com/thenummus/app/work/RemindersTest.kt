@@ -13,6 +13,8 @@ import com.thenummus.app.domain.model.Entry
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.FixedDeduction
 import com.thenummus.app.domain.model.Profile
+import com.thenummus.app.domain.model.RecurringItem
+import com.thenummus.app.domain.model.RecurringKind
 import com.thenummus.app.domain.rs
 import com.thenummus.app.ui.settings.reminderTimeText
 import org.junit.Assert.assertEquals
@@ -37,6 +39,33 @@ class RemindersTest {
         cycleResults = emptyList(),
         transfers = emptyList(),
     )
+
+    @Test
+    fun `recurring items are reminded on their heads-up day and on the day`() {
+        val today = d(2026, 12, 7)
+        val bike = RecurringItem(
+            "bike", RecurringKind.INSURANCE, "Bike insurance", group = "Bike", amount = rs(2_100),
+            everyMonths = 12, nextDate = d(2026, 12, 22), remindDaysBefore = 15,
+        )
+        val puc = RecurringItem("puc", RecurringKind.RENEWAL, "PUC", everyMonths = 6, nextDate = d(2026, 12, 8))
+        fun withItems(vararg items: RecurringItem) = data().let { it.copy(profile = it.profile.copy(recurring = items.toList())) }
+
+        val one = Reminders.recurring(withItems(bike), today)!!
+        assertEquals("Bike insurance runs out in 15 days", one.title)
+        assertEquals("On 22 Dec · Bike · ₹2,100. Mark it done in the app once it's sorted.", one.text)
+
+        assertEquals(null, Reminders.recurring(withItems(bike), d(2026, 12, 8)))
+        assertEquals("Bike insurance runs out today", Reminders.recurring(withItems(bike), d(2026, 12, 22))!!.title)
+
+        // PUC isn't at its 30-day mark, but it is due tomorrow... only the heads-up day and the day itself count.
+        assertEquals("Bike insurance runs out in 15 days", Reminders.recurring(withItems(bike, puc), today)!!.title)
+        val two = Reminders.recurring(withItems(bike, puc.copy(nextDate = today)), today)!!
+        assertEquals("2 things coming up", two.title)
+        assertEquals("PUC: today\nBike insurance: in 15 days, on 22 Dec · Bike · ₹2,100", two.text)
+
+        // Alerts off: nothing.
+        assertTrue(Reminders.notes(withItems(bike), DeviceFile(dailyReminder = false, deductionAlerts = false), today).isEmpty())
+    }
 
     @Test
     fun `the daily reminder counts what was typed in today`() {

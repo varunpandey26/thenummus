@@ -35,6 +35,11 @@ class HomeViewModel @Inject constructor(
         .map { (it as? FinanceState.Ready)?.data?.takeIf { d -> d.isTracking }?.let { data -> TrackingHomeUi.from(data, LocalDate.now(clock)) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Recurring items overdue or due in the next 30 days, both modes. */
+    val comingUp: StateFlow<List<ComingUpItem>> = repository.state
+        .map { (it as? FinanceState.Ready)?.data?.let { data -> ComingUpItem.from(data, LocalDate.now(clock)) }.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Yesterday's summary, only while a key is set and the summary is switched on. */
     val summary: StateFlow<DailySummary?> = combine(ai.settings, ai.summary, repository.state) { settings, summary, state ->
         val tracking = (state as? FinanceState.Ready)?.data?.isTracking

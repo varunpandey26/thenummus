@@ -1,9 +1,12 @@
 package com.thenummus.app.ui.home
 
 import com.thenummus.app.data.FinanceData
+import com.thenummus.app.domain.RecurringSchedule
 import com.thenummus.app.domain.Spending
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Money
+import com.thenummus.app.domain.model.RecurringKind
+import com.thenummus.app.ui.deductions.dueText
 import com.thenummus.app.ui.format.dayMonth
 import com.thenummus.app.ui.format.monthName
 import java.time.LocalDate
@@ -101,6 +104,34 @@ data class TrackingHomeUi(
                 cardSpent = s.totals.cardSpent,
             )
         }
+    }
+}
+
+/** A recurring item on Home's Coming up card. */
+data class ComingUpItem(
+    val id: String,
+    val kind: RecurringKind,
+    val name: String,
+    val amount: Money?,
+    /** "Bike · runs out in 12 days". */
+    val detail: String,
+    val overdue: Boolean,
+) {
+    companion object {
+        const val DAYS_AHEAD = 30L
+
+        /** Overdue items and those due within [DAYS_AHEAD] days, soonest first. */
+        fun from(data: FinanceData, today: LocalDate): List<ComingUpItem> =
+            RecurringSchedule.comingUp(data.profile.recurring, today, DAYS_AHEAD).map {
+                ComingUpItem(
+                    id = it.id,
+                    kind = it.kind,
+                    name = it.name,
+                    amount = it.amount,
+                    detail = listOfNotNull(it.group, dueText(it, today)).joinToString(" · "),
+                    overdue = RecurringSchedule.isOverdue(it, today),
+                )
+            }
     }
 }
 

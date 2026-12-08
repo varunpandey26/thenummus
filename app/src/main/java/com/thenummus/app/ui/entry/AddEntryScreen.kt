@@ -304,7 +304,6 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EntryDatePicker(
     selected: LocalDate,
@@ -312,28 +311,4 @@ private fun EntryDatePicker(
     latest: LocalDate,
     onPick: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
-) {
-    fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    val range = earliest.millis()..latest.millis()
-    val picker = rememberDatePickerState(
-        initialSelectedDateMillis = selected.millis(),
-        yearRange = earliest.year..latest.year,
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in range
-            override fun isSelectableYear(year: Int) = year in earliest.year..latest.year
-        },
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                picker.selectedDateMillis?.let {
-                    onPick(java.time.Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
-                } ?: onDismiss()
-            }) { Text("OK") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    ) {
-        DatePicker(state = picker, showModeToggle = false)
-    }
-}
+) = com.thenummus.app.ui.components.NummusDatePicker(selected, earliest, latest, onPick, onDismiss)

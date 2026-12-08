@@ -16,6 +16,8 @@ import com.thenummus.app.domain.CycleRollover
 import com.thenummus.app.domain.FixedDeductionSchedule
 import com.thenummus.app.domain.Period
 import com.thenummus.app.domain.Periods
+import com.thenummus.app.domain.RecurringSchedule
+import com.thenummus.app.domain.model.RecurringItem
 import com.thenummus.app.domain.TrackingCalculator
 import com.thenummus.app.domain.TrackingSummary
 import com.thenummus.app.domain.model.AppMode
@@ -54,12 +56,19 @@ data class FinanceData(
 ) {
     val isTracking: Boolean get() = profile.isTracking
 
-    fun summary(): CycleSummary =
-        CycleCalculator.summarize(currentCycle, entries, profile.paymentMethodsById, profile.fixedDeductions)
+    /** The current cycle. Still due counts fixed deductions and recurring items due in it. */
+    fun summary(): CycleSummary {
+        val s = CycleCalculator.summarize(currentCycle, entries, profile.paymentMethodsById, profile.fixedDeductions)
+        val recurring = RecurringSchedule.committed(profile.recurring, currentCycle.end, profile.paymentMethodsById, includeCards = false)
+        return s.copy(committed = s.committed + recurring)
+    }
 
     /** Tracking mode's view of the current month. */
-    fun trackingSummary(): TrackingSummary =
-        TrackingCalculator.summarize(currentCycle, entries, profile.paymentMethodsById, profile.fixedDeductions, profile.monthlyLimit)
+    fun trackingSummary(): TrackingSummary {
+        val s = TrackingCalculator.summarize(currentCycle, entries, profile.paymentMethodsById, profile.fixedDeductions, profile.monthlyLimit)
+        val recurring = RecurringSchedule.committed(profile.recurring, currentCycle.end, profile.paymentMethodsById, includeCards = true)
+        return s.copy(committed = s.committed + recurring)
+    }
 
     /** Cycles (salary mode) or months (tracking mode) to show in History, newest first. */
     fun periods(): List<Period> =
@@ -271,6 +280,8 @@ class FinanceRepository(
         val next = data.copy(
             profile = data.profile.copy(
                 fixedDeductions = if (old == null) list + deduction else list.map { if (it.id == deduction.id) deduction else it },
+                // A recurring payment switched to "take it automatically" becomes this deduction.
+                recurring = data.profile.recurring.filterNot { it.id == deduction.id },
             ),
             currentCycle = if (skip) cycle.copy(appliedDeductionIds = cycle.appliedDeductionIds + deduction.id) else cycle,
         )
@@ -280,6 +291,58 @@ class FinanceRepository(
     /** Removes a fixed deduction. Entries it already made stay, labelled with its name. */
     suspend fun deleteFixedDeduction(id: String) = mutate { data ->
         data.copy(profile = data.profile.copy(fixedDeductions = data.profile.fixedDeductions.filterNot { it.id == id })) to Unit
+    }
+
+    // Recurring items
+
+    /** Adds or replaces a recurring item. A fixed deduction with the same id (switched off "automatic") is removed. */
+    suspend fun saveRecurring(item: RecurringItem) = mutate { data ->
+        val list = data.profile.recurring
+        data.copy(
+            profile = data.profile.copy(
+                recurring = if (list.any { it.id == item.id }) list.map { if (it.id == item.id) item else it } else list + item,
+                fixedDeductions = data.profile.fixedDeductions.filterNot { it.id == item.id },
+            ),
+        ) to Unit
+    }
+
+    /** Removes a recurring item. Expenses it logged stay. */
+    suspend fun deleteRecurring(id: String) = mutate { data ->
+        data.copy(profile = data.profile.copy(recurring = data.profile.recurring.filterNot { it.id == id })) to Unit
+    }
+
+    /**
+     * Marks a recurring item done on [doneOn]: logs [amount] (when given) as an expense with the item's
+     * category and payment method, moves it on to [next], and adds it to the item's history.
+     */
+    suspend fun markRecurringDone(
+        id: String,
+        doneOn: LocalDate,
+        amount: Money?,
+        next: LocalDate,
+        note: String = "",
+        coverStart: LocalDate? = null,
+    ) = mutate { data ->
+        val item = data.profile.recurring.firstOrNull { it.id == id } ?: throw NoSuchElementException("No recurring item $id")
+        val entry = amount?.takeIf { it.isPositive }?.let {
+            requireEditableDate(data, doneOn)
+            Entry(newId(), EntryType.EXPENSE, it, doneOn, item.categoryId, item.paymentMethodId, item.name)
+        }
+        if (entry == null && doneOn.isAfter(today())) throw EntryNotEditableException("It can't be done in the future")
+        val updated = RecurringSchedule.markDone(item, doneOn, amount, next, note, coverStart, entry?.id)
+        data.copy(
+            profile = data.profile.copy(recurring = data.profile.recurring.map { if (it.id == id) updated else it }),
+            entries = if (entry != null) data.entries + entry else data.entries,
+        ) to Unit
+    }
+
+    /** Skips a recurring item this time: it moves on one step and nothing is logged. */
+    suspend fun skipRecurring(id: String) = mutate { data ->
+        data.copy(
+            profile = data.profile.copy(
+                recurring = data.profile.recurring.map { if (it.id == id) RecurringSchedule.skip(it, today()) else it },
+            ),
+        ) to Unit
     }
 
     // Spreadsheet import
@@ -321,8 +384,11 @@ class FinanceRepository(
         val record = data.profile.imports.firstOrNull { it.id == id } ?: throw NoSuchElementException("No import $id")
         val entries = data.entries.filterNot { it.importId == id }
         val deductions = data.profile.fixedDeductions
-        val usedCategories = entries.mapNotNull { it.categoryId }.toSet() + deductions.mapNotNull { it.categoryId }
-        val usedMethods = entries.mapNotNull { it.paymentMethodId }.toSet() + deductions.mapNotNull { it.paymentMethodId }
+        val recurring = data.profile.recurring
+        val usedCategories = entries.mapNotNull { it.categoryId }.toSet() + deductions.mapNotNull { it.categoryId } +
+            recurring.mapNotNull { it.categoryId }
+        val usedMethods = entries.mapNotNull { it.paymentMethodId }.toSet() + deductions.mapNotNull { it.paymentMethodId } +
+            recurring.mapNotNull { it.paymentMethodId }
         data.copy(
             entries = entries,
             profile = data.profile.copy(

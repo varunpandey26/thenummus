@@ -21,7 +21,7 @@ One app module, with code grouped into three layers:
 ## Data storage
 - **JSON files are the database** (decided in the idea phase), read and written with **kotlinx.serialization**.
 - Files:
-  - `profile.json`: mode (`salary` or `tracking`), salary day and amount, monthly limit, categories, payment methods, fixed deductions
+  - `profile.json`: mode (`salary` or `tracking`), salary day and amount, monthly limit, categories, payment methods, fixed deductions, recurring items with their history
   - `ledger-<year>.json`: all entries for that year
   - `balances.json`: the current cycle (with the fixed deductions already applied in it), Savings and Debt totals, past cycle results, transfers between them
   - `secrets.json`: the Gemini API key (comes with the Gemini feature)
@@ -87,6 +87,20 @@ One app module, with code grouped into three layers:
 - Switching to tracking replaces the current cycle with the month; switching to salary starts a cycle on the latest salary day, cut to start after the last closed cycle. Deductions the old cycle already handled on a date inside the new one carry over, so nothing is taken twice.
 - History and Trends work from `Periods`: months in tracking mode; in salary mode the current cycle, closed cycles, and "earlier" spans for entries no cycle covered (imported, or logged while tracking).
 
+## Recurring items
+- Two lists in `profile.json`, shown as one in Settings → Recurring & renewals:
+  - `fixedDeductions`: monthly payments taken automatically, unchanged from before.
+  - `recurring`: everything that's only reminded. Each `RecurringItem` has a kind (`payment`, `insurance`, `renewal`, `service`), an optional "belongs to" label, an optional amount, how often in months, the next date (for insurance and renewals, the day cover or the document runs out), how many days before to remind, a category and payment method, insurance details (insurer, policy number, cover start), and its history.
+  - Fixed deductions gained the same optional `group` label so they sort into the same groups.
+- One editor serves both: a monthly payment with "Take it automatically" on is saved as a fixed deduction, anything else as a recurring item. Saving one removes any copy with the same id from the other list, so switching back and forth keeps one.
+- **Mark done** logs an ordinary expense (when there's an amount) with the item's category and payment method, then moves the date and adds a history record linking to that entry. Suggested next date (`RecurringSchedule`):
+  - Payments keep their schedule (the next step after the day paid, counted from the due date).
+  - Insurance runs on from the day after cover ends, or from the renewal day if it had lapsed.
+  - Renewals and services count from the day they were done.
+  - Skip moves on one step and logs nothing.
+- Still due adds recurring items with an amount due by the end of the cycle (or month), overdue ones included. Card-paid ones count only in tracking mode, as with deductions.
+- Only data is stored; no photos or PDFs.
+
 ## Other features
 - **App lock:** Android's BiometricPrompt, with the phone's own PIN or pattern as fallback. The app never stores a PIN itself.
   - Turning it on needs one successful check. It locks at launch and after the app has been out of sight for 30 seconds, so a quick switch to another app doesn't lock it.
@@ -97,9 +111,9 @@ One app module, with code grouped into three layers:
 - **Export:** CSV, plus a PDF summary using Android's built-in PDF support. The user picks where to save through the system file picker.
   - CSV: every entry, oldest first, with plain amounts (640.50) so spreadsheets read numbers. It starts with a UTF-8 byte-order mark for Excel, and cells starting with = + - @ are prefixed with ' so they can't run as formulas.
   - PDF: one cycle (current or closed) on A4: headline figures, spends by category, and every entry by day.
-- **Notifications:** daily reminder and fixed-deduction alerts.
+- **Notifications:** daily reminder, and recurring & renewal alerts.
   - Both are off until turned on in Settings → Reminders, which is when Android 13+ asks for the notification permission.
-  - One evening job (default 9:00 PM, user can change it) sends both: the reminder says how much was logged today, and the alert lists deductions due tomorrow.
+  - One evening job (default 9:00 PM, user can change it) sends them: the reminder says how much was logged today, one alert lists deductions due tomorrow, and another lists recurring items on their heads-up day or due that day.
   - Amounts are hidden on the lock screen. A reminder that couldn't run on time is dropped, not sent late.
   - Reminder settings are per phone, in `device.json` with app lock.
 
