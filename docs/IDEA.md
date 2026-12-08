@@ -27,7 +27,8 @@ Your data belongs to you. You sign in with Google, and everything is backed up t
 | **Salary spend** | Any expense paid from your own money (UPI, cash, debit card, bank transfer…). It reduces the pool. |
 | **Card spend** | Any expense paid by credit card. It's tracked on the Card dashboard and does **not** reduce the pool. |
 | **Card bill payment** | Paying the credit card bill. It **is** a salary spend and reduces the pool. |
-| **Fixed deduction** | A recurring monthly expense (rent, EMI, SIP, subscription) with a set amount and day. |
+| **Recurring item** | Anything that comes back on a date: a payment (rent, gym, Prime), an insurance (bike, health), a renewal (PUC, passport, licence) or a service (bike servicing). The app reminds before it's due. |
+| **Fixed deduction** | A recurring monthly payment (rent, EMI, SIP) that is taken automatically on its day. |
 | **Savings** | Running total of leftover money from past cycles. |
 | **Debt** | Running total of overspend from past cycles. |
 | **Mode** | How the app is used: **Budget by salary** (everything above) or **Just track spending** (calendar months, no salary). |
@@ -60,12 +61,40 @@ On salary day:
 - Debt is repaid inside the Debt section. It never carries over into a cycle automatically. Debt paid off by other means can also be recorded there.
 - Neither total can go below zero.
 
-### 4.5 Fixed deductions
-- The user sets each one with a name, amount, category and day of month.
+### 4.5 Recurring items
+
+One list for everything that comes back on a date. Fixed deductions are part of it.
+
+**Kinds of item**
+
+| Kind | Examples | What's kept |
+|---|---|---|
+| **Payment** | rent, EMI, SIP, gym, Prime, school fees | amount, how often, next date, category, payment method |
+| **Insurance** | bike, car, health, life | what it covers (e.g. "Bike · MH12AB1234"), insurer, policy number (optional), premium, start date, end date |
+| **Renewal** | PUC, passport, driving licence, vehicle registration | expiry date, fee (optional) |
+| **Service** | bike or car servicing, AC servicing | how often, next date, cost of each service and a note on what was done |
+
+- **Belongs to (optional):** a label such as "Bike", "Car", "Me" or "Mom". Items with the same label are grouped together, so the bike's insurance, PUC and servicing sit side by side.
+- **How often:** every 1, 3, 6 or 12 months, or a custom number of months or years. Insurance and renewals come back when they expire (for example every 12 months, or 10 years for a passport).
+- **Only data is kept.** No photos or PDFs of policies or documents, so the backup stays small.
+
+**Monthly payments taken automatically (fixed deductions)**
+- A payment every 1 month can be set to **Take it automatically**. This is how the fixed deductions already in the app work, and they move into this list unchanged.
 - On its day, it is **deducted automatically** as a salary spend, **once per cycle**. If the user deletes that entry (for example, rent wasn't paid this month), it is not added again that cycle.
 - Before its day, it shows as committed (see 4.2).
-- A deduction paid by credit card becomes a card spend and isn't counted as committed salary money.
+- One paid by credit card becomes a card spend and isn't counted as committed salary money.
 - Day 29–31 falls on the month's last day in shorter months. In the rare short cycle that has no matching day, the deduction falls on the cycle's last day.
+
+**Everything else: remind, then the user marks it done**
+- Nothing is added or set aside automatically. The app only reminds.
+- **Reminders:** a notification a chosen number of days before the date, and again on the day. Defaults: payment 3 days, service 7 days, insurance 15 days, renewal 30 days. Each item can change its own.
+- **Overdue:** an item past its date and not marked done stays at the top of the list and on Home, marked overdue, until it's done or skipped.
+- **Mark done** (paid, renewed or serviced): the user confirms the date (today by default) and the amount, which can differ from last time. Then:
+  - if there's an amount, it's logged as a normal expense with the item's category and payment method (a card payment becomes a card spend)
+  - the next date moves forward (for insurance, the new start and end dates are asked for)
+  - it's added to the item's **history**, so the user can see, for example, the bike premium go from ₹1,800 to ₹2,100, or every service with its date, cost and note
+- **Skip this time:** moves the date forward without logging anything (for example, a gym month not renewed).
+- **Committed money:** an item with an amount that falls due in the current cycle (or month, when a limit is set) and isn't done yet counts as committed, as in 4.2.
 
 ### 4.6 Credit cards
 - The Card dashboard is separate and lists everything spent by credit card.
@@ -95,7 +124,7 @@ For people who don't want to enter a salary or salary day and only want to see w
   - With a limit, Home shows the coin: the % of the limit left this month, and "over the limit by ₹X" when it's passed.
   - Income doesn't raise the limit. The limit is a target for spending, not money available.
   - Nothing carries over: each month starts fresh. There is no Savings or Debt in this mode.
-- **Recurring expenses:** fixed deductions still work as recurring expenses (rent, subscriptions), added automatically on their day each month. With a limit set, those still to come this month show as committed, as in 4.2.
+- **Recurring items** work the same as in salary mode (4.5): monthly payments set to be taken automatically are added on their day, and everything else is reminded and marked done. With a limit set, those still to come this month show as committed, as in 4.2.
 - **Nothing is locked:** entries from any month can be edited or deleted, since nothing has been carried into Savings or Debt.
 - **Hidden in this mode:** salary, the Savings & Debt section and its tab, and cycle closing.
 - **Spreadsheet import** works the same, except that every month counts normally (there are no "earlier months, History only"). Salary rows are still skipped.
@@ -147,22 +176,24 @@ The app starts with these defaults, all editable:
    - **AI summary of yesterday** (only when a Gemini key is set)
    - Quick view of Savings and Debt totals (tapping it opens Savings & Debt)
    - In tracking mode: this month's spent and money in, the limit coin if a limit is set, the breakdown and the change from last month (see 4.8)
+   - **Coming up:** a small strip of recurring items due in the next 30 days and any that are overdue (for example "Bike insurance · ₹2,100 · in 12 days"). Tapping one opens it, to mark it done. Hidden when nothing is coming up.
 3. **Add / Edit entry**
 4. **Card dashboard:** card spends, card refunds and bill payments
 5. **Savings & Debt:** totals, history of what each cycle added, and moving money between the two
-6. **Fixed deductions:** add, edit and remove recurring monthly expenses
+6. **Recurring & renewals** (opened from its own section in Settings, not a tab): every recurring item grouped by "belongs to" and sorted by next date, with add, edit, remove, mark done, skip and each item's history (see 4.5)
 7. **History:** past cycles, their entries and how they ended
 8. **Profile:** salary day and amount (salary mode), or the monthly limit (tracking mode)
 9. **Trends:** spending over the last 6 cycles or months (see 4.9)
 10. **Settings**
    - Mode: Budget by salary or Just track spending
+   - **Recurring & renewals** section: the list from screen 6, with what's next (for example "4 items · next: Gym in 3 days"); this replaces the Fixed deductions row
    - Appearance: Light, Dark or System default
    - Manage categories
    - Manage payment methods
    - Gemini API key
    - Import from a spreadsheet (once a Gemini key is set)
    - App lock (PIN / fingerprint)
-   - Daily reminder to log spends
+   - Daily reminder to log spends, and recurring item reminders (one switch for all of them; this replaces "Fixed deduction alerts")
    - Export data (CSV / PDF)
    - Backup & sync status
 
@@ -234,6 +265,11 @@ These weren't discussed directly. They are sensible defaults and can be changed:
 - **Tracking mode, limit:** one limit for every month; changing it applies to the current month straight away.
 - **Daily AI summary in tracking mode:** talks about the month so far (and the limit, if set) instead of the salary cycle.
 - **Mode and limit are synced** across phones (they're part of the profile); the appearance choice is per phone.
+- **Recurring items:** only monthly payments can be taken automatically; insurance, renewals, services and payments every few months are always reminded and marked done.
+- **Recurring items, reminder time:** notifications go out at the same time as the daily reminder (9 PM by default).
+- **Recurring items, services:** tracked by date only, not by kilometres on the odometer.
+- **Recurring items are synced** to Drive with the rest of the data; the reminders switch is per phone.
+- **Existing fixed deductions** become monthly payments set to be taken automatically, with nothing else changed.
 
 ## 11. Decided for the tech phase
 
