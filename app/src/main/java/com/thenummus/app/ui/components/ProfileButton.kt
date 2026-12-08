@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -54,6 +55,15 @@ fun ProfileButton(onClick: () -> Unit, viewModel: ProfilePhotoViewModel = hiltVi
             .border(2.dp, Color.White.copy(alpha = 0.35f), CircleShape)
             .clickable(onClickLabel = "Settings", role = Role.Button, onClick = onClick),
     )
+}
+
+/** The Google account photo in a circle of [size], or [fallback] while there is none. */
+@Composable
+fun ProfileAvatar(size: Dp, viewModel: ProfilePhotoViewModel = hiltViewModel(), fallback: @Composable () -> Unit) {
+    val photo by viewModel.photo.collectAsStateWithLifecycle()
+    val bitmap = photo ?: return fallback()
+    val image = remember(bitmap) { bitmap.asImageBitmap() }
+    Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))
 }
 
 /** A tab's title with the profile button on the right. */

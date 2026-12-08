@@ -176,8 +176,10 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
         ) {
             SurfaceCard(Modifier.fillMaxWidth().clip(Radius.l).clickable(role = Role.Button, onClick = nav.profile), padding = 0) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {
-                        Icon(NummusIcons.Profile, null, tint = c.onGold, modifier = Modifier.size(20.dp))
+                    com.thenummus.app.ui.components.ProfileAvatar(40.dp) {
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {
+                            Icon(NummusIcons.Profile, null, tint = c.onGold, modifier = Modifier.size(20.dp))
+                        }
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(s.profileTitle, style = NummusType.bodyStrong, color = c.ink)
