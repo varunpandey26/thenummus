@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">thenummus</string>
+    <string name="widget_quick_add_label">Quick add</string>
+    <string name="widget_quick_add_description">Tap + to add an entry without opening the app</string>
+    <string name="widget_form_label">Add entry</string>
+    <string name="widget_form_description">The full add-entry form, with a keypad, on its own home-screen page</string>
 </resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The full add-entry form, meant to fill its own home-screen page. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_form_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="250dp"
+    android:minHeight="380dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="380dp"
+    android:previewImage="@drawable/ic_widget_add"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="6"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

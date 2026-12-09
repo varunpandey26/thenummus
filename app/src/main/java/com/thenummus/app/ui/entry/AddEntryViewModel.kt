@@ -14,6 +14,7 @@ import kotlin.math.roundToInt
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Entry
 import com.thenummus.app.domain.model.EntryType
+import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.PaymentMethod
 import com.thenummus.app.ui.format.toPlainRupees
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -59,30 +60,63 @@ class AddEntryViewModel @Inject constructor(
     /** Set when editing an entry from History; null when adding a new one. */
     private val editingId: String? = savedState[ENTRY_ID]
 
+    /** What the full-page widget had filled in when its More was tapped; all null otherwise. */
+    private val prefill = Prefill(
+        type = savedState.get<String>(PREFILL_TYPE)?.let { name -> EntryType.entries.firstOrNull { it.name == name } },
+        amountText = savedState[PREFILL_AMOUNT],
+        paymentMethodId = savedState[PREFILL_METHOD],
+        categoryId = savedState[PREFILL_CATEGORY],
+    )
+
     private val today get() = LocalDate.now(clock)
     private val form = MutableStateFlow(EntryForm(date = today))
     private val status = MutableStateFlow<Pair<Boolean, String?>>(false to null)
-    private val done = Channel<Unit>(Channel.CONFLATED)
+    private val done = Channel<Money?>(Channel.CONFLATED)
+    /** Sends the amount saved, or null after a delete. */
     val finished = done.receiveAsFlow()
 
     init {
-        (repository.state.value as? FinanceState.Ready)?.data?.let { data ->
-            val original = editingId?.let { id -> data.entries.firstOrNull { it.id == id } }
-            if (original != null) {
-                form.value = EntryForm(
-                    type = original.type,
-                    amountText = original.amount.toPlainRupees(),
-                    paymentMethodId = original.paymentMethodId,
-                    categoryId = original.categoryId,
-                    date = original.date,
-                    note = original.note,
-                )
-            } else {
-                // Pick the first salary payment method so the most common case is one tap shorter.
-                form.update { it.copy(paymentMethodId = activeMethods(data).firstOrNull { m -> !m.isCreditCard }?.id) }
+        val ready = readyData()
+        if (ready != null) {
+            start(ready)
+        } else {
+            // Opened from a widget with the app closed: the data may not be loaded yet.
+            viewModelScope.launch {
+                repository.loadIfNeeded()
+                readyData()?.let(::start)
             }
         }
     }
+
+    private fun start(data: FinanceData) {
+        val original = editingId?.let { id -> data.entries.firstOrNull { it.id == id } }
+        if (original != null) {
+            form.value = EntryForm(
+                type = original.type,
+                amountText = original.amount.toPlainRupees(),
+                paymentMethodId = original.paymentMethodId,
+                categoryId = original.categoryId,
+                date = original.date,
+                note = original.note,
+            )
+            return
+        }
+        val methods = activeMethods(data)
+        val base = EntryForm(date = today).withType(prefill.type ?: EntryType.EXPENSE, methods)
+        val allowed = base.allowedMethods(methods)
+        // The method used last, so the most common case is one tap shorter; else the first non-card one.
+        val method = prefill.paymentMethodId?.takeIf { id -> allowed.any { it.id == id } }
+            ?: EntryChoices.lastUsedMethodId(data.entries, allowed)
+            ?: allowed.firstOrNull { !it.isCreditCard }?.id
+            ?: allowed.firstOrNull()?.id
+        form.value = base.copy(
+            amountText = prefill.amountText.orEmpty(),
+            paymentMethodId = if (base.needsPaymentMethod) method else null,
+            categoryId = prefill.categoryId?.takeIf { base.needsCategory && data.profile.categories.any { c -> c.id == it && !c.archived } },
+        )
+    }
+
+    private data class Prefill(val type: EntryType?, val amountText: String?, val paymentMethodId: String?, val categoryId: String?)
 
     val ui: StateFlow<AddEntryUi?> = combine(repository.state, form, status) { state, f, (saving, error) ->
         val data = (state as? FinanceState.Ready)?.data ?: return@combine null
@@ -180,7 +214,7 @@ class AddEntryViewModel @Inject constructor(
                     repository.addEntry(f.type, amount, f.date, categoryId, methodId, f.note)
                 }
             }.onSuccess {
-                done.trySend(Unit)
+                done.trySend(amount)
             }.onFailure { e ->
                 status.value = false to (e.message ?: "Couldn't save. Try again.")
             }
@@ -192,7 +226,7 @@ class AddEntryViewModel @Inject constructor(
         status.value = true to null
         viewModelScope.launch {
             runCatching { repository.deleteEntry(id) }
-                .onSuccess { done.trySend(Unit) }
+                .onSuccess { done.trySend(null) }
                 .onFailure { e -> status.value = false to (e.message ?: "Couldn't delete. Try again.") }
         }
     }
@@ -202,5 +236,11 @@ class AddEntryViewModel @Inject constructor(
     companion object {
         /** Navigation argument name; matches the field in AddEntryRoute. */
         const val ENTRY_ID = "entryId"
+
+        // Intent extras the widget's More passes to the Quick add sheet.
+        const val PREFILL_TYPE = "prefillType"
+        const val PREFILL_AMOUNT = "prefillAmount"
+        const val PREFILL_METHOD = "prefillMethod"
+        const val PREFILL_CATEGORY = "prefillCategory"
     }
 }

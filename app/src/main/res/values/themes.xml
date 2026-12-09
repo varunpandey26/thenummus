@@ -2,4 +2,12 @@
     <!-- AppCompat parent: the fingerprint dialog on Android 8 and 8.1 needs it.
          DayNight: the window behind the first frame follows dark mode, so there's no white flash. -->
     <style name="Theme.Thenummus" parent="Theme.AppCompat.DayNight.NoActionBar" />
+
+    <!-- Quick add from the widgets: see-through, so the home screen stays behind the sheet. -->
+    <style name="Theme.Thenummus.QuickAdd" parent="Theme.Thenummus">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
 </resources>

@@ -84,11 +84,20 @@ private val typeLabels = listOf(
     EntryType.CARD_BILL_PAYMENT to "Card bill",
 )
 
+/**
+ * The Add / Edit entry form. Full screen in the app; with [sheet] it sizes to its content for the
+ * Quick add sheet that opens over the home screen. [onSaved] gets the amount after a save.
+ */
 @Composable
-fun AddEntryScreen(onDone: () -> Unit, viewModel: AddEntryViewModel = hiltViewModel()) {
-    StatusBarIcons(lightIcons = Nummus.colors.isDark)
+fun AddEntryScreen(
+    onDone: () -> Unit,
+    viewModel: AddEntryViewModel = hiltViewModel(),
+    sheet: Boolean = false,
+    onSaved: (com.thenummus.app.domain.model.Money) -> Unit = {},
+) {
+    if (!sheet) StatusBarIcons(lightIcons = Nummus.colors.isDark)
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.finished.collect { onDone() } }
+    LaunchedEffect(Unit) { viewModel.finished.collect { saved -> saved?.let(onSaved); onDone() } }
     val state = ui ?: return
     val f = state.form
     val c = Nummus.colors
@@ -98,10 +107,8 @@ fun AddEntryScreen(onDone: () -> Unit, viewModel: AddEntryViewModel = hiltViewMo
     LaunchedEffect(Unit) { if (!state.isEditing) amountFocus.requestFocus() }
 
     Column(
-        Modifier
-            .fillMaxSize()
+        (if (sheet) Modifier.fillMaxWidth() else Modifier.fillMaxSize().statusBarsPadding())
             .background(c.background)
-            .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
             .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -149,7 +156,8 @@ fun AddEntryScreen(onDone: () -> Unit, viewModel: AddEntryViewModel = hiltViewMo
         }
 
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            // In the sheet it takes only the room it needs, and scrolls once the sheet is full height.
+            Modifier.weight(1f, fill = !sheet).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -171,7 +179,8 @@ fun AddEntryScreen(onDone: () -> Unit, viewModel: AddEntryViewModel = hiltViewMo
                         },
                     )
                 }
-                PreviewLine(state)
+                // The widget sheet opens without the app lock, so it shows nothing about the budget.
+                if (!sheet) PreviewLine(state)
             }
 
             if (f.needsPaymentMethod) {

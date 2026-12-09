@@ -109,6 +109,14 @@ One app module, with code grouped into three layers:
 - Still due adds recurring items with an amount due by the end of the cycle (or month), overdue ones included. Card-paid ones count only in tracking mode, as with deductions.
 - Only data is stored; no photos or PDFs.
 
+## Home-screen widgets
+- Built with **Jetpack Glance**. Two receivers: `QuickAddWidgetReceiver` (one tile) and `FormWidgetReceiver` (full page).
+- **Quick add** opens `QuickAddActivity`: a see-through activity in its own task, kept out of recent apps, showing the add-entry form in a bottom sheet. It never shows the app lock; if the app isn't set up it opens the app instead.
+- **Full-page form:** widgets can't hold text boxes, so the amount comes from a keypad of widget buttons. Each tap runs an `ActionCallback` that updates the widget's own state (Glance preferences: type, amount, method, category, last message) and redraws it. Save calls `FinanceRepository.addEntry` directly, the same as the app.
+- Chips: `EntryChoices` picks the 6 most used methods and categories in the last 90 days (list order breaks ties and fills in; the current choice always stays on). Both widgets and the in-app form start on the last-used payment method.
+- **More** opens the Quick add sheet with the widget's type, amount, method and category as intent extras; saving there resets that widget.
+- The app redraws the form widget 2 seconds after any data change, so renamed or new categories show up.
+
 ## Other features
 - **App lock:** Android's BiometricPrompt, with the phone's own PIN or pattern as fallback. The app never stores a PIN itself.
   - Turning it on needs one successful check. It locks at launch and after the app has been out of sight for 30 seconds, so a quick switch to another app doesn't lock it.

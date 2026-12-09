@@ -100,6 +100,7 @@ dependencies {
     implementation(libs.play.services.auth)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.hilt.work)
     ksp(libs.hilt.androidx.compiler)
 
