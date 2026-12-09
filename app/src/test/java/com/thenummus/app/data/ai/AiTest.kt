@@ -100,8 +100,18 @@ class GeminiParsingTest {
         )
         assertFalse(perDay.retryable)
         assertTrue(perDay.dailyLimit)
-        // Each model has its own daily quota, so the lighter one is worth a try.
+        // Each model has its own quota, so the lighter one is worth a try.
         assertTrue(perDay.modelUnavailable)
+        assertTrue(perMinute.modelUnavailable)
+
+        // A key with no free use of the model at all: waiting won't help.
+        val none = HttpGeminiApi.errorFor(
+            429,
+            """{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 0, model: gemini-3-flash","details":[
+              {"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"20s"}]}}""",
+        )
+        assertFalse(none.retryable)
+        assertTrue(none.message!!.contains("no free use"))
     }
 }
 
@@ -231,12 +241,13 @@ class AiRepositoryTest {
         ai.ensureYesterday()
         assertTrue((ai.summary.value as DailySummary.Failed).retryable)
         ai.ensureYesterday()
-        assertEquals(2, gemini.prompts.size)
+        // Each try also asks the lighter model, which has its own quota.
+        assertEquals(4, gemini.prompts.size)
 
         gemini.reply = { throw HttpGeminiApi.errorFor(403) }
         ai.ensureYesterday()
         ai.ensureYesterday()
-        assertEquals(3, gemini.prompts.size)
+        assertEquals(5, gemini.prompts.size)
         assertFalse((ai.summary.value as DailySummary.Failed).retryable)
     }
 

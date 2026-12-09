@@ -148,7 +148,10 @@ class SheetImporter(
                 if (++garbled >= 2) return Answer.TooLong
             } catch (e: GeminiException) {
                 if (!e.retryable || attempt >= RETRY_SECONDS.size) {
-                    throw if (e.retryable) GeminiException("Gemini is still busy or at its limit. Tap Try again in a few minutes; what's read so far is kept.", retryable = true) else e
+                    val google = e.detail?.let { " Google says: $it" }.orEmpty()
+                    throw if (e.retryable) {
+                        GeminiException("Gemini is still busy or at its limit. Tap Try again in a few minutes; what's read so far is kept.$google", retryable = true)
+                    } else e
                 }
                 val seconds = maxOf(e.retryAfterSeconds ?: 0, RETRY_SECONDS[attempt++])
                 onWait(seconds)

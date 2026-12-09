@@ -24,9 +24,14 @@ class GeminiException(
     val retryAfterSeconds: Int? = null,
     /** The key's daily free limit is used up: no point trying again today. */
     val dailyLimit: Boolean = false,
+    /** Google's own explanation, such as which quota was hit. */
+    val detail: String? = null,
 ) : IOException(message) {
-    /** Busy (503), gone (404) or out of today's quota (each model has its own): worth trying another model. */
-    val modelUnavailable: Boolean get() = code == 503 || code == 404 || dailyLimit
+    /**
+     * Busy (503), gone (404) or at a limit (429): worth trying another model, since each model has
+     * its own per-minute and per-day quota.
+     */
+    val modelUnavailable: Boolean get() = code == 503 || code == 404 || code == 429
 }
 
 data class GeminiModel(val id: String, val methods: List<String>)
@@ -123,6 +128,8 @@ class HttpGeminiApi(
             val code = conn.responseCode
             if (code in 200..299) return conn.inputStream.bufferedReader().use { it.readText() }
             val error = runCatching { conn.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull()
+            // Google's explanation (which quota, which model) helps when a key misbehaves. It never holds the key.
+            runCatching { android.util.Log.w("Gemini", "HTTP $code from ${url.substringAfter("/models/").substringBefore('?')}: ${error?.take(2000)}") }
             throw errorFor(code, error)
         } catch (e: GeminiException) {
             throw e
@@ -168,10 +175,21 @@ class HttpGeminiApi(
                     val daily = details.flatMap { d -> d["violations"]?.jsonArray.orEmpty() }.any { v ->
                         (v as? JsonObject)?.get("quotaId")?.jsonPrimitive?.contentOrNull?.contains("PerDay", ignoreCase = true) == true
                     }
-                    if (daily) {
-                        GeminiException("Your Gemini key's free daily limit is used up. Try again tomorrow.", retryable = false, code = code, dailyLimit = true)
-                    } else {
-                        GeminiException("Gemini's free-tier limit is used up for now. It will try again later.", retryable = true, code = code, retryAfterSeconds = wait)
+                    when {
+                        // Google gives this key no free use of the model at all; waiting won't help.
+                        Regex("""limit:\s*0\b""").containsMatchIn(message) ->
+                            GeminiException(
+                                "Google gives this key no free use of this Gemini model.$google",
+                                retryable = false, code = code, dailyLimit = true, detail = message.take(300),
+                            )
+                        daily -> GeminiException(
+                            "Your Gemini key's free daily limit is used up. Try again tomorrow.",
+                            retryable = false, code = code, dailyLimit = true, detail = message.take(300),
+                        )
+                        else -> GeminiException(
+                            "Gemini's free-tier limit is used up for now. It will try again later.",
+                            retryable = true, code = code, retryAfterSeconds = wait, detail = message.take(300),
+                        )
                     }
                 }
                 keyProblem -> GeminiException("Gemini didn't accept this key.$google", retryable = false)
