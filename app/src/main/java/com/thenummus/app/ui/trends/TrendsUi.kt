@@ -44,6 +44,9 @@ data class TrendsUi(
     val categories: List<CategoryChange>,
     /** The bar before the chosen one, to compare against; null for the first bar. */
     val previousLabel: String?,
+    /** The chosen period and the one before it, for the AI summary. */
+    val period: Period,
+    val previousPeriod: Period?,
 ) {
     val selectedBar: TrendBar get() = bars[selected]
 
@@ -88,6 +91,8 @@ data class TrendsUi(
                 outcome = result?.let { if (it.balance.isNegative) PeriodOutcome.Debt(-it.balance) else PeriodOutcome.Saved(it.balance) },
                 categories = changes(now, before, data),
                 previousLabel = bars.getOrNull(index - 1)?.label,
+                period = period,
+                previousPeriod = periods.getOrNull(index - 1),
             )
         }
 

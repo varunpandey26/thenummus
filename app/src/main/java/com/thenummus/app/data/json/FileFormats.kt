@@ -16,6 +16,8 @@ object FileNames {
     const val SECRETS = "secrets.json"
     /** Cache of the AI summary. Kept on the phone only; it is cheap to make again. */
     const val SUMMARY = "summary.json"
+    /** Cache of the Trends AI summaries. Phone only. */
+    const val PERIOD_SUMMARIES = "period-summaries.json"
     /** Sync bookkeeping (what still needs uploading, last sync). Phone only. */
     const val SYNC_STATE = "sync-state.json"
     /** Settings that belong to this phone, such as app lock. Phone only. */
@@ -200,6 +202,26 @@ data class SummaryFile(
     val fromAi: Boolean,
     /** Written for tracking mode; a summary from the other mode is replaced. */
     val tracking: Boolean = false,
+)
+
+/** AI summaries of cycles or months shown on Trends. Phone only; cheap to make again. */
+@Serializable
+data class PeriodSummariesFile(
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    val summaries: List<PeriodSummaryJson> = emptyList(),
+)
+
+@Serializable
+data class PeriodSummaryJson(
+    /** yyyy-MM-dd. */
+    val start: String,
+    val end: String,
+    val text: String,
+    /** The day it was made, yyyy-MM-dd. */
+    val madeOn: String,
+    /** What the period's entries were when it was made; a change means it is out of date. */
+    val fingerprint: String,
+    val tracking: Boolean,
 )
 
 @Serializable

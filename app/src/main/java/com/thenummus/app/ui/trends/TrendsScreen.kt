@@ -40,8 +40,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import com.thenummus.app.domain.model.Money
+import com.thenummus.app.ui.components.ButtonStyle
 import com.thenummus.app.ui.components.IndigoHeader
+import com.thenummus.app.ui.components.NummusButton
+import com.thenummus.app.ui.format.dayMonth
+import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.components.StatTile
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.TileKind
@@ -88,6 +95,9 @@ fun TrendsScreen(onOpenSettings: () -> Unit, viewModel: TrendsViewModel = hiltVi
                 if (t.bars.size > 1) Text("Tap a bar to see that ${t.unit}.", style = NummusType.label, color = c.muted)
             }
 
+            val card by viewModel.aiCard.collectAsStateWithLifecycle()
+            AiSummaryCard(card, t, onSummarize = viewModel::summarize, onRefresh = viewModel::refresh)
+
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatTile("Money in", t.moneyIn, TileKind.Neutral, Modifier.weight(1f))
                 StatTile("On cards", t.cardSpent, TileKind.Neutral, Modifier.weight(1f))
@@ -114,6 +124,57 @@ fun TrendsScreen(onOpenSettings: () -> Unit, viewModel: TrendsViewModel = hiltVi
                     }
                 }
             }
+        }
+    }
+}
+
+/** Gemini's write-up of the chosen period: on its own for the current one, on request for a past one. */
+@Composable
+private fun AiSummaryCard(card: AiCard, t: TrendsUi, onSummarize: () -> Unit, onRefresh: () -> Unit) {
+    if (card == AiCard.Hidden) return
+    val c = Nummus.colors
+    if (card == AiCard.Offer) {
+        NummusButton(
+            "AI summary of this ${t.unit}", onSummarize, Modifier.fillMaxWidth(),
+            style = ButtonStyle.Soft, icon = NummusIcons.Sparkle,
+        )
+        return
+    }
+    SurfaceCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(NummusIcons.Sparkle, null, tint = c.goldText, modifier = Modifier.size(18.dp))
+            Text(
+                if (t.selectedBar.isCurrent) "AI summary · this ${t.unit}" else "AI summary · ${t.rangeLabel}",
+                style = NummusType.title, color = c.ink, modifier = Modifier.padding(start = 8.dp).weight(1f),
+            )
+            if (card is AiCard.Ready && card.canRefresh) {
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Make the summary again", onClick = onRefresh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(NummusIcons.Repeat, "Refresh the summary", tint = c.muted, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+        when (card) {
+            AiCard.Loading -> {
+                Text("Gemini is writing it…", style = NummusType.body, color = c.muted, modifier = Modifier.padding(top = 8.dp, bottom = 10.dp))
+                LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.primary, trackColor = c.primarySoft)
+            }
+            is AiCard.Ready -> {
+                Text(card.text, style = NummusType.body, color = c.ink, modifier = Modifier.padding(top = 8.dp))
+                if (card.fromAi) {
+                    Text(
+                        "By Gemini · ${card.madeOn.dayMonth()}" + if (card.canRefresh) " · updates once a day" else "",
+                        style = NummusType.label, color = c.muted, modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+            is AiCard.Failed -> {
+                Text(card.message, style = NummusType.body, color = c.debtText, modifier = Modifier.padding(top = 8.dp))
+                NummusButton("Try again", onSummarize, Modifier.fillMaxWidth().padding(top = 12.dp), style = ButtonStyle.Outline)
+            }
+            else -> {}
         }
     }
 }

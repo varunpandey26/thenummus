@@ -4,6 +4,8 @@ import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
 import com.thenummus.app.data.json.FileNames
 import com.thenummus.app.data.json.JsonFileStore
+import com.thenummus.app.data.json.PeriodSummariesFile
+import com.thenummus.app.data.json.PeriodSummaryJson
 import com.thenummus.app.data.json.SecretsFile
 import com.thenummus.app.data.json.SummaryFile
 import com.thenummus.app.data.sync.SyncTransform
@@ -27,6 +29,13 @@ class GeminiSession(private val api: GeminiApi, private val key: String, val mod
 }
 
 data class AiSettings(val hasKey: Boolean, val model: String?, val summaryEnabled: Boolean)
+
+/** The Trends summary of a cycle or month. */
+sealed interface PeriodSummary {
+    /** [fromAi] false: the app's own line, e.g. nothing was spent. */
+    data class Ready(val text: String, val madeOn: LocalDate, val fromAi: Boolean) : PeriodSummary
+    data class Failed(val message: String, val retryable: Boolean) : PeriodSummary
+}
 
 /** What Home shows in the summary card. */
 sealed interface DailySummary {
@@ -143,6 +152,57 @@ class AiRepository(
         }
     }
 
+    private val periodMutex = Mutex()
+
+    /**
+     * The AI summary of a cycle or month for Trends. Returns a kept one when it is still good (the
+     * current period: made today; a past one: its entries haven't changed), unless [force]. Otherwise
+     * asks Gemini when [call] is true, or returns null. Without a key, returns null.
+     */
+    suspend fun periodSummary(input: PeriodSummaryInput, call: Boolean, force: Boolean = false): PeriodSummary? = periodMutex.withLock {
+        withContext(io) {
+            mutex.withLock { loadLocked() }
+            val settings = _settings.value
+            if (!settings.hasKey || settings.model == null) return@withContext null
+            val data = (finance.state.value as? FinanceState.Ready)?.data ?: return@withContext null
+            val today = LocalDate.now(clock)
+            val p = input.period
+            val fingerprint = PeriodSummaryPrompt.fingerprint(data, p)
+            val cache = store.read(FileNames.PERIOD_SUMMARIES, PeriodSummariesFile.serializer()) ?: PeriodSummariesFile()
+            val kept = cache.summaries.firstOrNull { it.start == p.start.toString() && it.end == p.end.toString() && it.tracking == data.isTracking }
+            // Checked first, so a kept summary never describes spends that have since been deleted.
+            val prompt = PeriodSummaryPrompt.build(data, input, today)
+                ?: return@withContext PeriodSummary.Ready(PeriodSummaryPrompt.nothingSpent(data.isTracking), today, fromAi = false)
+            val fresh = kept != null && if (input.isCurrent) kept.madeOn == today.toString() else kept.fingerprint == fingerprint
+            if (fresh && !force) return@withContext PeriodSummary.Ready(kept!!.text, LocalDate.parse(kept.madeOn), fromAi = true)
+            if (!call) return@withContext null
+            try {
+                val secrets = store.read(FileNames.SECRETS, SecretsFile.serializer())
+                val key = cipher.decrypt(secrets?.geminiKeyEncrypted ?: return@withContext null)
+                val text = HttpGeminiApi.withFallback(settings.model) { m -> api.generate(key, m, prompt) }
+                val entry = PeriodSummaryJson(p.start.toString(), p.end.toString(), text, today.toString(), fingerprint, data.isTracking)
+                val others = cache.summaries.filterNot { it.start == entry.start && it.end == entry.end }
+                // A couple of years of cycles is plenty to keep.
+                store.write(
+                    FileNames.PERIOD_SUMMARIES, PeriodSummariesFile.serializer(),
+                    cache.copy(summaries = (others + entry).sortedByDescending { it.start }.take(KEEP_PERIOD_SUMMARIES)),
+                )
+                PeriodSummary.Ready(text, today, fromAi = true)
+            } catch (e: GeminiException) {
+                PeriodSummary.Failed(e.message ?: "Couldn't get the summary.", e.retryable)
+            }
+        }
+    }
+
+    /** Forgets the cached summaries (for Delete everything). The key stays. */
+    suspend fun clearSummaries() = mutex.withLock {
+        withContext(io) {
+            store.delete(FileNames.SUMMARY)
+            store.delete(FileNames.PERIOD_SUMMARIES)
+            _summary.value = null
+        }
+    }
+
     /** Gemini with the user's key and model, for calls the user starts (such as an import). Null without a key. */
     suspend fun session(): GeminiSession? = mutex.withLock {
         withContext(io) {
@@ -178,6 +238,10 @@ class AiRepository(
     }
 
     private val json = JsonFileStore.DefaultJson
+
+    private companion object {
+        const val KEEP_PERIOD_SUMMARIES = 24
+    }
 
     private fun writeSecrets(encryptedKey: String?, model: String?, summaryEnabled: Boolean) {
         store.write(
