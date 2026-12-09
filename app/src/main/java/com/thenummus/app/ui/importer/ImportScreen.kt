@@ -42,7 +42,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thenummus.app.data.FinanceData
 import com.thenummus.app.data.importer.ImportPlan
-import com.thenummus.app.data.importer.ImportProgress
 import com.thenummus.app.data.importer.Mapping
 import com.thenummus.app.data.importer.SkipReason
 import com.thenummus.app.data.importer.SkippedRow
@@ -74,7 +73,19 @@ fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = hiltViewModel(
     val undoError by viewModel.undoError.collectAsStateWithLifecycle()
     val d = data ?: return
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::pick) }
-    val choose = { picker.launch(XLSX_TYPES) }
+    // Asked for so the "ready to review" notification can show; the import works either way.
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { picker.launch(XLSX_TYPES) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val choose = {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            picker.launch(XLSX_TYPES)
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         TitleHeader("Import", onBack = onBack)
@@ -85,7 +96,7 @@ fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = hiltViewModel(
             when (val s = ui) {
                 ImportUi.Start -> StartCard(choose, d.isTracking)
                 is ImportUi.Working -> WorkingCard(s, viewModel::cancel)
-                is ImportUi.Failed -> FailedCard(s.message, choose)
+                is ImportUi.Failed -> FailedCard(s, choose, viewModel::resume, viewModel::cancel)
                 is ImportUi.Review -> ReviewContent(s, d, viewModel)
                 is ImportUi.Done -> DoneCard(s, d.isTracking, onBack) { viewModel.undo(s.record.id) }
             }
@@ -132,12 +143,11 @@ private fun WorkingCard(s: ImportUi.Working, onCancel: () -> Unit) {
     val c = Nummus.colors
     SurfaceCard(Modifier.fillMaxWidth()) {
         Text("Reading ${s.fileName}", style = NummusType.title, color = c.ink)
-        val (line, fraction) = when (val p = s.progress) {
-            ImportProgress.Reading -> "Opening the file…" to null
-            is ImportProgress.Converting ->
-                "Gemini is reading rows: ${"%,d".format(p.rowsDone)} of ${"%,d".format(p.rowsTotal)}" to
-                    (if (p.rowsTotal == 0) 0f else p.rowsDone.toFloat() / p.rowsTotal)
-            is ImportProgress.Waiting -> "Gemini's per-minute limit was reached. Carrying on in ${p.seconds} seconds…" to null
+        val (line, fraction) = when {
+            s.partsTotal == 0 -> "Opening the file…" to null
+            s.waitingSeconds != null -> "Gemini's per-minute limit was reached. Carrying on in ${s.waitingSeconds} seconds…" to null
+            s.partsTotal == 1 -> "Gemini is reading your sheet…" to null
+            else -> "Gemini is reading part ${s.partsDone + 1} of ${s.partsTotal}…" to s.partsDone.toFloat() / s.partsTotal
         }
         Text(line, style = NummusType.body, color = c.muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
         if (fraction == null) {
@@ -146,7 +156,7 @@ private fun WorkingCard(s: ImportUi.Working, onCancel: () -> Unit) {
             LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth(), color = c.primary, trackColor = c.primarySoft)
         }
         Text(
-            "Keep the app open. Big sheets take a few minutes.",
+            "You can leave the app. A notification tells you when it's ready to review.",
             style = NummusType.label, color = c.muted, modifier = Modifier.padding(top = 12.dp),
         )
         NummusButton("Cancel", onCancel, Modifier.fillMaxWidth().padding(top = 12.dp), style = ButtonStyle.Outline)
@@ -154,12 +164,18 @@ private fun WorkingCard(s: ImportUi.Working, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun FailedCard(message: String, onChoose: () -> Unit) {
+private fun FailedCard(s: ImportUi.Failed, onChoose: () -> Unit, onResume: () -> Unit, onDiscard: () -> Unit) {
     val c = Nummus.colors
     SurfaceCard(Modifier.fillMaxWidth()) {
-        Text("Couldn't import", style = NummusType.title, color = c.ink)
-        Text(message, style = NummusType.body, color = c.debtText, modifier = Modifier.padding(top = 4.dp))
-        NummusButton("Choose a file", onChoose, Modifier.fillMaxWidth().padding(top = 14.dp), icon = NummusIcons.Import)
+        Text(if (s.canResume) "Import paused" else "Couldn't import", style = NummusType.title, color = c.ink)
+        Text(s.message, style = NummusType.body, color = c.debtText, modifier = Modifier.padding(top = 4.dp))
+        if (s.canResume) {
+            Text("What's been read so far is kept.", style = NummusType.label, color = c.muted, modifier = Modifier.padding(top = 8.dp))
+            NummusButton("Try again", onResume, Modifier.fillMaxWidth().padding(top = 14.dp))
+            NummusButton("Discard", onDiscard, Modifier.fillMaxWidth().padding(top = 8.dp), style = ButtonStyle.Outline)
+        } else {
+            NummusButton("Choose a file", onChoose, Modifier.fillMaxWidth().padding(top = 14.dp), icon = NummusIcons.Import)
+        }
     }
 }
 
@@ -222,7 +238,7 @@ private fun ReviewContent(s: ImportUi.Review, data: FinanceData, viewModel: Impo
         Modifier.fillMaxWidth(),
         enabled = !s.saving && plan.entries.isNotEmpty(),
     )
-    NummusButton("Cancel", viewModel::startOver, Modifier.fillMaxWidth(), style = ButtonStyle.Outline, enabled = !s.saving)
+    NummusButton("Discard", viewModel::startOver, Modifier.fillMaxWidth(), style = ButtonStyle.Outline, enabled = !s.saving)
 
     editingCategory?.let { key ->
         plan.categories.firstOrNull { it.key == key }?.let { m ->

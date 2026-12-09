@@ -19,6 +19,7 @@ import com.thenummus.app.ui.history.HistoryUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -98,38 +99,49 @@ class ImportPromptTest {
     private fun rows(n: Int, from: Int = 1) = (from until from + n).map { SheetRow(it, listOf("r$it", "10")) }
 
     @Test
-    fun `small tabs share a request and big ones are split with their header rows for context`() {
-        val sheets = listOf(Sheet("A", rows(10)), Sheet("B", rows(20)), Sheet("C", rows(130)))
-        val batches = ImportPrompt.batches(sheets)
-        assertEquals(listOf(30, 60, 60, 10), batches.map { it.rowCount })
-        assertEquals(listOf(0, 1), batches[0].sections.map { it.tab })
-        assertTrue(batches[1].sections.single().context.isEmpty())
-        assertEquals(listOf(1, 2, 3), batches[2].sections.single().context.map { it.number })
+    fun `a small file goes in one request, tabs go one each, and a big tab is split with its header rows`() {
+        val small = listOf(Sheet("A", rows(10)), Sheet("Empty", emptyList()), Sheet("B", rows(20)))
+        val one = ImportPrompt.parts(small).single()
+        assertEquals(listOf(Slice(0, 0, 10), Slice(2, 0, 20)), one.slices)
 
-        val prompt = ImportPrompt.build(batches[2], KnownNames(listOf("Food"), listOf("UPI" to false, "Amex" to true)), d(2026, 12, 7))
-        assertTrue(prompt.contains("Tab 2: \"C\""))
-        assertTrue(prompt.contains("Header rows (context only, don't convert):\n1: r1 | 10"))
+        val sheets = listOf(Sheet("Jan", rows(300)), Sheet("Feb", rows(50)), Sheet("Mar", rows(80)), Sheet("Year", rows(1000)))
+        val parts = ImportPrompt.parts(sheets)
+        // Jan and Feb share one, Mar wouldn't fit with them, Year goes in three equal pieces.
+        assertEquals(listOf(listOf(0, 1), listOf(2), listOf(3), listOf(3), listOf(3)), parts.map { p -> p.slices.map { it.tab } })
+        assertEquals(listOf(350, 80, 334, 334, 332), parts.map { it.rowCount })
+
+        val prompt = ImportPrompt.build(parts[3], sheets, KnownNames(listOf("Food"), listOf("UPI" to false, "Amex" to true)), d(2026, 12, 7))
+        assertTrue(prompt.contains("Tab 3: \"Year\""))
+        assertTrue(prompt.contains("Header rows (context only, don't convert):\n1: r1 | 10\n2: r2 | 10\n3: r3 | 10\nRows:\n335: r335 | 10"))
         assertTrue(prompt.contains("App payment methods: UPI, Amex\nOf those, these are credit cards: Amex"))
+        assertTrue(prompt.contains("minified JSON"))
         // Seen on a phone: Gemini copied a label into the name, which then didn't match the app's own method.
         assertEquals("Credit card", ImportPrompt.cleanName("Credit card (credit card)"))
         assertEquals("Gym (Fitness)", ImportPrompt.cleanName("Gym (Fitness)"))
     }
 
     @Test
-    fun `Gemini's answer is read, and items that make no sense are dropped`() {
+    fun `an answer that was cut off splits its part in two, down to a small size`() {
+        val halves = ImportPrompt.split(Part(listOf(Slice(0, 0, 30), Slice(1, 0, 50))))!!
+        assertEquals(listOf(Slice(0, 0, 30), Slice(1, 0, 10)), halves[0].slices)
+        assertEquals(listOf(Slice(1, 10, 50)), halves[1].slices)
+        assertNull(ImportPrompt.split(Part(listOf(Slice(0, 0, 12)))))
+    }
+
+    @Test
+    fun `Gemini's compact answer is read, and items that make no sense are dropped`() {
         val items = ImportPrompt.parse(
             """```json
-            {"items":[
-              {"tab":0,"row":3,"kind":"EXPENSE","date":"2025-01-03","amount":450.5,"sheetCategory":"Food","category":"Online food orders","payment":"UPI","note":"Swiggy"},
-              {"tab":0,"row":4,"kind":"SOMETHING"},
-              {"row":5,"kind":"EXPENSE"},
-              {"tab":0,"row":1,"kind":"NOT_ENTRY"}
-            ]}
+            {"e":[["0","3","E","2025-01-03","1,450.5","Food","Online food orders (existing)","","UPI","","Swiggy"],
+            ["0","4","X","2025-01-03","10"],["","5","E"],["1","6","S","2025-01-31","50000"],["0","7","B","2025-01-20","900","","","Bank","HDFC Bank","1",""]]}
             ```""",
         )
-        assertEquals(2, items.size)
-        assertEquals(ReadItem(0, 3, RowKind.EXPENSE, "2025-01-03", 450.5, "Food", "Online food orders", "", "UPI", false, "Swiggy"), items[0])
-        assertEquals(RowKind.NOT_ENTRY, items[1].kind)
+        assertEquals(3, items.size)
+        assertEquals(ReadItem(0, 3, RowKind.EXPENSE, "2025-01-03", 1450.5, "Food", "Online food orders", "", "UPI", false, "Swiggy"), items[0])
+        assertEquals(ReadItem(1, 6, RowKind.SALARY, "2025-01-31", 50000.0), items[1])
+        assertTrue(items[2].paymentIsCard)
+        assertEquals(RowKind.CARD_BILL, items[2].kind)
+        assertThrows(IllegalStateException::class.java) { ImportPrompt.parse("""{"e":[["0","3","E","2025-""") }
     }
 }
 
@@ -188,7 +200,8 @@ class ImportPlannerTest {
         assertEquals(SkipReason.CLOSED_CYCLE, reasons[6])
         assertEquals(SkipReason.FUTURE, reasons[9])
         assertEquals(SkipReason.NO_AMOUNT, reasons[11])
-        assertEquals(SkipReason.UNREAD, reasons[12])
+        // Left out of Gemini's answer: not an entry.
+        assertEquals(SkipReason.NOT_ENTRY, reasons[12])
         assertEquals(SkipReason.NOT_ENTRY, reasons[10])
         assertEquals("Movie · 300".let { "2026-02-01 · $it" }, plan.skipped.first { it.row == 12 }.text)
     }

@@ -1,5 +1,6 @@
 package com.thenummus.app.data.importer
 
+import kotlinx.serialization.Serializable
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.w3c.dom.Node
@@ -12,8 +13,10 @@ import java.util.zip.ZipInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 
 /** One row of a sheet: its row number as Excel shows it, and its cells as text, left to right. */
+@Serializable
 data class SheetRow(val number: Int, val cells: List<String>)
 
+@Serializable
 data class Sheet(val name: String, val rows: List<SheetRow>)
 
 /** A problem with the file itself, with a message fit to show the user. */

@@ -80,6 +80,29 @@ class GeminiParsingTest {
         assertEquals("Gemini turned the request down. Google says: Invalid schema.", msg(400, """{"error":{"message":"Invalid schema.","status":"INVALID_ARGUMENT"}}"""))
         assertTrue(HttpGeminiApi.errorFor(429, "not json").retryable)
     }
+
+    @Test
+    fun `a used-up limit says whether to wait a little or until tomorrow`() {
+        val perMinute = HttpGeminiApi.errorFor(
+            429,
+            """{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"Quota exceeded","details":[
+              {"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}]},
+              {"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"36.4s"}]}}""",
+        )
+        assertTrue(perMinute.retryable)
+        assertEquals(37, perMinute.retryAfterSeconds)
+        assertFalse(perMinute.dailyLimit)
+
+        val perDay = HttpGeminiApi.errorFor(
+            429,
+            """{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"Quota exceeded","details":[
+              {"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}""",
+        )
+        assertFalse(perDay.retryable)
+        assertTrue(perDay.dailyLimit)
+        // Each model has its own daily quota, so the lighter one is worth a try.
+        assertTrue(perDay.modelUnavailable)
+    }
 }
 
 private class FakeCipher : SecretCipher {

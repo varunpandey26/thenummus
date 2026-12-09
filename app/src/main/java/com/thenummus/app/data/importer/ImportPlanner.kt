@@ -13,12 +13,12 @@ import java.util.Locale
 
 enum class SkipReason(val label: String) {
     SALARY("Salary rows"),
-    NOT_ENTRY("Headers, totals and notes"),
+    /** Also every row Gemini left out of its answer: it is asked to leave out anything that isn't an entry. */
+    NOT_ENTRY("Headers, totals and other rows that aren't entries"),
     NO_DATE("No date found"),
     FUTURE("Dated in the future"),
     NO_AMOUNT("Amount not found in the row"),
     CLOSED_CYCLE("In a cycle already closed in the app"),
-    UNREAD("Not read by Gemini"),
 }
 
 data class SkippedRow(val tabName: String, val row: Int, val reason: SkipReason, val text: String)
@@ -122,7 +122,7 @@ object ImportPlanner {
 
         sheets.forEachIndexed { tab, sheet ->
             sheet.rows.filter { (tab to it.number) !in seen }.forEach {
-                skipped += SkippedRow(sheet.name, it.number, SkipReason.UNREAD, it.cells.filter { c -> c.isNotBlank() }.joinToString(" · "))
+                skipped += SkippedRow(sheet.name, it.number, SkipReason.NOT_ENTRY, it.cells.filter { c -> c.isNotBlank() }.joinToString(" · "))
             }
         }
 

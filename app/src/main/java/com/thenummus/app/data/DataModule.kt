@@ -65,9 +65,10 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun sheetImporter(ai: AiRepository, finance: FinanceRepository, clock: Clock) = SheetImporter(
+    fun sheetImporter(ai: AiRepository, finance: FinanceRepository, store: JsonFileStore, clock: Clock) = SheetImporter(
         ai = ai,
         finance = finance,
+        store = store,
         clock = clock,
         io = Dispatchers.IO,
         pause = { delay(it) },

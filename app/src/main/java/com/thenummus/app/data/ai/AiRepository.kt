@@ -22,8 +22,8 @@ import java.time.LocalDate
 
 /** A Gemini client bound to the user's key. Blocking calls: use off the main thread. */
 class GeminiSession(private val api: GeminiApi, private val key: String, val model: String) {
-    fun generateJson(prompt: String, schema: kotlinx.serialization.json.JsonObject): String =
-        HttpGeminiApi.withFallback(model) { m -> api.generateJson(key, m, prompt, schema) }
+    fun generateJson(prompt: String, schema: kotlinx.serialization.json.JsonObject, noThinking: Boolean = false): JsonAnswer =
+        HttpGeminiApi.withFallback(model) { m -> api.generateJson(key, m, prompt, schema, noThinking) }
 }
 
 data class AiSettings(val hasKey: Boolean, val model: String?, val summaryEnabled: Boolean)

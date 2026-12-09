@@ -16,20 +16,34 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** A Gemini failure with a message fit to show the user. */
-class GeminiException(message: String, val retryable: Boolean, val code: Int? = null) : IOException(message) {
-    /** Busy (503) or gone (404): worth trying another model. */
-    val modelUnavailable: Boolean get() = code == 503 || code == 404
+class GeminiException(
+    message: String,
+    val retryable: Boolean,
+    val code: Int? = null,
+    /** How long Google asked us to wait before trying again, when it said. */
+    val retryAfterSeconds: Int? = null,
+    /** The key's daily free limit is used up: no point trying again today. */
+    val dailyLimit: Boolean = false,
+) : IOException(message) {
+    /** Busy (503), gone (404) or out of today's quota (each model has its own): worth trying another model. */
+    val modelUnavailable: Boolean get() = code == 503 || code == 404 || dailyLimit
 }
 
 data class GeminiModel(val id: String, val methods: List<String>)
+
+/** A JSON answer. [cutOff]: Gemini hit its answer length limit, so [text] is incomplete. */
+data class JsonAnswer(val text: String, val cutOff: Boolean)
 
 /** The two Gemini calls the app makes. Blocking: call off the main thread. */
 interface GeminiApi {
     fun listModels(apiKey: String): List<GeminiModel>
     fun generate(apiKey: String, model: String, prompt: String): String
 
-    /** Asks for JSON matching [schema] (Gemini's OpenAPI subset) and returns the JSON text. */
-    fun generateJson(apiKey: String, model: String, prompt: String, schema: JsonObject): String =
+    /**
+     * Asks for JSON matching [schema] (Gemini's OpenAPI subset). [noThinking] switches off the
+     * model's hidden reasoning, which uses up quota and doesn't help with plain conversion.
+     */
+    fun generateJson(apiKey: String, model: String, prompt: String, schema: JsonObject, noThinking: Boolean = false): JsonAnswer =
         throw UnsupportedOperationException("generateJson")
 }
 
@@ -63,8 +77,8 @@ class HttpGeminiApi(
             ?: throw GeminiException("Gemini sent back an empty summary. It will try again tomorrow.", retryable = true)
     }
 
-    override fun generateJson(apiKey: String, model: String, prompt: String, schema: JsonObject): String {
-        val payload = buildJsonObject {
+    override fun generateJson(apiKey: String, model: String, prompt: String, schema: JsonObject, noThinking: Boolean): JsonAnswer {
+        fun payload(thinkingOff: Boolean) = buildJsonObject {
             putJsonArray("contents") {
                 addJsonObject { putJsonArray("parts") { addJsonObject { put("text", prompt) } } }
             }
@@ -74,13 +88,24 @@ class HttpGeminiApi(
                     put("temperature", 0.0)
                     put("responseMimeType", "application/json")
                     put("responseSchema", schema)
+                    if (thinkingOff) put("thinkingConfig", buildJsonObject { put("thinkingBudget", 0) })
                 },
             )
+        }.toString()
+        val url = "$baseUrl/models/$model:generateContent"
+        // A whole tab can take Gemini a couple of minutes to write out.
+        val body = try {
+            request("POST", url, apiKey, payload(noThinking), readTimeout = 300_000)
+        } catch (e: GeminiException) {
+            // Some models can't switch thinking off; ask them again the normal way.
+            if (!noThinking || e.code != 400 || e.message?.contains("thinking", ignoreCase = true) != true) throw e
+            request("POST", url, apiKey, payload(false), readTimeout = 300_000)
         }
-        // A batch of rows can take Gemini a while, so allow longer than for the summary.
-        val body = request("POST", "$baseUrl/models/$model:generateContent", apiKey, payload.toString(), readTimeout = 180_000)
-        return parseText(json.parseToJsonElement(body).jsonObject)
-            ?: throw GeminiException("Gemini sent back an empty answer. Try again.", retryable = true)
+        val response = json.parseToJsonElement(body).jsonObject
+        val cutOff = finishReason(response) == "MAX_TOKENS"
+        val text = parseText(response)
+        if (text == null && !cutOff) throw GeminiException("Gemini sent back an empty answer. Try again.", retryable = true)
+        return JsonAnswer(text.orEmpty(), cutOff)
     }
 
     private fun request(method: String, url: String, apiKey: String, body: String?, readTimeout: Int = 60_000): String {
@@ -133,9 +158,24 @@ class HttpGeminiApi(
                             "Remove the app or website restriction in Google Cloud, or create a new key in Google AI Studio.",
                         retryable = false,
                     )
-                code == 429 -> GeminiException("Gemini's free-tier limit is used up for now. It will try again later.", retryable = true)
+                code == 429 -> {
+                    val details = error?.get("details")?.jsonArray.orEmpty().mapNotNull { it as? JsonObject }
+                    // RetryInfo says how long to wait, e.g. "37s".
+                    val wait = details.firstNotNullOfOrNull { d ->
+                        d["retryDelay"]?.jsonPrimitive?.contentOrNull?.removeSuffix("s")?.toDoubleOrNull()?.let { kotlin.math.ceil(it).toInt() }
+                    }
+                    // QuotaFailure names the limit that was hit; a per-day one won't come back until tomorrow.
+                    val daily = details.flatMap { d -> d["violations"]?.jsonArray.orEmpty() }.any { v ->
+                        (v as? JsonObject)?.get("quotaId")?.jsonPrimitive?.contentOrNull?.contains("PerDay", ignoreCase = true) == true
+                    }
+                    if (daily) {
+                        GeminiException("Your Gemini key's free daily limit is used up. Try again tomorrow.", retryable = false, code = code, dailyLimit = true)
+                    } else {
+                        GeminiException("Gemini's free-tier limit is used up for now. It will try again later.", retryable = true, code = code, retryAfterSeconds = wait)
+                    }
+                }
                 keyProblem -> GeminiException("Gemini didn't accept this key.$google", retryable = false)
-                code == 400 -> GeminiException("Gemini turned the request down.$google", retryable = false)
+                code == 400 -> GeminiException("Gemini turned the request down.$google", retryable = false, code = code)
                 else -> errorFor(code)
             }
         }
@@ -165,6 +205,10 @@ class HttpGeminiApi(
                 throw e
             }
         }
+
+        /** Why Gemini stopped writing, such as "STOP" or "MAX_TOKENS". */
+        fun finishReason(response: JsonObject): String? =
+            response["candidates"]?.jsonArray?.firstOrNull()?.jsonObject?.get("finishReason")?.jsonPrimitive?.contentOrNull
 
         /** Joins the text parts of the first candidate, leaving out any "thought" parts. */
         fun parseText(response: JsonObject): String? =

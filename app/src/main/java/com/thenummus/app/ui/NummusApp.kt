@@ -197,6 +197,15 @@ private fun MainNav() {
             composable<DeductionEditRoute> { DeductionEditScreen(onDone = { nav.popBackStack() }) }
             composable<AddEntryRoute> { AddEntryScreen(onDone = { nav.popBackStack() }) }
         }
+
+        // Opened from the import notification. After NavHost, so its graph is set by then.
+        val openImport by com.thenummus.app.AppLinks.openImport.collectAsStateWithLifecycle()
+        androidx.compose.runtime.LaunchedEffect(openImport) {
+            if (openImport) {
+                com.thenummus.app.AppLinks.openImport.value = false
+                nav.navigate(ImportRoute) { launchSingleTop = true }
+            }
+        }
     }
 }
 

@@ -239,6 +239,14 @@ For people who already track their money in a spreadsheet, so they don't start f
 - **Categories and payment methods are matched first.** A name that means the same as an existing one ("Groceries" → essential needs, "GPay" → UPI) goes into the existing one. A name with no match is added as a new category or payment method.
 - **Skipped rows:** salary rows (the salary comes from Profile), totals, blank rows and headers, rows with no date or amount, future-dated rows, and rows dated in a cycle the app has already closed (its balance has already gone to Savings or Debt).
 
+**How the sheet is read (kept small for the free tier):**
+- **As few Gemini requests as possible.** A small file, or a file with one tab, goes in **one request**. A file with several tabs goes **one tab per request**. A very big tab is split into parts, each sent once.
+- **One answer per request.** The request shows Gemini a sample of the answer it must give, and asks for every entry in the tab back as one minified JSON (no spaces), using short field names, so the answer costs as few tokens as possible.
+- **No "thinking".** Gemini's extra reasoning is switched off for import; it uses up the quota and doesn't help here.
+- **Too big for one answer?** If Gemini's answer is cut off, that part is split in two and asked again.
+- **Nothing is lost on a hiccup.** Tabs already read are kept. If Gemini's per-minute limit is hit, only the unfinished part waits and tries again.
+- **Runs in the background.** The user can leave the app and use the phone. A notification shows progress ("Reading tab 2 of 3") and, when done, "Your import is ready to review" with no amounts. Tapping it opens the app (behind the app lock) at the review screen. The read result is kept until the user imports or discards it, even if the app is closed.
+
 **Review before saving.** Nothing is saved until the user checks a summary, for example "214 entries · 3 new categories · 5 rows skipped". There they can:
 - rename a new category, or merge it into an existing one
 - fix a wrong match

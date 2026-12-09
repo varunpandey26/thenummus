@@ -81,6 +81,8 @@ class MainActivity : FragmentActivity(), Authenticator {
             }
         }
 
+        if (savedInstanceState == null) takeLink(intent)
+
         setContent {
             val device by deviceSettings.state.collectAsStateWithLifecycle()
             val dark = Appearance.isDark(device.appearance, isSystemInDarkTheme())
@@ -102,6 +104,19 @@ class MainActivity : FragmentActivity(), Authenticator {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        takeLink(intent)
+    }
+
+    /** The import notification opens the import screen (still behind the app lock). */
+    private fun takeLink(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(com.thenummus.app.work.ImportWorker.EXTRA_OPEN_IMPORT, false) == true) {
+            intent.removeExtra(com.thenummus.app.work.ImportWorker.EXTRA_OPEN_IMPORT)
+            AppLinks.openImport.value = true
         }
     }
 

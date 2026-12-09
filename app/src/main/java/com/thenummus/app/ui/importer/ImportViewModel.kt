@@ -9,14 +9,13 @@ import com.thenummus.app.data.FinanceData
 import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
 import com.thenummus.app.data.importer.ImportPlan
-import com.thenummus.app.data.importer.ImportProgress
+import com.thenummus.app.data.importer.ImportStatus
 import com.thenummus.app.data.importer.SheetImporter
 import com.thenummus.app.data.importer.Target
 import com.thenummus.app.domain.model.ImportRecord
+import com.thenummus.app.work.ImportWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,8 +28,10 @@ import javax.inject.Inject
 
 sealed interface ImportUi {
     data object Start : ImportUi
-    data class Working(val fileName: String, val progress: ImportProgress) : ImportUi
-    data class Failed(val message: String) : ImportUi
+    /** [partsTotal] 0: still opening the file on the phone. */
+    data class Working(val fileName: String, val partsDone: Int = 0, val partsTotal: Int = 0, val waitingSeconds: Int? = null) : ImportUi
+    /** [canResume]: what was read so far is kept, and the import can carry on. */
+    data class Failed(val message: String, val canResume: Boolean = false) : ImportUi
     data class Review(val plan: ImportPlan, val saving: Boolean = false, val error: String? = null) : ImportUi
     data class Done(val record: ImportRecord, val currentCount: Int, val earlierCount: Int) : ImportUi
 }
@@ -51,7 +52,25 @@ class ImportViewModel @Inject constructor(
     private val _undoError = MutableStateFlow<String?>(null)
     val undoError: StateFlow<String?> = _undoError.asStateFlow()
 
-    private var job: Job? = null
+    init {
+        viewModelScope.launch {
+            importer.refresh()
+            // The reading happens in ImportWorker; this screen follows it, even after being closed and reopened.
+            importer.status.collect(::follow)
+        }
+    }
+
+    private suspend fun follow(status: ImportStatus) {
+        val current = _ui.value
+        // Review and Done are this screen's own steps; the background job has nothing more to say then.
+        if (current is ImportUi.Review || current is ImportUi.Done) return
+        _ui.value = when (status) {
+            ImportStatus.None -> if (current is ImportUi.Working && current.partsTotal > 0) ImportUi.Start else current
+            is ImportStatus.Working -> ImportUi.Working(status.fileName, status.partsDone, status.partsTotal, status.waitingSeconds)
+            is ImportStatus.Failed -> ImportUi.Failed(status.message, canResume = true)
+            is ImportStatus.Ready -> importer.plan()?.let { ImportUi.Review(it) } ?: current
+        }
+    }
 
     fun pick(uri: Uri) {
         val name = SheetImporter.displayName(displayName(uri))
@@ -59,24 +78,29 @@ class ImportViewModel @Inject constructor(
             _ui.value = ImportUi.Failed("\"$name\" isn't an Excel (.xlsx) file. In Excel or Google Sheets, save or download it as .xlsx first.")
             return
         }
-        _ui.value = ImportUi.Working(name, ImportProgress.Reading)
-        job = viewModelScope.launch {
-            _ui.value = try {
-                val plan = importer.read(name, {
-                    context.contentResolver.openInputStream(uri) ?: throw IOException("Couldn't open the file.")
-                }) { progress -> _ui.value = ImportUi.Working(name, progress) }
-                ImportUi.Review(plan)
-            } catch (e: CancellationException) {
-                throw e
+        _ui.value = ImportUi.Working(name)
+        viewModelScope.launch {
+            try {
+                importer.start(name) { context.contentResolver.openInputStream(uri) ?: throw IOException("Couldn't open the file.") }
+                ImportWorker.enqueue(context)
             } catch (e: Exception) {
-                ImportUi.Failed(e.message ?: "Couldn't read this file.")
+                _ui.value = ImportUi.Failed(e.message ?: "Couldn't read this file.")
             }
         }
     }
 
+    /** Carries on a stopped import from where it got to. */
+    fun resume() {
+        viewModelScope.launch {
+            importer.resume()
+            ImportWorker.enqueue(context)
+        }
+    }
+
+    /** Stops the import and forgets what was read. */
     fun cancel() {
-        job?.cancel()
-        job = null
+        ImportWorker.cancel(context)
+        viewModelScope.launch { importer.discard() }
         _ui.value = ImportUi.Start
     }
 
@@ -117,7 +141,7 @@ class ImportViewModel @Inject constructor(
     }
 
     fun startOver() {
-        _ui.value = ImportUi.Start
+        cancel()
     }
 
     private fun displayName(uri: Uri): String? = runCatching {
