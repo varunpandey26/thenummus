@@ -309,4 +309,33 @@ class FinanceRepositoryTest {
         r.applyImport(record, emptyList(), emptyList(), entry(LocalDate.of(2026, 11, 20)))
         assertEquals(1, r.data.entries.count { it.importId == "imp" })
     }
+
+    @Test
+    fun `deleting a range removes those entries and saves the ledger`() = runTest {
+        val r = readyRepo()
+        r.addEntry(EntryType.EXPENSE, Money.rupees(500), LocalDate.of(2026, 12, 3), null, r.upi)
+        r.addEntry(EntryType.EXPENSE, Money.rupees(700), LocalDate.of(2026, 12, 5), null, r.upi)
+        r.addEntry(EntryType.EXPENSE, Money.rupees(900), LocalDate.of(2026, 12, 9), null, r.upi)
+
+        assertEquals(2, r.deleteRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 5)))
+        assertEquals(listOf(Money.rupees(900)), r.data.entries.map { it.amount })
+
+        // Read back from disk.
+        val again = repo()
+        again.load()
+        assertEquals(1, again.data.entries.size)
+    }
+
+    @Test
+    fun `deleting everything goes back to setup and keeps other files`() = runTest {
+        val r = readyRepo()
+        r.addEntry(EntryType.EXPENSE, Money.rupees(500), LocalDate.of(2026, 12, 3), null, r.upi)
+        File(dir, FileNames.SECRETS).writeText("{}")
+        r.deleteEverything()
+        assertEquals(FinanceState.NeedsSetup, r.state.value)
+        assertEquals(listOf(FileNames.SECRETS), dir.list()!!.filter { it.endsWith(".json") })
+        val again = repo()
+        again.load()
+        assertEquals(FinanceState.NeedsSetup, again.state.value)
+    }
 }

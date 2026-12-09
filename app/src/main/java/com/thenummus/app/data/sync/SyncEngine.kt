@@ -59,6 +59,13 @@ class SyncEngine(
         return done
     }
 
+    /** Deletes the Drive copies of the user's data. The encrypted Gemini key (secrets.json) stays. */
+    fun deleteBackup(token: String) {
+        for (remote in api.list(token)) {
+            if (remote.name != FileNames.SECRETS) api.delete(token, remote.id)
+        }
+    }
+
     /** True if Drive holds a backup of this app's data (a profile). */
     fun hasBackup(token: String): Boolean = api.list(token).any { it.name == FileNames.PROFILE }
 

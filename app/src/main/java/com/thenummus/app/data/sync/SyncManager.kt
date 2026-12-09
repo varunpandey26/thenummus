@@ -122,6 +122,25 @@ class SyncManager(
         }
     }
 
+    /**
+     * Delete everything: the Drive backup first, then this phone's data. If Drive can't be reached
+     * nothing is deleted, so the backup never outlives a "deleted" phone. The Gemini key and the
+     * Google sign-in stay.
+     */
+    suspend fun deleteEverything() = mutex.withLock {
+        withContext(io) {
+            readState()
+            state.accountEmail?.let { email ->
+                val token = tokens.token(email) ?: throw DriveException("Sign in to Google again from Profile, then try again.", authExpired = true)
+                engine.deleteBackup(token)
+            }
+            finance.deleteEverything()
+            ai.clearSummaries()
+            state = state.copy(pending = state.pending.filter { it == FileNames.SECRETS })
+            saveState(error = null, needsSignIn = false)
+        }
+    }
+
     /** Stops syncing on this phone. Data stays here and on Drive. */
     suspend fun signOut() = mutex.withLock {
         withContext(io) {

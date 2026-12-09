@@ -41,7 +41,7 @@ One app module, with code grouped into three layers:
   - On app launch, files on Drive that are newer than the local copies are downloaded.
   - If both copies have changed, the newer `updatedAt` wins (per IDEA.md §10).
 - Sync is whole-file. Each file's own `updatedAt` is kept as a Drive app property, so listing needs no downloads. Two phones editing the same file at once: the later save wins for that file.
-- Only `profile.json`, `balances.json`, `ledger-*.json` and `secrets.json` sync. `summary.json` and `sync-state.json` stay on the phone.
+- Only `profile.json`, `balances.json`, `ledger-*.json` and `secrets.json` sync. `summary.json`, `period-summaries.json` and `sync-state.json` stay on the phone.
 - At sign-in: if the phone has no data and Drive has a backup, it is restored; otherwise the phone's data is uploaded.
 - Signing in is optional in builds without a client ID (data stays on the phone), and "Continue without backup" is offered if sign-in fails.
 - Before publishing: check what Google's verification requires for this permission.
@@ -80,6 +80,7 @@ One app module, with code grouped into three layers:
 - With no key set, AI features are hidden.
 - Keys: older keys start `AIza` (39 characters); newer authorization keys start `AQ.` and are 50+ characters. Both go in the `x-goog-api-key` header. The key box allows 300 characters with autocorrect off; pasted keys are stripped of spaces, quotes and invisible characters. When Google refuses a key, its own reason (e.g. `API_KEY_INVALID`, `SERVICE_DISABLED`, `*_BLOCKED`) is turned into a plain message.
 - If the chosen model is overloaded (503) or gone (404), a call is retried once on `gemini-flash-lite-latest`.
+- **Cycle summary on Trends:** one request per cycle (or month): per-category totals against the previous one, the average of past cycles, the five largest spends with their notes, and how the cycle stands or ended. Not every entry. Summaries are kept on the phone only in `period-summaries.json` (the last 24). The current cycle's is made again at most once a day or on a refresh tap; a past one's only when a fingerprint of its entries changes. A cycle with no spends gets the app's own line without calling Gemini.
 
 ### Spreadsheet import
 - Reads `.xlsx` itself (zip + DOM parsing, no library): every tab, shared and inline strings, and date-formatted numbers turned into `yyyy-MM-dd`. Capped at 5,000 rows.
@@ -137,6 +138,9 @@ One app module, with code grouped into three layers:
   - One evening job (default 9:00 PM, user can change it) sends them: the reminder says how much was logged today, one alert lists deductions due tomorrow, and another lists recurring items on their heads-up day or due that day.
   - Amounts are hidden on the lock screen. A reminder that couldn't run on time is dropped, not sent late.
   - Reminder settings are per phone, in `device.json` with app lock.
+- **Delete data (Profile):** both options first ask for the phone's own unlock (a CONFIRM check through the app-lock prompt, even when app lock is off; skipped only if the phone has no screen lock), then the word `DELETE`.
+  - Date range: entries dated in the range are removed. Closed cycles that overlap it are recalculated (salary = old pool − old extra income), then Savings and Debt are rebuilt from closed cycles and transfers in date order; a transfer that no longer fits is made smaller or dropped. If the stored totals don't match that history, they are adjusted by the difference instead. The changed ledgers and `balances.json` sync as usual.
+  - Everything: after a 10-second cancellable countdown, the Drive files are deleted first (all but `secrets.json`); if Drive can't be reached nothing is deleted. Then `profile.json`, `balances.json`, the ledgers, the AI summaries and any import in progress are removed from the phone, and the app returns to onboarding. The Gemini key, the Google sign-in and per-phone settings stay.
 
 ## Testing
 - Unit tests for every money rule in `domain`, especially cycle reset, overspend, savings/debt transfers, card bill exclusion and short-month salary days.

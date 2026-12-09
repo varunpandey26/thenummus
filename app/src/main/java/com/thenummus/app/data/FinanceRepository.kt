@@ -16,6 +16,7 @@ import com.thenummus.app.domain.CycleRollover
 import com.thenummus.app.domain.FixedDeductionSchedule
 import com.thenummus.app.domain.Period
 import com.thenummus.app.domain.Periods
+import com.thenummus.app.domain.RangeDeletion
 import com.thenummus.app.domain.RecurringSchedule
 import com.thenummus.app.domain.model.RecurringItem
 import com.thenummus.app.domain.TrackingCalculator
@@ -397,6 +398,40 @@ class FinanceRepository(
                 imports = data.profile.imports.filterNot { it.id == id },
             ),
         ) to Unit
+    }
+
+    // Deleting data
+
+    /**
+     * Removes every entry from [start] to [end] (both included). Closed cycles in the range and
+     * Savings and Debt are worked out again as if those entries never existed. Returns how many went.
+     */
+    suspend fun deleteRange(start: LocalDate, end: LocalDate): Int = mutate { data ->
+        require(!end.isBefore(start)) { "The end date is before the start date" }
+        val r = RangeDeletion.apply(
+            entries = data.entries,
+            cycleResults = data.cycleResults,
+            transfers = data.transfers,
+            balances = data.balances,
+            start = start,
+            end = end,
+            paymentMethods = data.profile.paymentMethodsById,
+            fixedDeductions = data.profile.fixedDeductions,
+        )
+        data.copy(entries = r.entries, cycleResults = r.cycleResults, balances = r.balances, transfers = r.transfers) to r.removed
+    }
+
+    /**
+     * Deletes the user's data from this phone: profile, entries, balances. The Gemini key
+     * (secrets.json) and this phone's own settings stay. The app goes back to onboarding.
+     */
+    suspend fun deleteEverything() = mutex.withLock {
+        withContext(io) {
+            for (name in store.list()) {
+                if (name == FileNames.PROFILE || name == FileNames.BALANCES || FileNames.ledgerYear(name) != null) store.delete(name)
+            }
+            _state.value = FinanceState.NeedsSetup
+        }
     }
 
     // Savings & Debt

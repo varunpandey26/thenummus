@@ -1,12 +1,15 @@
 package com.thenummus.app.data.lock
 
 import com.thenummus.app.data.device.DeviceSettings
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Why the phone's own unlock (fingerprint, face, PIN or pattern) is being asked for. */
-enum class AuthPurpose { UNLOCK, ENABLE }
+/** Why the phone's own unlock (fingerprint, face, PIN or pattern) is being asked for. CONFIRM: before something serious, like deleting data. */
+enum class AuthPurpose { UNLOCK, ENABLE, CONFIRM }
 
 /**
  * App lock. When on, the app is locked at launch and after it has been out of sight for
@@ -35,6 +38,10 @@ class AppLock(
 
     private var hiddenAt: Long? = null
 
+    /** Each time a CONFIRM check passes. */
+    private val _confirmed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val confirmed: SharedFlow<Unit> = _confirmed.asSharedFlow()
+
     fun onHidden() {
         if (_enabled.value && authenticating == null) hiddenAt = now()
     }
@@ -56,6 +63,7 @@ class AppLock(
     fun authSucceeded() {
         when (authenticating) {
             AuthPurpose.ENABLE -> save(true)
+            AuthPurpose.CONFIRM -> _confirmed.tryEmit(Unit)
             AuthPurpose.UNLOCK, null -> Unit
         }
         authenticating = null

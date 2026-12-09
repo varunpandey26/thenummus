@@ -31,6 +31,9 @@ interface DriveApi {
 
     /** The signed-in account's profile photo link, or null if it has none. */
     fun photoUrl(token: String): String? = null
+
+    /** Deletes a file for good (appDataFolder files have no trash). */
+    fun delete(token: String, id: String)
 }
 
 /** Drive REST API v3 over plain HTTP, with the drive.appdata scope only. */
@@ -81,6 +84,15 @@ class HttpDriveApi : DriveApi {
         val response = call(if (id == null) "POST" else "PATCH", url, token, body, "multipart/related; boundary=$boundary")
         val o = json.parseToJsonElement(response.toString(Charsets.UTF_8)).jsonObject
         return RemoteFile(o["id"]!!.jsonPrimitive.content, name, updatedAt)
+    }
+
+    override fun delete(token: String, id: String) {
+        try {
+            call("DELETE", "$API/files/${enc(id)}", token)
+        } catch (e: DriveException) {
+            // Already gone is fine.
+            if (e.message != "Google Drive error 404.") throw e
+        }
     }
 
     override fun photoUrl(token: String): String? {

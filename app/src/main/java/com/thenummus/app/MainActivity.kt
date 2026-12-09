@@ -147,7 +147,13 @@ class MainActivity : FragmentActivity(), Authenticator {
         }
         if (!appLock.startAuth(purpose)) return
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(if (purpose == AuthPurpose.ENABLE) "Turn on app lock" else "Unlock thenummus")
+            .setTitle(
+                when (purpose) {
+                    AuthPurpose.ENABLE -> "Turn on app lock"
+                    AuthPurpose.CONFIRM -> "Confirm it's you"
+                    AuthPurpose.UNLOCK -> "Unlock thenummus"
+                },
+            )
             .setSubtitle("Use your fingerprint, face, PIN or pattern")
             .setAllowedAuthenticators(AUTHENTICATORS)
             .build()

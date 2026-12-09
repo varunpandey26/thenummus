@@ -29,6 +29,10 @@ class FakeDrive : DriveApi {
         return RemoteFile(fileId, name, updatedAt)
     }
 
+    override fun delete(token: String, id: String) {
+        files.remove(id)
+    }
+
     fun text(name: String) = files.values.first { it.name == name }.bytes.toString(Charsets.UTF_8)
 }
 
@@ -119,5 +123,15 @@ class SyncEngineTest {
     fun `a file deleted locally counts as settled`() {
         assertEquals(setOf("ledger-2025.json"), SyncEngine(phoneA, drive).push("t", listOf("ledger-2025.json")))
         assertTrue(drive.files.isEmpty())
+    }
+
+    @Test
+    fun `deleting the backup keeps only the encrypted key`() {
+        listOf("profile.json", "balances.json", "ledger-2026.json", "secrets.json").forEach { phoneA.put(it, 1) }
+        val a = SyncEngine(phoneA, drive)
+        a.push("t", a.localSyncedFiles())
+        a.deleteBackup("t")
+        assertEquals(listOf("secrets.json"), drive.files.values.map { it.name })
+        assertTrue(!a.hasBackup("t"))
     }
 }

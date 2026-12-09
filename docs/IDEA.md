@@ -140,6 +140,7 @@ A tab that shows how spending changes over time.
 - The top categories over those periods, and which ones went up or down compared with the period before.
 - Card spends per period.
 - In salary mode, each closed cycle also shows what it added to Savings or Debt.
+- **AI summary** (only with a Gemini key, see 7.2): by default Trends shows an AI summary of the current cycle (or month). Tapping a past bar shows an **"AI summary of this cycle"** button; tapping it shows that cycle's summary in the same card.
 
 ### 4.10 Appearance
 
@@ -202,7 +203,7 @@ Entries from widgets follow the same rules as any other entry and sync the same 
 5. **Savings & Debt:** totals, history of what each cycle added, and moving money between the two
 6. **Recurring & renewals** (opened from its own section in Settings, not a tab): every recurring item grouped by "belongs to" and sorted by next date, with add, edit, remove, mark done, skip and each item's history (see 4.5)
 7. **History:** past cycles, their entries and how they ended
-8. **Profile:** the Google account and backup (sign in, sign out, Back up now, last backup), then salary day and amount (salary mode) or the monthly limit (tracking mode)
+8. **Profile:** the Google account and backup (sign in, sign out, Back up now, last backup), then salary day and amount (salary mode) or the monthly limit (tracking mode), then **Delete data** (see 8.1)
 9. **Trends:** spending over the last 6 cycles or months (see 4.9)
 10. **Settings**
    - Mode: Budget by salary or Just track spending
@@ -225,6 +226,7 @@ Outside the app: the two home-screen widgets (see 5.1).
 - **Optional.** The user enters their own Gemini API key in Settings. Without a key, AI features are hidden and the rest of the app works as normal.
 - Most users will be on the **free tier**, so AI use is kept small and focused:
   - **Daily summary:** a short write-up of the previous day's spending, shown on the Home screen.
+  - **Cycle summary on Trends** (see 7.2).
   - **Spreadsheet import** (see 7.1).
 - There is **no AI chat**. Other insights (trends, comparisons, end-of-cycle recap) are calculated by the app itself, without AI.
 
@@ -265,12 +267,38 @@ Then they tap **Import**.
 - **One-step undo.** The whole import can be undone together.
 - **Privacy notice first.** Before sending, the app explains that the sheet's contents go to Google's Gemini using the user's own key.
 
+### 7.2 Cycle summary on Trends
+
+- **What it says:** 4–6 short lines: total spent and how it compares with the average, the top categories and what changed, unusually large spends, and one practical tip.
+- **Current cycle:** shown on Trends by default. Made again at most once a day, or when the user taps refresh.
+- **Past cycles:** made only when the user taps "AI summary of this cycle". Kept once made, so opening it again costs nothing; made again only if that cycle's entries change.
+- **What Gemini sees:** totals per category, the average of past cycles, and the largest spends with their notes. Not every entry.
+- **No key:** the card and button are hidden.
+
 ## 8. Backup & sync
 
 - One Google account = one user's data.
 - Every change is synced to that user's Google Drive.
 - When the app opens on any phone signed in with the same account, it pulls the latest data from Drive.
 - Reinstalling the app or switching phones loses nothing: sign in and everything is restored.
+
+### 8.1 Deleting data
+
+A **Delete data** section in Profile, with two options. Both start with the phone's own check (fingerprint, face or PIN), even if the app lock is off.
+
+**Delete everything**
+1. Authenticate.
+2. A 10-second countdown, which can be cancelled.
+3. A clear warning: everything is deleted for good, from this phone and the Google Drive backup, and can never be recovered.
+4. The user types `DELETE` in capitals; only then does the Delete button turn on.
+5. All data goes: entries, salary and profile, categories, payment methods, recurring items, Savings and Debt, imports and settings, on the phone and on Drive. The **Gemini key is kept**, and the user stays signed in to Google. The app then starts again from first-time setup.
+
+**Delete a date range**
+1. Pick a start and an end date. The app shows what's inside, for example "143 entries from 1 Jun to 30 Sep will be deleted".
+2. Authenticate, then type `DELETE` (no countdown).
+3. Only **entries** in the range go: expenses, income, refunds, card bill payments and auto deductions. Categories, payment methods, recurring items and salary settings stay.
+4. **Closed cycles are recalculated:** Savings and Debt are worked out again as if those entries had never existed.
+5. The change syncs to Drive like any other.
 
 ## 9. Out of scope (for now)
 
