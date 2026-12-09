@@ -166,6 +166,26 @@ The app starts with these defaults, all editable:
 - Categories: online food orders, essential needs, personal needs, home needs, bills & utilities, travel, health, entertainment, other.
 - Payment methods: UPI, cash, debit card, bank transfer, credit card.
 
+### 5.1 Home-screen widgets
+
+Two widgets for logging without opening the app. Both only **add** entries: they never show a balance, a total or past entries, because everything else stays behind the app lock. For the same reason they don't ask for the app lock themselves.
+
+**Quick add (+):** a one-tile widget with the gold + coin.
+- Tapping it opens the add-entry form as a sheet over the home screen. The app itself doesn't open; the home screen stays visible, dimmed, behind it.
+- The form is the same as the in-app one: type, amount, how it was paid, what it was for, date and note.
+- **How it was paid** starts on the method used for the last entry.
+- Save closes the sheet with a short "₹250 added" message. Tapping outside or pressing back cancels without saving.
+
+**Full-page form:** a large widget meant to fill its own home-screen page, so a swipe to that page shows the form.
+- Android widgets can't hold a text box, so the amount is entered on a **keypad built into the widget** (0–9, decimal point, delete), shown in large figures above it.
+- **Type** switch with every type the app has: Expense, Income, Refund, Card bill. The rest of the form follows the type, as in the app (no category for income; card bills only offer non-card methods).
+- **How it was paid** and **What it was for:** the 6 most used of each, as chips, plus **More** for the rest. "Most used" counts entries in the last 90 days; with too few entries, the list order fills in. How it was paid starts on the last-used method.
+- **Save** logs it for today and resets the widget to ₹0. The widget says when something is missing (no amount, no category).
+- A **note**, another date, or a category or method outside the 6 goes through **More**, which opens the Quick add sheet with what's been entered so far.
+- Each keypad tap redraws the widget, so it feels a touch slower than the in-app keypad. How big it can get depends on the phone's launcher.
+
+Entries from widgets follow the same rules as any other entry and sync the same way. Saving works offline.
+
 ## 6. Screens
 
 1. **Onboarding:** Google sign-in, then the mode. Budget by salary asks for salary day and amount; Just track spending asks for nothing more (the monthly limit can be set later). If a backup already exists on Drive, it's restored.
@@ -195,6 +215,8 @@ The app starts with these defaults, all editable:
    - Daily reminder to log spends, and recurring item reminders (one switch for all of them; this replaces "Fixed deduction alerts")
    - Export data (CSV / PDF)
    - Google account and backup live on the Profile screen, opened from the profile card at the top
+
+Outside the app: the two home-screen widgets (see 5.1).
 
 **Bottom bar** (the same in both modes): **Home · Cards · + · Trends · History**. Trends takes the place the Savings & Debt tab has today. In salary mode Savings & Debt opens from its tile on Home; in tracking mode that tile isn't shown.
 
