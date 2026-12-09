@@ -54,6 +54,13 @@ One app module, with code grouped into three layers:
    - It must be the **Web** client's ID. The Android client's ID looks the same, and using it gives error 28444 "Developer console is not set up correctly".
    - The app never uses the Web client's secret; keep it out of the code.
 4. Rebuild. Without step 3 the app hides sign-in and keeps data on the phone.
+5. For release builds, add a second **Android** client with the release key's SHA-1 (`gradlew :app:signingReport` prints it).
+
+### Release builds
+- Signed with a release key kept outside the repo. Its path, alias and passwords go in `local.properties` (`release.storeFile`, `release.storePassword`, `release.keyAlias`, `release.keyPassword`). Without them `assembleRelease` makes an unsigned APK.
+- Code shrinking (R8) and resource shrinking are on for release.
+- Every update must be signed with the same key, or it won't install over the old one. Raise `versionCode` for each build shared.
+- Testers' Google accounts must be listed as test users while the consent screen is in Testing.
 
 ## Scheduled jobs
 **WorkManager** runs:

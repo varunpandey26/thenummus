@@ -9,6 +9,11 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// local.properties is not committed. It holds the Google client ID and the release signing details.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
 android {
     namespace = "com.thenummus.app"
     compileSdk = 36
@@ -23,15 +28,30 @@ android {
         // Google sign-in needs the Web OAuth client ID from your Google Cloud project, in
         // local.properties (not committed): google.webClientId=1234-abc.apps.googleusercontent.com
         // Left empty, the app runs without sign-in and keeps data on the phone only.
-        val localProps = Properties().apply {
-            rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
-        }
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${localProps.getProperty("google.webClientId", "")}\"")
+    }
+
+    // The release key lives outside the repo. Its path and passwords go in local.properties:
+    //   release.storeFile=E:/Personal Projects/thenummus-keys/thenummus-release.jks
+    //   release.storePassword=…   release.keyAlias=thenummus   release.keyPassword=…
+    // Without them, a release build comes out unsigned and can't be installed.
+    val releaseStore = localProps.getProperty("release.storeFile")?.let(::file)?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = releaseStore
+                storePassword = localProps.getProperty("release.storePassword")
+                keyAlias = localProps.getProperty("release.keyAlias")
+                keyPassword = localProps.getProperty("release.keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
