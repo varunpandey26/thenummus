@@ -248,6 +248,8 @@ data class DeviceFile(
     val deductionAlerts: Boolean = false,
     /** "system", "light" or "dark". Per phone, like the lock. */
     val appearance: String = Appearance.SYSTEM,
+    /** The "Lock thenummus?" screen has been answered on this phone (turned on, or Not now). */
+    val lockOffered: Boolean = false,
 )
 
 /** The app's colour scheme choice, stored in [DeviceFile.appearance]. */

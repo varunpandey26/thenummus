@@ -127,6 +127,7 @@ One app module, with code grouped into three layers:
 - **App lock:** Android's BiometricPrompt, with the phone's own PIN or pattern as fallback. The app never stores a PIN itself.
   - Turning it on needs one successful check. It locks at launch and after the app has been out of sight for 30 seconds, so a quick switch to another app doesn't lock it.
   - The setting is per phone (`device.json`, not synced). On Android 13+ the recent-apps preview is hidden while it's on.
+  - **Lock offer:** while `device.json` has neither `appLock` nor `lockOffered`, `NummusApp` shows `LockOfferScreen` ("Lock thenummus?") in place of Home. That covers a new setup, a restore on a new phone and existing users with the lock off. Not now, or any change to the lock (here or in Settings), sets `lockOffered`, so turning the lock off later doesn't bring the screen back. With no screen lock on the phone it offers Open phone settings and checks again on return.
 - **Appearance:** Light, Dark or System default, per phone in `device.json`. On Android 12+ it's also handed to `UiModeManager.setApplicationNightMode`, so the launch screen and window background match.
   - If the phone's screen lock is later removed, the app opens without a check (there is nothing to check against) and Settings says why.
 - **Charts:** drawn with plain Compose (the Trends bars and the category bar); no chart library.

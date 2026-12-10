@@ -91,8 +91,14 @@ class AppLock(
         _message.value = null
     }
 
+    /** "Not now" on the Lock thenummus? screen. It isn't shown again on this phone. */
+    fun dismissOffer() {
+        settings.update { it.copy(lockOffered = true) }
+    }
+
     private fun save(on: Boolean) {
-        settings.update { it.copy(appLock = on) }
+        // Any choice made in Settings also answers the offer, so turning the lock off doesn't bring it up.
+        settings.update { it.copy(appLock = on, lockOffered = true) }
         _enabled.value = on
     }
 

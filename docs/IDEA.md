@@ -190,6 +190,13 @@ Entries from widgets follow the same rules as any other entry and sync the same 
 ## 6. Screens
 
 1. **Onboarding:** Google sign-in, then the mode. Budget by salary asks for salary day and amount; Just track spending asks for nothing more (the monthly limit can be set later). If a backup already exists on Drive, it's restored.
+   - **Last step: app lock.** A "Lock thenummus?" screen asks whether to turn on the app lock, which uses the phone's own fingerprint, face, PIN or pattern (the app keeps no PIN of its own).
+     - **Turn on app lock** shows the phone's check once; when it passes, the lock is on and Home opens.
+     - **Not now** goes straight to Home. It can be turned on later in Settings → App lock.
+     - If the phone has no screen lock, the screen says so, offers **Open phone settings** to set one up, and **Not now**.
+   - The choice is per phone, like the lock itself: after restoring on a new phone, the screen shows again.
+   - People already using the app see this screen once, on their next launch, if the lock is off.
+   - Failed attempts, lockouts and a forgotten phone PIN are handled by the phone itself.
 2. **Home dashboard**
    - Big remaining % for the current cycle (or the in-debt amount)
    - Pool, spent, committed and days left in the cycle

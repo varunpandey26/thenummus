@@ -49,6 +49,26 @@ class AppLockTest {
     }
 
     @Test
+    fun `the lock offer is answered by Not now or by turning the lock on, and stays answered`() {
+        val settings = DeviceSettings(JsonFileStore(tmp.root))
+        assertFalse(settings.state.value.lockOffered)
+        AppLock(settings) { time }.dismissOffer()
+        assertTrue(DeviceSettings(JsonFileStore(tmp.root)).state.value.lockOffered)
+        assertFalse(settings.state.value.appLock)
+
+        val other = TemporaryFolder().apply { create() }
+        val fresh = DeviceSettings(JsonFileStore(other.root))
+        val lock = AppLock(fresh) { time }
+        lock.startAuth(AuthPurpose.ENABLE)
+        lock.authSucceeded()
+        lock.disable()
+        // Turned off later in Settings: the offer doesn't come back.
+        assertTrue(fresh.state.value.lockOffered)
+        assertFalse(fresh.state.value.appLock)
+        other.delete()
+    }
+
+    @Test
     fun `locks only after the app has been away for the grace period`() {
         val lock = lock()
         lock.startAuth(AuthPurpose.ENABLE)

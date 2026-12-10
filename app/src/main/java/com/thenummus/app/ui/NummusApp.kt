@@ -55,6 +55,7 @@ import com.thenummus.app.ui.home.HomeScreen
 import com.thenummus.app.ui.lists.ListEditorScreen
 import com.thenummus.app.ui.lists.ListKind
 import com.thenummus.app.ui.onboarding.OnboardingFlow
+import com.thenummus.app.ui.lock.LockOfferScreen
 import com.thenummus.app.ui.settings.ModeScreen
 import com.thenummus.app.ui.settings.ProfileScreen
 import com.thenummus.app.ui.settings.SettingsNav
@@ -87,6 +88,7 @@ import kotlinx.serialization.Serializable
 @Composable
 fun NummusApp(appViewModel: AppViewModel = hiltViewModel()) {
     val state by appViewModel.state.collectAsStateWithLifecycle()
+    val offerLock by appViewModel.offerLock.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { appViewModel.onAppVisible() }
 
     Box(Modifier.fillMaxSize().background(Nummus.colors.background)) {
@@ -94,7 +96,7 @@ fun NummusApp(appViewModel: AppViewModel = hiltViewModel()) {
             FinanceState.Loading -> Splash()
             FinanceState.NeedsSetup -> OnboardingFlow()
             is FinanceState.Failed -> LoadError(s.error, appViewModel::retry)
-            is FinanceState.Ready -> MainNav()
+            is FinanceState.Ready -> if (offerLock) LockOfferScreen() else MainNav()
         }
     }
 }
