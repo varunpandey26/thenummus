@@ -316,7 +316,7 @@ Home's "Where it went" lists **every category** with spending this cycle, one li
   - Tracking mode: the monthly limit, when one is set. Without a limit, each category's share of what was spent.
 - **Quarter marks:** faint marks at 25%, 50% and 75% split each bar into four parts.
 - **Order:** the categories used **most often** this cycle come first (daily food, groceries, travel). Once-a-month ones such as rent, SIP or an EMI sink to the bottom, even when they are the biggest. When two have the same count, the bigger amount goes first.
-- **Total line** at the top, with the same bar: everything spent against the pool. It can go past 100% (102%, 105%, 110%). The part past 100% is red, with "₹X over salary" (or "over the limit").
+- **Total spent** at the top, set apart in a tinted panel with a bigger amount and a thicker bar, and "Includes ₹X on cards" under it (card spends count here when swiped, but against the coin only when the bill is paid). A small "BY CATEGORY" label follows. Total is everything spent against the pool. It can go past 100% (102%, 105%, 110%). The part past 100% is red, with "₹X over salary" (or "over the limit").
 - **Over salary, per category:** spends are added up in date order. Once the total passes 100%, the money spent after that point shows as a red end on that category's bar, with "₹X over". This shows which categories took the cycle into debt. A single category above 100% fills its bar and shows the real figure, e.g. "112%".
 - **What counts:** card spends count, as before; card bill payments don't (those spends were already counted). Refunds lower the category.
 - Nothing spent yet: the line "Nothing spent yet this cycle" stays as it is.

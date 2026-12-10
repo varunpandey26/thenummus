@@ -138,9 +138,6 @@ fun HomeScreen(
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("Where it went", style = NummusType.title, color = c.ink, modifier = Modifier.weight(1f))
-                    if (!home.whereItWent.isEmpty) {
-                        Text("${home.whereItWent.total.formatMoney()} incl. cards", style = NummusType.chip, color = c.muted)
-                    }
                 }
                 if (home.whereItWent.isEmpty) {
                     Text(
@@ -148,7 +145,7 @@ fun HomeScreen(
                         style = NummusType.body, color = c.muted,
                     )
                 } else {
-                    WhereItWentList(home.whereItWent, overWhat = "salary")
+                    WhereItWentList(home.whereItWent, overWhat = "salary", cardsIncluded = home.cardSpent)
                 }
             }
 

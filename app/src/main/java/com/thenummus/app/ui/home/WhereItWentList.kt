@@ -28,7 +28,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.thenummus.app.domain.model.Money
 import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusType
@@ -39,14 +42,16 @@ import com.thenummus.app.ui.theme.categoryColor
  * category with its own bar against 100%. [overWhat] finishes "₹X over …" ("salary", "the limit").
  */
 @Composable
-fun WhereItWentList(w: WhereItWent, overWhat: String, modifier: Modifier = Modifier) {
+fun WhereItWentList(w: WhereItWent, overWhat: String, modifier: Modifier = Modifier, cardsIncluded: Money = Money.ZERO) {
     val c = Nummus.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (w.showTotal && w.base != null) {
             val over = w.totalOver
+            // Total stands apart: a tinted panel, a bigger amount and a thicker bar.
             BarLine(
+                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(c.primary.copy(alpha = 0.14f)).padding(12.dp),
                 dot = null,
-                label = "Total",
+                label = "Total spent",
                 amount = w.total.formatMoney(),
                 percent = w.percentText(w.total),
                 // Past 100%, the bar stretches to the total and 100% becomes a mark inside it.
@@ -56,7 +61,10 @@ fun WhereItWentList(w: WhereItWent, overWhat: String, modifier: Modifier = Modif
                 quarterOf = if (over.isPositive) w.base.paise.toDouble() / w.total.paise else 1.0,
                 note = if (over.isPositive) "${over.formatMoney()} over $overWhat" else null,
                 bold = true,
+                barHeight = 14.dp,
+                subNote = if (cardsIncluded.isPositive) "Includes ${cardsIncluded.formatMoney()} on cards" else null,
             )
+            Text("BY CATEGORY", style = NummusType.tiny.copy(letterSpacing = 1.sp), color = c.muted, modifier = Modifier.padding(top = 4.dp))
         }
         w.bars.forEach { bar ->
             val color = categoryColor(bar.colorIndex)
@@ -93,10 +101,13 @@ private fun BarLine(
     quarterOf: Double,
     note: String?,
     bold: Boolean,
+    modifier: Modifier = Modifier,
+    barHeight: Dp = 10.dp,
+    subNote: String? = null,
 ) {
     val c = Nummus.colors
     Column(
-        Modifier.fillMaxWidth().semantics { contentDescription = listOfNotNull(label, amount, percent, note).joinToString(", ") },
+        modifier.fillMaxWidth().semantics { contentDescription = listOfNotNull(label, amount, percent, note, subNote).joinToString(", ") },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // Name, then the percentage pill right after it.
@@ -126,7 +137,7 @@ private fun BarLine(
         val gap = c.surface
         val debt = c.debtText
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp))) {
+            Canvas(Modifier.weight(1f).height(barHeight).clip(RoundedCornerShape(barHeight / 2))) {
                 val w = size.width
                 val h = size.height
                 drawRect(track, size = Size(w, h))
@@ -145,11 +156,12 @@ private fun BarLine(
             Spacer(Modifier.width(12.dp))
             Text(
                 amount,
-                style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold),
+                style = if (bold) NummusType.amount else NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold),
                 color = c.ink, maxLines = 1, textAlign = TextAlign.End,
                 modifier = Modifier.widthIn(min = 76.dp),
             )
         }
+        if (subNote != null) Text(subNote, style = NummusType.label, color = c.muted)
         if (note != null) {
             Text(
                 note,

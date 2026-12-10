@@ -119,7 +119,7 @@ internal fun TrackingHome(
                 if (home.whereItWent.isEmpty) {
                     Text("Nothing spent yet this month. Tap the gold + to log your first spend.", style = NummusType.body, color = c.muted)
                 } else {
-                    WhereItWentList(home.whereItWent, overWhat = "the limit")
+                    WhereItWentList(home.whereItWent, overWhat = "the limit", cardsIncluded = home.cardSpent)
                 }
             }
 
