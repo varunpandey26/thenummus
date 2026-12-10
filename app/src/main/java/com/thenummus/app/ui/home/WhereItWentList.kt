@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thenummus.app.ui.format.formatMoney
@@ -98,6 +99,7 @@ private fun BarLine(
         Modifier.fillMaxWidth().semantics { contentDescription = listOfNotNull(label, amount, percent, note).joinToString(", ") },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        // Name, then the percentage pill right after it.
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (dot != null) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
@@ -106,11 +108,20 @@ private fun BarLine(
             Text(
                 label,
                 style = if (bold) NummusType.bodyStrong else NummusType.body,
-                color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(Modifier.width(8.dp))
-            Text(amount, style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold), color = c.ink, maxLines = 1)
+            Spacer(Modifier.width(10.dp))
+            val isOver = red > 0.0
+            Box(
+                Modifier.widthIn(min = 52.dp).clip(RoundedCornerShape(8.dp))
+                    .background(if (isOver) c.debtBg else fill.copy(alpha = 0.18f))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(percent, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = if (isOver) c.debtText else c.ink, maxLines = 1)
+            }
         }
+        // The bar, then the amount at its end.
         val track = c.divider
         val gap = c.surface
         val debt = c.debtText
@@ -131,16 +142,13 @@ private fun BarLine(
                     drawRect(gap, topLeft = Offset(x - stroke / 2, 0f), size = Size(stroke, h))
                 }
             }
-            Spacer(Modifier.width(10.dp))
-            val isOver = red > 0.0
-            Box(
-                Modifier.widthIn(min = 52.dp).clip(RoundedCornerShape(8.dp))
-                    .background(if (isOver) c.debtBg else fill.copy(alpha = 0.18f))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(percent, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = if (isOver) c.debtText else c.ink, maxLines = 1)
-            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                amount,
+                style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold),
+                color = c.ink, maxLines = 1, textAlign = TextAlign.End,
+                modifier = Modifier.widthIn(min = 76.dp),
+            )
         }
         if (note != null) {
             Text(
@@ -152,4 +160,3 @@ private fun BarLine(
         }
     }
 }
-

@@ -310,7 +310,7 @@ The app isn't on the Play Store for now: each version is published as a **releas
 
 Home's "Where it went" lists **every category** with spending this cycle, one line each. There is no "N more".
 
-- **Each line:** the category's colour dot and name with the amount in bold on the right, then the bar with the percentage in a small pill (tinted in the category's colour) at its end.
+- **Each line:** the category's colour dot and name with the percentage in a small pill (tinted in the category's colour) right after it; under them the bar, with the amount in bold at its end.
 - **What 100% means:**
   - Salary mode: this cycle's pool (salary plus any extra income), the same pool the coin uses. Rent of ₹20,000 out of ₹1,00,000 fills 20% of its bar.
   - Tracking mode: the monthly limit, when one is set. Without a limit, each category's share of what was spent.
