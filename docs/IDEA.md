@@ -190,6 +190,52 @@ Other currencies are only a way of **seeing** that money, and of **entering** a 
 - Editing keeps the original rate unless the foreign amount is changed.
 - Totals, the 100%, Savings and Debt all use the home-currency amount.
 
+### 4.12 About thenummus
+
+The last row in Settings is **About thenummus** (with the version, e.g. "Version 0.1.0"). It opens a page that tells people why the app exists, what it promises about their privacy, and who made it. Every line on it must be true of the app as built: it says what the app does, never more.
+
+**Top:** the coin logo, "thenummus", the line *"Your salary, down to the last rupee. Your data, never anyone else's."* and the version.
+
+**Why we're here**
+> Most money apps want something from you: your SMS inbox, your bank login, your email, your attention for ads, or your data to sell. We think that's backwards. thenummus is built on a simple idea: your salary is a full tank at the start of every cycle, and you should always know how much of it is left. No feeds, no ads, no upsells. Just you, your money, and the truth about where it goes.
+
+**Your privacy, in plain words** (cards with an icon each)
+1. **Your data lives in your own Google account.** It's kept on your phone and backed up to a hidden app folder in *your* Google Drive. There is no thenummus server. We have no copy, no database of users, and no way to see your money even if we wanted to.
+2. **We can't see your other Drive files.** The app asks Google only for its own private app folder, nothing else in your Drive, Gmail or Photos.
+3. **We don't read your SMS, emails or notifications.** No inbox scanning, no bank messages, no "read all notifications" access. You log what you spend, so nothing is read behind your back.
+4. **No bank logins, no card numbers, no passwords.** The app never asks for them and never connects to your bank.
+5. **No ads, no trackers, no analytics.** The app has no advertising or analytics code and builds no profile of you. Nothing is sold, because nothing is collected.
+6. **Your AI, your key.** Gemini is optional and runs on *your own* free Gemini key, straight from your phone to Google. The key is encrypted on your phone (Android Keystore) and synced only to your own Drive app folder. No middleman sees your spending.
+7. **Locked behind your fingerprint.** The optional app lock uses your phone's own fingerprint, face or PIN. The home-screen widgets only add spends and never show your balance, and reminders hide amounts on the lock screen.
+8. **Delete means delete.** Delete a date range or everything, from your phone and your Drive backup, whenever you want.
+9. **Location only when it has to, and only the country.** Used only if your phone has no mobile network while abroad, and only after you allow it, to work out which currency you're spending. The location is never stored or sent anywhere by the app.
+
+**What leaves your phone, and where it goes** (a short, honest list)
+- Your finance data → your own Google Drive app folder (when signed in).
+- The day's spending summary → Google Gemini, under your key, only if you turned AI on.
+- A plain request for today's exchange rates → open.er-api.com. Nothing about you is in it.
+- That's all.
+
+**Why people choose thenummus**
+- **Built around your salary, not the calendar.** Cycles run from payday to payday, so "this month" means your money.
+- **One number that matters:** the 100% meter shows how much of your salary is left at a glance.
+- **Savings and Debt that carry over:** what you don't spend goes to Savings; overspending is tracked as Debt, honestly.
+- **Credit cards done right:** card spends count when you spend, not when the bill is paid.
+- **Recurring payments, insurance and renewals** remembered for you, with a heads-up before they're due.
+- **Or just track your spending**, if you don't want a salary budget.
+- **A money coach, not a chatbot:** a short daily note that praises good habits (SIPs, gold, investments) and points out where money slips away.
+- **Bring your old spreadsheet** in with one import.
+- **Any currency, and abroad too:** see what's left in the local currency, log spends in it, and check live market rates.
+- **Home-screen widgets** to log a spend in seconds.
+- **Works offline.** Logging, budgets and history need no internet; backup catches up when you're back (only AI and fresh exchange rates need a connection).
+- **Change phones, lose nothing:** sign in and it's all back.
+
+**Built by VR Web Devs**
+> thenummus is designed and built by **VR Web Devs**, a small team that makes software the way we'd want to use it: simple, honest and respectful of your data.
+> **vrwebdevs.com** (tappable, opens in the browser)
+
+**Bottom:** "Made with care by VR Web Devs · Version 0.1.0".
+
 ## 5. Logging an entry
 
 One **Add** button, always within reach. Each entry has:

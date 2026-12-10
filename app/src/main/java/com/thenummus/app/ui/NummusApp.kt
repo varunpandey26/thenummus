@@ -77,6 +77,7 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute
 @Serializable object ProfileRoute
 @Serializable object ExchangeRoute
+@Serializable object AboutRoute
 /** [kind] is a ListKind name; must match ListEditorViewModel.KIND. */
 @Serializable data class ListEditorRoute(val kind: String)
 @Serializable object DeductionsRoute
@@ -182,6 +183,7 @@ private fun MainNav() {
                         back = { nav.popBackStack() },
                         profile = { nav.navigate(ProfileRoute) },
                         exchange = { nav.navigate(ExchangeRoute) },
+                        about = { nav.navigate(AboutRoute) },
                         categories = { nav.navigate(ListEditorRoute(ListKind.Categories.name)) },
                         paymentMethods = { nav.navigate(ListEditorRoute(ListKind.PaymentMethods.name)) },
                         deductions = { nav.navigate(DeductionsRoute) },
@@ -196,6 +198,7 @@ private fun MainNav() {
             composable<ModeRoute> { ModeScreen(onBack = { nav.popBackStack() }) }
             composable<ProfileRoute> { ProfileScreen(onBack = { nav.popBackStack() }) }
             composable<ExchangeRoute> { com.thenummus.app.ui.exchange.ExchangeScreen(onBack = { nav.popBackStack() }) }
+            composable<AboutRoute> { com.thenummus.app.ui.settings.AboutScreen(onBack = { nav.popBackStack() }) }
             composable<ListEditorRoute> { ListEditorScreen(onBack = { nav.popBackStack() }) }
             composable<DeductionsRoute> {
                 DeductionsScreen(onBack = { nav.popBackStack() }, onEdit = { nav.navigate(DeductionEditRoute(it)) })

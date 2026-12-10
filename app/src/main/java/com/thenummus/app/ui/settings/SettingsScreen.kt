@@ -163,6 +163,7 @@ class SettingsNav(
     val export: () -> Unit,
     val import: () -> Unit,
     val mode: () -> Unit,
+    val about: () -> Unit = {},
 )
 
 @Composable
@@ -245,6 +246,9 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
 
             GroupLabel("Data")
             SettingsGroup(listOf({ SettingsRow("Export", "CSV · PDF", nav.export) }))
+
+            GroupLabel("About")
+            SettingsGroup(listOf({ SettingsRow("About thenummus", "Version ${com.thenummus.app.BuildConfig.VERSION_NAME}", nav.about) }))
         }
     }
 
