@@ -11,19 +11,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusType
+import kotlin.math.PI
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** The logo mark: an indigo coin with a gold rim and a gold wave. */
 @Composable
@@ -49,7 +54,10 @@ fun CoinMark(size: Dp, modifier: Modifier = Modifier, inside: Color = Color(0xFF
 
 /**
  * The Home meter: a coin filled to the share of the pool that is left. When the cycle is
- * overspent the coin is empty with a coral rim and shows a negative figure.
+ * overspent the rim turns coral and the figure goes negative; with [liquid] the coin then holds
+ * red, as much as the share overspent. With [liquid] the fill also moves like liquid: it stays
+ * level as the phone turns, sways and settles, and ripples after a shake (still, if the phone's
+ * animations are turned off).
  */
 @Composable
 fun CoinMeter(
@@ -58,19 +66,24 @@ fun CoinMeter(
     modifier: Modifier = Modifier,
     rim: Dp = 6.dp,
     showLabel: Boolean = true,
+    liquid: Boolean = false,
 ) {
     val colors = Nummus.colors
     val overspent = fraction < 0
     val percent = (fraction * 100).roundToInt()
     val label = if (overspent) "−${-percent}%" else "$percent%"
     val description = if (overspent) "Overspent by ${-percent} percent" else "$percent percent left"
+    val motion = if (liquid) rememberSlosh() else null
 
-    // The gold level eases to a new value instead of jumping when an entry is added or removed.
-    val level by animateFloatAsState(
-        targetValue = if (overspent) 0f else fraction.coerceIn(0.0, 1.0).toFloat(),
-        animationSpec = tween(600),
-        label = "coin level",
-    )
+    val share = when {
+        !overspent -> fraction.coerceIn(0.0, 1.0).toFloat()
+        // As deep as the overspend, with a thin layer at least so it reads as red.
+        liquid -> (-fraction).coerceIn(MIN_RED, 1.0).toFloat()
+        else -> 0f
+    }
+    // The level eases to a new value instead of jumping when an entry is added or removed.
+    val level by animateFloatAsState(targetValue = share, animationSpec = tween(600), label = "coin level")
+    val fill = if (overspent) OVERSPENT_LIQUID else colors.gold
 
     Box(modifier.size(size).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
@@ -79,10 +92,31 @@ fun CoinMeter(
             val inner = r - rimPx
             drawCircle(colors.primaryDeep, radius = inner)
             if (level > 0f) {
-                val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, inner)) }
-                clipPath(clip) {
-                    val top = center.y + inner - 2 * inner * level
-                    drawRect(colors.gold, topLeft = Offset(0f, top), size = androidx.compose.ui.geometry.Size(this.size.width, this.size.height - top))
+                val clip = Path().apply { addOval(Rect(center, inner)) }
+                val depth = if (liquid) liquidDepth(level) else level
+                val top = center.y + inner - 2 * inner * depth
+                val slosh = motion?.read()
+                if (slosh == null) {
+                    clipPath(clip) {
+                        drawRect(fill, topLeft = Offset(0f, top), size = Size(this.size.width, this.size.height - top))
+                    }
+                } else {
+                    // Waves shrink near empty and full, so they never leave gaps at the rim.
+                    val wave = inner * slosh.waveHeight() * (min(depth, 1f - depth) * 6f).coerceAtMost(1f)
+                    val left = center.x - inner
+                    val surface = Path().apply {
+                        moveTo(left, top + wave * sin(slosh.phase))
+                        for (i in 1..WAVE_STEPS) {
+                            val x = left + 2 * inner * i / WAVE_STEPS
+                            lineTo(x, top + wave * sin(slosh.phase + 3f * PI.toFloat() * i / WAVE_STEPS))
+                        }
+                        lineTo(center.x + inner, center.y + inner + 1f)
+                        lineTo(left, center.y + inner + 1f)
+                        close()
+                    }
+                    clipPath(clip) {
+                        rotate(degrees = slosh.angle * 180f / PI.toFloat(), pivot = center) { drawPath(surface, fill) }
+                    }
                 }
             }
             drawCircle(
@@ -101,3 +135,11 @@ fun CoinMeter(
         }
     }
 }
+
+private const val WAVE_STEPS = 24
+
+/** The smallest red layer shown when overspent, as a share of the coin. */
+private const val MIN_RED = 0.06
+
+/** The overspent liquid: a clear red that still reads against the indigo face. */
+private val OVERSPENT_LIQUID = Color(0xFFE5534B)

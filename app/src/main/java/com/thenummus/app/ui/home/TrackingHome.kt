@@ -58,7 +58,7 @@ internal fun TrackingHome(
         IndigoHeader {
             HomeTopRow(onOpenSettings)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (home.fraction != null) CoinMeter(home.fraction, size = 132.dp) else CoinMark(112.dp)
+                if (home.fraction != null) CoinMeter(home.fraction, size = 132.dp, liquid = true) else CoinMark(112.dp)
                 Spacer(Modifier.width(18.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(home.monthLabel, style = NummusType.label, color = c.onPrimaryMuted)

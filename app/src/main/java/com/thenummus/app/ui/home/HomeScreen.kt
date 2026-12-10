@@ -87,7 +87,7 @@ fun HomeScreen(
         IndigoHeader {
             HomeTopRow(onOpenSettings)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CoinMeter(home.fraction, size = 132.dp)
+                CoinMeter(home.fraction, size = 132.dp, liquid = true)
                 Spacer(Modifier.width(18.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(home.cycleLabel, style = NummusType.label, color = c.onPrimaryMuted)

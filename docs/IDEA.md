@@ -377,7 +377,7 @@ Entries from widgets follow the same rules as any other entry and sync the same 
    - People already using the app see this screen once, on their next launch, if the lock is off.
    - Failed attempts, lockouts and a forgotten phone PIN are handled by the phone itself.
 2. **Home dashboard**
-   - Big remaining % for the current cycle (or the in-debt amount)
+   - Big remaining % for the current cycle (or the in-debt amount), shown as **liquid in the coin**: gold filling the share left (by area). It stays level as the phone turns, sways and settles when moved, and ripples when shaken. Overspent: red liquid, as much as the share overspent (a thin layer at least). The motion sensor runs only while Home is open; with animations turned off in the phone's settings the coin stays still and level.
    - Pool, spent, committed and days left in the cycle
    - Where it went: one bar per category, salary and card spends (see 4.16)
    - **Abroad:** a card with what's left in the local currency (see 4.11)
