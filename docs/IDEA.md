@@ -117,7 +117,7 @@ For people who don't want to enter a salary or salary day and only want to see w
 - **What counts as spent:** every expense counts in the month it happened, including credit card spends. A card bill payment does **not** count, because those spends were already counted when the card was swiped. Refunds reduce what was spent.
 - **Home** shows, for this month:
   - total spent, and money in (income) if any
-  - the breakdown by category, and card spends
+  - where it went, one bar per category (4.16), and card spends
   - how it compares with last month
 - **Optional monthly limit:**
   - The user can set a monthly limit (for example ₹20,000), change it or remove it at any time in Settings.
@@ -305,6 +305,23 @@ The app isn't on the Play Store for now: each version is published as a **releas
 - The release key must stay backed up somewhere safe: without it, no update can ever install over the app again.
 
 **About page changes:** "What leaves your phone" gains the GitHub check, and the update permission is explained in the App updates section.
+
+### 4.16 Where it went: one bar per category
+
+Home's "Where it went" lists **every category** with spending this cycle, one line each. There is no "N more".
+
+- **Each line:** the category's colour dot and name, the amount and its percentage, and a bar under them.
+- **What 100% means:**
+  - Salary mode: this cycle's pool (salary plus any extra income), the same pool the coin uses. Rent of ₹20,000 out of ₹1,00,000 fills 20% of its bar.
+  - Tracking mode: the monthly limit, when one is set. Without a limit, each category's share of what was spent.
+- **Quarter marks:** faint marks at 25%, 50% and 75% split each bar into four parts.
+- **Order:** the categories used **most often** this cycle come first (daily food, groceries, travel). Once-a-month ones such as rent, SIP or an EMI sink to the bottom, even when they are the biggest. When two have the same count, the bigger amount goes first.
+- **Total line** at the top, with the same bar: everything spent against the pool. It can go past 100% (102%, 105%, 110%). The part past 100% is red, with "₹X over salary" (or "over the limit").
+- **Over salary, per category:** spends are added up in date order. Once the total passes 100%, the money spent after that point shows as a red end on that category's bar, with "₹X over". This shows which categories took the cycle into debt. A single category above 100% fills its bar and shows the real figure, e.g. "112%".
+- **What counts:** card spends count, as before; card bill payments don't (those spends were already counted). Refunds lower the category.
+- Nothing spent yet: the line "Nothing spent yet this cycle" stays as it is.
+
+**Cards page:** "By category" uses the same lines, with 100% being everything spent on cards this cycle. It has no Total line and no red part.
 
 ## 5. Logging an entry
 

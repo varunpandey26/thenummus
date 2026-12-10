@@ -24,8 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.thenummus.app.data.ai.DailySummary
-import com.thenummus.app.ui.components.BarSegment
-import com.thenummus.app.ui.components.CategoryBreakdown
 import com.thenummus.app.ui.components.CoinMark
 import com.thenummus.app.ui.components.CoinMeter
 import com.thenummus.app.ui.components.HeaderFigure
@@ -40,7 +38,6 @@ import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
-import com.thenummus.app.ui.theme.categoryColor
 
 /** Home in tracking mode: what this month has cost so far, against the limit if there is one. */
 @Composable
@@ -119,10 +116,10 @@ internal fun TrackingHome(
 
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Text("Where it went", style = NummusType.title, color = c.ink)
-                if (home.categories.isEmpty()) {
+                if (home.whereItWent.isEmpty) {
                     Text("Nothing spent yet this month. Tap the gold + to log your first spend.", style = NummusType.body, color = c.muted)
                 } else {
-                    CategoryBreakdown(home.categories.map { BarSegment(it.label, it.amount, categoryColor(it.colorIndex)) })
+                    WhereItWentList(home.whereItWent, overWhat = "the limit")
                 }
             }
 

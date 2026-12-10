@@ -9,10 +9,7 @@ import com.thenummus.app.ui.format.dayMonth
 import com.thenummus.app.ui.history.HistoryRow
 import com.thenummus.app.ui.history.HistoryUi
 import com.thenummus.app.ui.history.RowDescriber
-import com.thenummus.app.ui.home.CATEGORY_SLICES
-import com.thenummus.app.ui.home.CategorySlice
-import com.thenummus.app.ui.home.categorySlices
-import com.thenummus.app.ui.home.foldedTo
+import com.thenummus.app.ui.home.WhereItWent
 
 /**
  * The Card dashboard: what went on credit cards this cycle. Card spends sit apart from the
@@ -24,7 +21,8 @@ data class CardsUi(
     val cardSpent: Money,
     val billsPaid: Money,
     val refundsToCard: Money,
-    val categories: List<CategorySlice>,
+    /** By category, 100% being everything spent on cards. */
+    val categories: WhereItWent,
     /** Card spends, refunds to cards and bill payments, newest first. */
     val rows: List<HistoryRow>,
     /** Tracking mode: card spends count as spending, and bills don't. */
@@ -48,12 +46,6 @@ data class CardsUi(
             val spends = cardEntries.filter { it.value.type == EntryType.EXPENSE }.map { it.value.amount }.sum()
             val refunds = cardEntries.filter { it.value.type == EntryType.REFUND }.map { it.value.amount }.sum()
 
-            val byCategory = linkedMapOf<String?, Money>()
-            for ((_, e) in cardEntries) {
-                val signed = if (e.type == EntryType.REFUND) -e.amount else e.amount
-                byCategory[e.categoryId] = (byCategory[e.categoryId] ?: Money.ZERO) + signed
-            }
-
             val describe = RowDescriber(data)
             val rows = (cardEntries + bills)
                 .sortedWith(compareByDescending<IndexedValue<Entry>> { it.value.date }.thenByDescending { it.index })
@@ -68,7 +60,7 @@ data class CardsUi(
                 cardSpent = spends - refunds,
                 billsPaid = bills.map { it.value.amount }.sum(),
                 refundsToCard = refunds,
-                categories = categorySlices(byCategory, data.profile.categories).foldedTo(CATEGORY_SLICES),
+                categories = WhereItWent.from(cardEntries.map { it.value }, data.profile.categories, base = null, trackOver = false),
                 rows = rows,
                 isTracking = data.isTracking,
             )

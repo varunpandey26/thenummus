@@ -136,40 +136,6 @@ fun StatTile(label: String, amount: Money, kind: TileKind, modifier: Modifier = 
     }
 }
 
-data class BarSegment(val label: String, val amount: Money, val color: Color)
-
-/** Stacked bar of category spend, with a two-column legend below. */
-@Composable
-fun CategoryBreakdown(segments: List<BarSegment>, modifier: Modifier = Modifier) {
-    val total = segments.sumOf { it.amount.paise.coerceAtLeast(0) }.coerceAtLeast(1)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(8.dp)),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            segments.filter { it.amount.isPositive }.forEach {
-                Box(Modifier.weight(it.amount.paise.toFloat() / total).height(16.dp).background(it.color))
-            }
-        }
-        segments.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                pair.forEach { LegendItem(it, Modifier.weight(1f)) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun LegendItem(segment: BarSegment, modifier: Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(segment.color))
-        Spacer(Modifier.width(8.dp))
-        Text(segment.label, style = NummusType.chip.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = Nummus.colors.ink, maxLines = 1, modifier = Modifier.weight(1f))
-        Text(segment.amount.formatMoney(), style = NummusType.chip.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), color = Nummus.colors.ink)
-    }
-}
-
 /** A selectable chip for payment methods and categories. */
 @Composable
 fun ChoiceChip(

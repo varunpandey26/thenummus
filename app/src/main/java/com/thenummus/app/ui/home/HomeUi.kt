@@ -25,8 +25,7 @@ data class HomeUi(
     val daysLeft: Long,
     val overspent: Money,
     val nextReset: LocalDate,
-    val categories: List<CategorySlice>,
-    val categoryTotal: Money,
+    val whereItWent: WhereItWent,
     val cardSpent: Money,
     val savings: Money,
     val debt: Money,
@@ -34,14 +33,10 @@ data class HomeUi(
     val isOverspent: Boolean get() = overspent.isPositive
 
     companion object {
-        const val MAX_SLICES = CATEGORY_SLICES
-
         fun from(data: FinanceData, today: LocalDate): HomeUi {
             val s = data.summary()
             val cycle = data.currentCycle
-            val slices = categorySlices(s.byCategory, data.profile.categories)
-
-
+            val inCycle = data.entries.filter { it.date in cycle }
             return HomeUi(
                 cycleLabel = "${cycle.start.monthName()} · ${cycle.start.dayMonth()} – ${cycle.end.dayMonth()}",
                 fraction = s.remainingFraction,
@@ -53,8 +48,7 @@ data class HomeUi(
                 daysLeft = cycle.daysLeft(today),
                 overspent = s.overspent,
                 nextReset = cycle.end.plusDays(1),
-                categories = slices.foldedTo(MAX_SLICES),
-                categoryTotal = Money(slices.sumOf { it.amount.paise }),
+                whereItWent = WhereItWent.from(inCycle, data.profile.categories, s.pool, trackOver = true),
                 cardSpent = s.cardSpent,
                 savings = data.balances.savings,
                 debt = data.balances.debt,
@@ -77,7 +71,7 @@ data class TrackingHomeUi(
     val left: Money?,
     val overBy: Money,
     val nextMonth: LocalDate,
-    val categories: List<CategorySlice>,
+    val whereItWent: WhereItWent,
     val cardSpent: Money,
 ) {
     val isOverLimit: Boolean get() = overBy.isPositive
@@ -100,7 +94,10 @@ data class TrackingHomeUi(
                 left = s.left,
                 overBy = s.overBy,
                 nextMonth = month.end.plusDays(1),
-                categories = categorySlices(s.totals.byCategory, data.profile.categories).foldedTo(CATEGORY_SLICES),
+                whereItWent = WhereItWent.from(
+                    data.entries.filter { !it.date.isBefore(month.start) && !it.date.isAfter(month.end) },
+                    data.profile.categories, s.limit, trackOver = s.limit != null,
+                ),
                 cardSpent = s.totals.cardSpent,
             )
         }
@@ -135,8 +132,6 @@ data class ComingUpItem(
     }
 }
 
-const val CATEGORY_SLICES = 5
-
 /** Positive category totals as slices, biggest first. Colour follows the category's list position. */
 fun categorySlices(byCategory: Map<String?, Money>, categories: List<Category>): List<CategorySlice> =
     byCategory
@@ -147,9 +142,3 @@ fun categorySlices(byCategory: Map<String?, Money>, categories: List<Category>):
         }
         .sortedByDescending { it.amount }
 
-/** Keeps the biggest [max] − 1 slices and folds the rest into one "N more" slice. */
-fun List<CategorySlice>.foldedTo(max: Int): List<CategorySlice> =
-    if (size <= max) this else {
-        val rest = drop(max - 1)
-        take(max - 1) + CategorySlice("${rest.size} more", Money(rest.sumOf { it.amount.paise }), -1)
-    }

@@ -47,7 +47,7 @@ class CardsUiTest {
         assertEquals(rs(2_000), ui.billsPaid)
         assertEquals(rs(450), ui.refundsToCard)
         assertEquals("1–31 Dec", ui.rangeLabel)
-        assertEquals(listOf("Personal" to rs(2_350), "Other" to rs(1_900)), ui.categories.map { it.label to it.amount })
+        assertEquals(listOf("Personal" to rs(2_350), "Other" to rs(1_900)), ui.categories.bars.map { it.label to it.amount })
     }
 
     @Test
@@ -68,6 +68,6 @@ class CardsUiTest {
         val ui = CardsUi.from(data(listOf(expense(300, d(2026, 12, 3)))))
         assertEquals(rs(0), ui.cardSpent)
         assertTrue(ui.rows.isEmpty())
-        assertTrue(ui.categories.isEmpty())
+        assertTrue(ui.categories.isEmpty)
     }
 }

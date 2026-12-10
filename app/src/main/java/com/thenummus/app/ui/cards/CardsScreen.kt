@@ -31,8 +31,6 @@ import androidx.lifecycle.viewModelScope
 import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
 import com.thenummus.app.domain.model.Money
-import com.thenummus.app.ui.components.BarSegment
-import com.thenummus.app.ui.components.CategoryBreakdown
 import com.thenummus.app.ui.components.IndigoHeader
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.format.formatMoney
@@ -40,7 +38,6 @@ import com.thenummus.app.ui.history.EntryRow
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.ui.theme.StatusBarIcons
-import com.thenummus.app.ui.theme.categoryColor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -93,10 +90,10 @@ fun CardsScreen(onEditEntry: (String) -> Unit, onOpenSettings: () -> Unit, viewM
                 Figure("Refunds to card", cards.refundsToCard, c.savingsText, Modifier.weight(1f))
             }
 
-            if (cards.categories.isNotEmpty()) {
+            if (!cards.categories.isEmpty) {
                 SurfaceCard(Modifier.fillMaxWidth()) {
                     Text("By category", style = NummusType.title, color = c.ink)
-                    CategoryBreakdown(cards.categories.map { BarSegment(it.label, it.amount, categoryColor(it.colorIndex)) })
+                    com.thenummus.app.ui.home.WhereItWentList(cards.categories, overWhat = "")
                 }
             }
 

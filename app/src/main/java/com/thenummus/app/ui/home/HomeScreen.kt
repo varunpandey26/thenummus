@@ -43,8 +43,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thenummus.app.data.ai.DailySummary
-import com.thenummus.app.ui.components.BarSegment
-import com.thenummus.app.ui.components.CategoryBreakdown
 import com.thenummus.app.ui.components.CoinMark
 import com.thenummus.app.ui.components.CoinMeter
 import com.thenummus.app.ui.components.HeaderFigure
@@ -61,7 +59,6 @@ import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.ui.theme.StatusBarIcons
-import com.thenummus.app.ui.theme.categoryColor
 
 @Composable
 fun HomeScreen(
@@ -141,17 +138,17 @@ fun HomeScreen(
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("Where it went", style = NummusType.title, color = c.ink, modifier = Modifier.weight(1f))
-                    if (home.categories.isNotEmpty()) {
-                        Text("${home.categoryTotal.formatMoney()} incl. cards", style = NummusType.chip, color = c.muted)
+                    if (!home.whereItWent.isEmpty) {
+                        Text("${home.whereItWent.total.formatMoney()} incl. cards", style = NummusType.chip, color = c.muted)
                     }
                 }
-                if (home.categories.isEmpty()) {
+                if (home.whereItWent.isEmpty) {
                     Text(
                         "Nothing spent yet this cycle. Tap the gold + to log your first spend.",
                         style = NummusType.body, color = c.muted,
                     )
                 } else {
-                    CategoryBreakdown(home.categories.map { BarSegment(it.label, it.amount, categoryColor(it.colorIndex)) })
+                    WhereItWentList(home.whereItWent, overWhat = "salary")
                 }
             }
 

@@ -41,13 +41,13 @@ class HomeUiTest {
         assertEquals(rs(50_000), ui.remaining)
         assertEquals(25L, ui.daysLeft)
         assertEquals(d(2027, 1, 1), ui.nextReset)
-        assertTrue(ui.categories.isEmpty())
+        assertTrue(ui.whereItWent.isEmpty)
         assertEquals(rs(1_200), ui.savings)
         assertFalse(ui.isOverspent)
     }
 
     @Test
-    fun `slices are sorted, keep their palette index, and include card spends`() {
+    fun `categories keep their palette index and include card spends`() {
         val ui = HomeUi.from(
             data(listOf(
                 expense(300, today, category = "home"),
@@ -56,23 +56,12 @@ class HomeUiTest {
             )),
             today,
         )
-        assertEquals(listOf("Food", "Travel", "Home"), ui.categories.map { it.label })
-        assertEquals(listOf(0, 2, 1), ui.categories.map { it.colorIndex })
-        assertEquals(rs(1_700), ui.categoryTotal)
+        assertEquals(listOf("Food", "Travel", "Home"), ui.whereItWent.bars.map { it.label })
+        assertEquals(listOf(0, 2, 1), ui.whereItWent.bars.map { it.colorIndex })
+        assertEquals(rs(1_700), ui.whereItWent.total)
+        assertEquals(rs(50_000), ui.whereItWent.base)
         assertEquals(rs(500), ui.cardSpent)
         assertEquals(rs(1_200), ui.spent)
-    }
-
-    @Test
-    fun `more than five categories fold the smallest into one slice`() {
-        val entries = categories.mapIndexed { i, c -> expense(100L * (i + 1), today, category = c.id) }
-        val ui = HomeUi.from(data(entries), today)
-        assertEquals(HomeUi.MAX_SLICES, ui.categories.size)
-        val rest = ui.categories.last()
-        assertEquals("3 more", rest.label)
-        assertEquals(-1, rest.colorIndex)
-        assertEquals(rs(300 + 200 + 100), rest.amount)
-        assertEquals(rs(2_800), ui.categoryTotal)
     }
 
     @Test
@@ -81,6 +70,42 @@ class HomeUiTest {
         assertTrue(ui.isOverspent)
         assertEquals(rs(2_000), ui.overspent)
         assertEquals(Money.ZERO, ui.remaining.coerceAtLeastZero())
+    }
+
+    @Test
+    fun `every category gets a line, most frequent first, with its share of the salary`() {
+        val entries = categories.mapIndexed { i, c -> expense(100L * (i + 1), today, category = c.id) } +
+            List(3) { expense(50, today, category = "misc") } +
+            expense(10_000, today, category = "home")
+        val w = HomeUi.from(data(entries), today).whereItWent
+        assertEquals(categories.size, w.bars.size)
+        assertEquals("Misc", w.bars.first().label)
+        assertEquals("Home", w.bars[1].label)
+        assertEquals(rs(10_200), w.bars[1].amount)
+        assertEquals("20%", w.percentText(w.bars[1].amount))
+        assertEquals("<1%", w.percentText(rs(100)))
+    }
+
+    @Test
+    fun `what is spent after the salary runs out is marked over, by category`() {
+        val ui = HomeUi.from(
+            data(listOf(
+                expense(45_000, d(2026, 12, 2), category = "home"),
+                expense(3_000, d(2026, 12, 3), category = "food"),
+                expense(4_000, d(2026, 12, 5), method = CARD, category = "travel"),
+                expense(1_000, d(2026, 12, 6), category = "food"),
+            )),
+            today,
+        )
+        val w = ui.whereItWent
+        assertTrue(w.showTotal)
+        assertEquals(rs(53_000), w.total)
+        assertEquals(rs(3_000), w.totalOver)
+        assertEquals("106%", w.percentText(w.total))
+        val over = w.bars.associate { it.label to it.over }
+        assertEquals(rs(0), over["Home"])
+        assertEquals(rs(2_000), over["Travel"])
+        assertEquals(rs(1_000), over["Food"])
     }
 
     private fun Money.coerceAtLeastZero() = if (isNegative) Money.ZERO else this

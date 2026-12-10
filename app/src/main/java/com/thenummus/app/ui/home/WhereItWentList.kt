@@ -1,0 +1,138 @@
+package com.thenummus.app.ui.home
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.thenummus.app.ui.format.formatMoney
+import com.thenummus.app.ui.theme.Nummus
+import com.thenummus.app.ui.theme.NummusType
+import com.thenummus.app.ui.theme.categoryColor
+
+/**
+ * "Where it went" (IDEA 4.16): a Total line when there is a salary or limit, then one line per
+ * category with its own bar against 100%. [overWhat] finishes "₹X over …" ("salary", "the limit").
+ */
+@Composable
+fun WhereItWentList(w: WhereItWent, overWhat: String, modifier: Modifier = Modifier) {
+    val c = Nummus.colors
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (w.showTotal && w.base != null) {
+            val over = w.totalOver
+            BarLine(
+                dot = null,
+                label = "Total",
+                value = "${w.total.formatMoney()} · ${w.percentText(w.total)}",
+                // Past 100%, the bar stretches to the total and 100% becomes a mark inside it.
+                normal = if (over.isPositive) w.base.paise.toDouble() / w.total.paise else w.fraction(w.total),
+                red = if (over.isPositive) over.paise.toDouble() / w.total.paise else 0.0,
+                fill = c.primary,
+                quarterOf = if (over.isPositive) w.base.paise.toDouble() / w.total.paise else 1.0,
+                note = if (over.isPositive) "${over.formatMoney()} over $overWhat" else null,
+                bold = true,
+            )
+        }
+        w.bars.forEach { bar ->
+            val color = categoryColor(bar.colorIndex)
+            val all = w.fraction(bar.amount)
+            val red = w.fraction(bar.over)
+            BarLine(
+                dot = color,
+                label = bar.label,
+                value = "${bar.amount.formatMoney()} · ${w.percentText(bar.amount)}",
+                normal = (all - red).coerceAtLeast(0.0),
+                red = red,
+                fill = color,
+                quarterOf = 1.0,
+                note = if (bar.over.isPositive) "${bar.over.formatMoney()} over" else null,
+                bold = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BarLine(
+    dot: Color?,
+    label: String,
+    value: String,
+    /** Width of the normal part, as a share of the bar (1 = full). */
+    normal: Double,
+    /** Width of the red part after it. */
+    red: Double,
+    fill: Color,
+    /** Where 100% sits in the bar (1 = the end); quarter marks are placed against it. */
+    quarterOf: Double,
+    note: String?,
+    bold: Boolean,
+) {
+    val c = Nummus.colors
+    Column(
+        Modifier.fillMaxWidth().semantics { contentDescription = listOfNotNull(label, value, note).joinToString(", ") },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (dot != null) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                label,
+                style = NummusType.chip.copy(fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.Medium),
+                color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(value, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = c.ink, maxLines = 1)
+        }
+        val track = c.divider
+        val gap = c.surface
+        val debt = c.debtText
+        Canvas(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp))) {
+            val w = size.width
+            val h = size.height
+            drawRect(track, size = Size(w, h))
+            val n = (normal.coerceIn(0.0, 1.0) * w).toFloat()
+            val r = (red.coerceIn(0.0, 1.0 - normal.coerceIn(0.0, 1.0)) * w).toFloat()
+            if (n > 0f) drawRect(fill, size = Size(n, h))
+            if (r > 0f) drawRect(debt, topLeft = Offset(n, 0f), size = Size(r, h))
+            // Four parts: thin gaps at 25%, 50% and 75% of 100%, and at 100% when the bar runs past it.
+            val marks = listOf(0.25, 0.5, 0.75).map { it * quarterOf } + if (quarterOf < 1.0) listOf(quarterOf) else emptyList()
+            val stroke = 2.dp.toPx()
+            for (m in marks) {
+                val x = (m * w).toFloat()
+                drawRect(gap, topLeft = Offset(x - stroke / 2, 0f), size = Size(stroke, h))
+            }
+        }
+        if (note != null) {
+            Text(
+                note,
+                style = NummusType.chip.copy(fontWeight = FontWeight.Bold),
+                color = c.debtText,
+                modifier = Modifier.align(Alignment.End),
+            )
+        }
+    }
+}
+
