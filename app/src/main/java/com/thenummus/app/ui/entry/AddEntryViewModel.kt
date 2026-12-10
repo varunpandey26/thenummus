@@ -166,7 +166,8 @@ class AddEntryViewModel @Inject constructor(
             form = f,
             methods = f.allowedMethods(methods),
             categories = data.profile.categories.mapIndexedNotNull { i, cat ->
-                if (cat.archived) null else CategoryOption(cat, i)
+                // A removed category still shows on the entry that uses it, so editing doesn't look uncategorised.
+                if (cat.archived && cat.id != original(data)?.categoryId) null else CategoryOption(cat, i)
             },
             // Tracking mode locks no month, so older spends can be added too.
             earliestDate = if (data.isTracking) trackingEarliest(data) else data.currentCycle.start,
@@ -188,7 +189,14 @@ class AddEntryViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private fun activeMethods(data: FinanceData) = data.profile.paymentMethods.filterNot { it.archived }
+    /** The entry being edited, as saved. */
+    private fun original(data: FinanceData) = editingId?.let { id -> data.entries.firstOrNull { it.id == id } }
+
+    /** Active methods, plus a removed one the edited entry was paid with, so it can still be saved as it was. */
+    private fun activeMethods(data: FinanceData): List<PaymentMethod> {
+        val own = original(data)?.paymentMethodId
+        return data.profile.paymentMethods.filter { !it.archived || it.id == own }
+    }
 
     /** The remaining % if this entry were saved now. */
     private fun preview(data: FinanceData, f: EntryForm): Double? {

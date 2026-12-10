@@ -86,6 +86,35 @@ class EditEntryViewModelTest {
     }
 
     @Test
+    fun `an entry whose category and method were removed still shows them and saves`() = runTest(dispatcher) {
+        val (repo, id) = repoWithOneSpend()
+        val old = repo.entries.single()
+        repo.updateProfile { p ->
+            p.copy(
+                categories = p.categories.map { if (it.id == old.categoryId) it.copy(archived = true) else it },
+                paymentMethods = p.paymentMethods.map { if (it.id == old.paymentMethodId) it.copy(archived = true) else it },
+            )
+        }
+        val vm = AddEntryViewModel(repo, clock, noRates(), atHome(), SavedStateHandle(mapOf(AddEntryViewModel.ENTRY_ID to id)))
+        val ui = vm.ui.first { it != null }!!
+        assertTrue(ui.categories.any { it.category.id == old.categoryId })
+        assertTrue(ui.methods.any { it.id == old.paymentMethodId })
+        assertTrue(ui.canSave)
+
+        vm.setNote("Still food")
+        vm.save()
+        vm.finished.first()
+        val saved = repo.entries.single()
+        assertEquals(old.categoryId, saved.categoryId)
+        assertEquals(old.paymentMethodId, saved.paymentMethodId)
+
+        // A new entry doesn't offer them.
+        val fresh = AddEntryViewModel(repo, clock, noRates(), atHome(), SavedStateHandle()).ui.first { it != null }!!
+        assertTrue(fresh.categories.none { it.category.id == old.categoryId })
+        assertTrue(fresh.methods.none { it.id == old.paymentMethodId })
+    }
+
+    @Test
     fun `delete removes the entry`() = runTest(dispatcher) {
         val (repo, id) = repoWithOneSpend()
         val vm = AddEntryViewModel(repo, clock, noRates(), atHome(), SavedStateHandle(mapOf(AddEntryViewModel.ENTRY_ID to id)))
