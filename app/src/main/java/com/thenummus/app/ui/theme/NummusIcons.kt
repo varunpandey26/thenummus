@@ -71,5 +71,10 @@ object NummusIcons {
         "M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7",
         "M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5",
     )
+    val Eye = stroke("Eye", "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", circle(12f, 12f, 3f))
+    val Bell = stroke("Bell", "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z", "M10 21h4")
+    val Theme = stroke("Theme", "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z")
+    val Grid = stroke("Grid", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z")
+    val Info = stroke("Info", circle(12f, 12f, 9f), "M12 11v5M12 7.5v.5")
     val TrendDown = stroke("TrendDown", "M3 7l6 6 4-4 8 8", "M21 11v6h-6")
 }

@@ -205,21 +205,20 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                 { SettingsSwitchRow("Show local currency while abroad", showAbroad, viewModel::setShowAbroadCard) },
             ))
 
-            GroupLabel("Money")
+            GroupLabel("Money", NummusIcons.Coins, "How you use the app, and the categories and payment methods you pick from when you log a spend.")
             SettingsGroup(listOf(
                 { SettingsRow("How you use it", s.modeLabel, nav.mode) },
                 { SettingsRow("Categories", s.categoryCount.toString(), nav.categories) },
                 { SettingsRow("Payment methods", s.methodCount.toString(), nav.paymentMethods) },
             ))
 
-            GroupLabel("Recurring & renewals")
+            GroupLabel(
+                "Recurring & renewals", NummusIcons.Repeat,
+                s.recurringNext ?: "Rent, gym, your bike's insurance and PUC, the next service: get a heads-up before each is due.",
+            )
             SettingsGroup(listOf(
                 { SettingsRow("Payments, insurance, renewals & services", s.recurringValue, nav.deductions) },
             ))
-            Text(
-                s.recurringNext ?: "Rent, gym, your bike's insurance and PUC, the next service: get a heads-up before each is due.",
-                style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
-            )
 
             SecurityGroup()
 
@@ -227,7 +226,11 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
 
             AppearanceGroup()
 
-            GroupLabel("Gemini AI")
+            GroupLabel(
+                "Gemini AI", NummusIcons.Sparkle,
+                if (ai.hasKey) "Once a day, yesterday's entries and your totals so far are sent to Gemini with your key to write a short summary. Importing sends the sheet's rows to Gemini to read them."
+                else "Optional. Add your own free key from Google AI Studio to get a short summary of yesterday on Home, and to import a spreadsheet you already keep.",
+            )
             SettingsGroup(
                 buildList {
                     add { SettingsRow("Gemini API key", if (ai.hasKey) "Added" else "Not set") { viewModel.clearKeyError(); editingKey = true } }
@@ -239,19 +242,14 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                     }
                 },
             )
-            Text(
-                if (ai.hasKey) "Once a day, yesterday's entries and your totals so far are sent to Gemini with your key to write a short summary. Importing sends the sheet's rows to Gemini to read them."
-                else "Optional. Add your own free key from Google AI Studio to get a short summary of yesterday on Home, and to import a spreadsheet you already keep.",
-                style = NummusType.label, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
-            )
 
-            GroupLabel("Data")
+            GroupLabel("Data", NummusIcons.Export, "Save all your entries as a spreadsheet (CSV), or one cycle's summary as a PDF.")
             SettingsGroup(listOf({ SettingsRow("Export", "CSV · PDF", nav.export) }))
 
-            GroupLabel("Widgets")
+            GroupLabel("Widgets", NummusIcons.Grid, "Log a spend from your home screen without opening the app. See the two widgets and how to add them.")
             SettingsGroup(listOf({ SettingsRow("Home-screen widgets", "$WIDGET_COUNT widgets", nav.widgets) }))
 
-            GroupLabel("About")
+            GroupLabel("About", NummusIcons.Info, "Why The Nummus exists, how it keeps your data private, and app updates.")
             SettingsGroup(listOf({ SettingsRow("About The Nummus", "Version ${com.thenummus.app.BuildConfig.VERSION_NAME}", nav.about) }))
         }
     }

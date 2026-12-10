@@ -110,7 +110,11 @@ fun SecurityGroup(viewModel: AppLockViewModel = hiltViewModel()) {
     val message by lock.message.collectAsStateWithLifecycle()
     val available = authenticator.canAuthenticate()
 
-    GroupLabel("Security")
+    GroupLabel(
+        "Security", NummusIcons.Shield,
+        if (enabled) "Asks for your fingerprint, face, PIN or pattern when you open the app."
+        else "Ask for your phone's fingerprint, face, PIN or pattern when you open the app. The Nummus never stores a PIN.",
+    )
     SettingsGroup(listOf({
         SettingsSwitchRow("App lock", enabled) { on ->
             when {
@@ -119,15 +123,14 @@ fun SecurityGroup(viewModel: AppLockViewModel = hiltViewModel()) {
             }
         }
     }))
-    Text(
-        when {
-            message != null -> message!!
-            !available && enabled -> "Your phone has no screen lock, so app lock can't check it's you. Set one in your phone's settings."
-            !available -> "Set a screen lock (PIN, pattern or fingerprint) on your phone first."
-            enabled -> "Asks for your fingerprint, face, PIN or pattern when you open the app."
-            else -> "Ask for your phone's fingerprint, face, PIN or pattern when you open the app. The Nummus never stores a PIN."
-        },
-        style = NummusType.label, color = if (message != null) c.debtText else c.muted,
-        modifier = Modifier.padding(horizontal = 4.dp),
-    )
+    // Only something to act on stays under the group; the explanation is behind the eye.
+    val warning = when {
+        message != null -> message
+        !available && enabled -> "Your phone has no screen lock, so app lock can't check it's you. Set one in your phone's settings."
+        !available -> "Set a screen lock (PIN, pattern or fingerprint) on your phone first."
+        else -> null
+    }
+    if (warning != null) {
+        Text(warning, style = NummusType.label, color = c.debtText, modifier = Modifier.padding(horizontal = 4.dp))
+    }
 }

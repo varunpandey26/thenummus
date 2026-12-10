@@ -38,6 +38,7 @@ import com.thenummus.app.data.device.DeviceSettings
 import com.thenummus.app.data.json.Appearance
 import com.thenummus.app.data.json.DeviceFile
 import com.thenummus.app.ui.theme.Nummus
+import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.work.Reminders
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -66,7 +67,7 @@ class ReminderViewModel @Inject constructor(
 fun AppearanceGroup(viewModel: ReminderViewModel = hiltViewModel()) {
     val s by viewModel.state.collectAsStateWithLifecycle()
     var choosing by rememberSaveable { mutableStateOf(false) }
-    GroupLabel("Appearance")
+    GroupLabel("Appearance", NummusIcons.Theme, "Light, dark, or follow your phone's setting.")
     SettingsGroup(listOf({ SettingsRow("Theme", Appearance.label(s.appearance)) { choosing = true } }))
     if (choosing) {
         ChoiceDialog(
@@ -131,7 +132,15 @@ fun ReminderGroup(viewModel: ReminderViewModel = hiltViewModel()) {
     }
 
     val anyOn = s.dailyReminder || s.deductionAlerts
-    GroupLabel("Reminders")
+    GroupLabel(
+        "Reminders", NummusIcons.Bell,
+        when {
+            s.dailyReminder && s.deductionAlerts -> "At $time: a nudge to log the day's spends, and a heads-up before fixed deductions, payments, insurance, renewals and services are due."
+            s.dailyReminder -> "A nudge at $time to log the day's spends."
+            s.deductionAlerts -> "A heads-up at $time before fixed deductions, payments, insurance, renewals and services are due."
+            else -> "An evening nudge to log your spends, and a heads-up before things you keep track of are due. Amounts are hidden on the lock screen."
+        },
+    )
     SettingsGroup(
         buildList {
             add {
@@ -157,17 +166,9 @@ fun ReminderGroup(viewModel: ReminderViewModel = hiltViewModel()) {
             }
         },
     )
-    Text(
-        when {
-            blocked && (anyOn || denied) -> "Notifications are off for The Nummus, so reminders can't show. Allow them in your phone's settings."
-            s.dailyReminder && s.deductionAlerts -> "At $time: a nudge to log the day's spends, and a heads-up before fixed deductions, payments, insurance, renewals and services are due."
-            s.dailyReminder -> "A nudge at $time to log the day's spends."
-            s.deductionAlerts -> "A heads-up at $time before fixed deductions, payments, insurance, renewals and services are due."
-            else -> "An evening nudge to log your spends, and a heads-up before things you keep track of are due. Amounts are hidden on the lock screen."
-        },
-        style = NummusType.label, color = if (blocked && (anyOn || denied)) c.debtText else c.muted,
-        modifier = Modifier.padding(horizontal = 4.dp),
-    )
+    if (blocked && (anyOn || denied)) {
+        Text("Notifications are off for The Nummus, so reminders can't show. Allow them in your phone's settings.", style = NummusType.label, color = c.debtText, modifier = Modifier.padding(horizontal = 4.dp))
+    }
 
     if (pickingTime) {
         val picker = rememberTimePickerState(s.reminderMinutes / 60, s.reminderMinutes % 60, is24Hour)

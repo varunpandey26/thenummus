@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -44,15 +45,41 @@ import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
+import kotlinx.coroutines.launch
 
-/** A small caps heading above a group of settings. */
+/**
+ * A small caps heading above a group of settings, with an optional quiet [icon] before it and an
+ * eye at the far end that shows [info] in a tooltip (so the explanation doesn't sit under the group).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun GroupLabel(text: String) {
-    Text(
-        text.uppercase(), style = NummusType.label.copy(fontWeight = FontWeight.Bold), color = Nummus.colors.muted,
-        // Clear space above, so a heading reads as the start of a new group, not the end of the last note.
-        modifier = Modifier.padding(start = 4.dp, top = 14.dp),
-    )
+fun GroupLabel(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, info: String? = null) {
+    val c = Nummus.colors
+    // Clear space above, so a heading reads as the start of a new group, not the end of the last group.
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 14.dp).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) {
+            Icon(icon, null, tint = c.muted, modifier = Modifier.size(14.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+        }
+        Text(text.uppercase(), style = NummusType.label.copy(fontWeight = FontWeight.Bold), color = c.muted, modifier = Modifier.weight(1f))
+        if (info != null) {
+            val tip = androidx.compose.material3.rememberTooltipState(isPersistent = true)
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            androidx.compose.material3.TooltipBox(
+                positionProvider = androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                tooltip = { PlainTooltip { Text(info, style = NummusType.label) } },
+                state = tip,
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(32.dp).clip(RoundedCornerShape(10.dp))
+                        .clickable(role = Role.Button, onClickLabel = "Show what this is") { scope.launch { tip.show() } },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(NummusIcons.Eye, "About ", tint = c.muted, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+    }
 }
 
 /** A white card of rows separated by hairlines. */
