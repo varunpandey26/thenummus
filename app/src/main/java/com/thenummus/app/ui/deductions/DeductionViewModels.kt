@@ -14,8 +14,8 @@ import com.thenummus.app.domain.model.PaymentMethod
 import com.thenummus.app.domain.model.RecurringItem
 import com.thenummus.app.domain.model.RecurringKind
 import com.thenummus.app.ui.entry.CategoryOption
-import com.thenummus.app.ui.format.parseRupees
-import com.thenummus.app.ui.format.toPlainRupees
+import com.thenummus.app.ui.format.parseAmount
+import com.thenummus.app.ui.format.toPlainAmount
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,7 +78,7 @@ data class RecurringForm(
 
     val amountNeeded: Boolean get() = kind == RecurringKind.PAYMENT || kind == RecurringKind.INSURANCE
 
-    val amount: Money? get() = parseRupees(amountText)
+    val amount: Money? get() = parseAmount(amountText)
 
     val isValid: Boolean
         get() {
@@ -131,7 +131,7 @@ class DeductionEditViewModel @Inject constructor(
                 deduction != null -> RecurringForm(
                     name = deduction.name,
                     group = deduction.group.orEmpty(),
-                    amountText = deduction.amount.toPlainRupees(),
+                    amountText = deduction.amount.toPlainAmount(),
                     day = deduction.dayOfMonth,
                     nextDate = nextOnDay(deduction.dayOfMonth, today()),
                     categoryId = deduction.categoryId,
@@ -145,7 +145,7 @@ class DeductionEditViewModel @Inject constructor(
                         kind = item.kind,
                         name = item.name,
                         group = item.group.orEmpty(),
-                        amountText = item.amount?.toPlainRupees().orEmpty(),
+                        amountText = item.amount?.toPlainAmount().orEmpty(),
                         everyMonths = item.everyMonths,
                         custom = custom,
                         customText = if (!custom) "" else if (years) "${item.everyMonths / 12}" else "${item.everyMonths}",
@@ -271,13 +271,13 @@ class DeductionEditViewModel @Inject constructor(
     /** Marks the saved item done; the screen stays open showing the new date. */
     fun markDone(doneOn: LocalDate, amountText: String, next: LocalDate, note: String, coverStart: LocalDate?, onDone: () -> Unit) {
         val id = editingId ?: return
-        val amount = parseRupees(amountText)
+        val amount = parseAmount(amountText)
         status.value = true to null
         viewModelScope.launch {
             runCatching { repository.markRecurringDone(id, doneOn, amount, next, note, coverStart) }
                 .onSuccess {
                     status.value = false to null
-                    form.update { it.copy(nextDate = next, amountText = amount?.toPlainRupees() ?: it.amountText, coverStart = coverStart ?: it.coverStart) }
+                    form.update { it.copy(nextDate = next, amountText = amount?.toPlainAmount() ?: it.amountText, coverStart = coverStart ?: it.coverStart) }
                     onDone()
                 }
                 .onFailure { status.value = false to (it.message ?: "Couldn't save. Try again.") }

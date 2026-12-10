@@ -1,5 +1,6 @@
 package com.thenummus.app.ui.home
 
+import com.thenummus.app.domain.HomeCurrency
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -55,7 +56,7 @@ import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.Tab
 import com.thenummus.app.ui.components.TileKind
 import com.thenummus.app.ui.format.dayMonth
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
@@ -91,20 +92,20 @@ fun HomeScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(home.cycleLabel, style = NummusType.label, color = c.onPrimaryMuted)
                     if (home.isOverspent) {
-                        Text("${home.overspent.formatRupees()} over", style = NummusType.amountLarge, color = Color(0xFFFFC2A8))
-                        Text("spent ${home.spent.formatRupees()} of ${home.pool.formatRupees()}", style = NummusType.body, color = c.onPrimaryMuted)
+                        Text("${home.overspent.formatMoney()} over", style = NummusType.amountLarge, color = Color(0xFFFFC2A8))
+                        Text("spent ${home.spent.formatMoney()} of ${home.pool.formatMoney()}", style = NummusType.body, color = c.onPrimaryMuted)
                     } else {
-                        Text(home.remaining.formatRupees(), style = NummusType.amountLarge, color = Color.White)
-                        Text("left of ${home.pool.formatRupees()}", style = NummusType.body, color = c.onPrimaryMuted)
+                        Text(home.remaining.formatMoney(), style = NummusType.amountLarge, color = Color.White)
+                        Text("left of ${home.pool.formatMoney()}", style = NummusType.body, color = c.onPrimaryMuted)
                         if (home.extraIncome.isPositive) {
-                            Text("incl. ${home.extraIncome.formatRupees()} extra", style = NummusType.label, color = c.onPrimaryMuted)
+                            Text("incl. ${home.extraIncome.formatMoney()} extra", style = NummusType.label, color = c.onPrimaryMuted)
                         }
                     }
                 }
             }
             HeaderStrip {
-                HeaderFigure("Spent", home.spent.formatRupees())
-                HeaderFigure("Still due", home.committed.formatRupees(), valueColor = if (home.committed.isPositive) c.gold else Color.White)
+                HeaderFigure("Spent", home.spent.formatMoney())
+                HeaderFigure("Still due", home.committed.formatMoney(), valueColor = if (home.committed.isPositive) c.gold else Color.White)
                 HeaderFigure("Days left", home.daysLeft.toString())
             }
         }
@@ -120,7 +121,7 @@ fun HomeScreen(
                 ) {
                     Icon(NummusIcons.Alert, null, tint = c.debtText, modifier = Modifier.size(22.dp))
                     Text(
-                        "If nothing changes, ${home.overspent.formatRupees()} moves to Debt on ${home.nextReset.dayMonth()}. Your next cycle still starts at 100%.",
+                        "If nothing changes, ${home.overspent.formatMoney()} moves to Debt on ${home.nextReset.dayMonth()}. Your next cycle still starts at 100%.",
                         style = NummusType.body.copy(fontWeight = FontWeight.SemiBold),
                         color = c.debtText,
                     )
@@ -135,7 +136,7 @@ fun HomeScreen(
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("Where it went", style = NummusType.title, color = c.ink, modifier = Modifier.weight(1f))
                     if (home.categories.isNotEmpty()) {
-                        Text("${home.categoryTotal.formatRupees()} incl. cards", style = NummusType.chip, color = c.muted)
+                        Text("${home.categoryTotal.formatMoney()} incl. cards", style = NummusType.chip, color = c.muted)
                     }
                 }
                 if (home.categories.isEmpty()) {
@@ -231,7 +232,7 @@ private val SUMMARY_DAY = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENG
 /** Amounts (₹1,250) and percentages (89%) in bold, so the figures stand out as you skim. */
 internal fun highlightFigures(text: String, color: Color): AnnotatedString = buildAnnotatedString {
     var last = 0
-    for (m in FIGURE.findAll(text)) {
+    for (m in figurePattern(HomeCurrency.current.symbol).findAll(text)) {
         append(text, last, m.range.first)
         withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = color)) { append(m.value) }
         last = m.range.last + 1
@@ -239,4 +240,10 @@ internal fun highlightFigures(text: String, color: Color): AnnotatedString = bui
     append(text, last, text.length)
 }
 
-private val FIGURE = Regex("""[−-]?₹\s?\d+(,\d+)*(\.\d+)?|\d+(\.\d+)?%""")
+/** Rupee amounts as before, the home currency's symbol before or after a number, and percentages. */
+private fun figurePattern(symbol: String): Regex {
+    val number = """\d+([,.  ]\d+)*"""
+    val s = Regex.escape(symbol)
+    val rupee = Regex.escape("₹")
+    return Regex("""[−-]?(?:$rupee|$s)\s?$number|$number\s?$s|\d+(\.\d+)?%""")
+}

@@ -36,7 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.thenummus.app.domain.model.Money
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
@@ -132,7 +132,7 @@ fun StatTile(label: String, amount: Money, kind: TileKind, modifier: Modifier = 
     ) {
         Text(label, style = NummusType.label, color = labelColor)
         Spacer(Modifier.height(4.dp))
-        Text(amount.formatRupees(), style = NummusType.amount, color = valueColor, maxLines = 1)
+        Text(amount.formatMoney(), style = NummusType.amount, color = valueColor, maxLines = 1)
     }
 }
 
@@ -166,7 +166,7 @@ private fun LegendItem(segment: BarSegment, modifier: Modifier) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(segment.color))
         Spacer(Modifier.width(8.dp))
         Text(segment.label, style = NummusType.chip.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = Nummus.colors.ink, maxLines = 1, modifier = Modifier.weight(1f))
-        Text(segment.amount.formatRupees(), style = NummusType.chip.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), color = Nummus.colors.ink)
+        Text(segment.amount.formatMoney(), style = NummusType.chip.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), color = Nummus.colors.ink)
     }
 }
 

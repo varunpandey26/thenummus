@@ -1,5 +1,6 @@
 package com.thenummus.app.ui.onboarding
 
+import com.thenummus.app.domain.HomeCurrency
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,10 +54,11 @@ import com.thenummus.app.ui.account.SignInUi
 import com.thenummus.app.ui.account.SignInViewModel
 import com.thenummus.app.ui.account.rememberSignIn
 import com.thenummus.app.ui.components.CoinMark
+import com.thenummus.app.ui.components.CurrencyChip
 import com.thenummus.app.ui.components.NummusButton
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.format.dayMonth
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
@@ -115,6 +117,12 @@ private fun ModeScreen(onSalary: () -> Unit, viewModel: SetupViewModel = hiltVie
                 body = "No salary needed. See what you spend each month, where and how. Set a monthly limit if you like.",
                 selected = tracking, onClick = { tracking = true },
             )
+            if (tracking) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Your currency", style = NummusType.body, color = c.muted, modifier = Modifier.weight(1f))
+                    CurrencyChip(ui.currency, onPick = { viewModel.onCurrencyChange(it.code) })
+                }
+            }
             ui.error?.let { Text(it, style = NummusType.body, color = c.debtText) }
         }
         NummusButton(
@@ -270,9 +278,12 @@ private fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
             Text("This sets your 100%. You can change both later in Profile.", style = NummusType.body, color = c.muted)
 
             SurfaceCard(Modifier.fillMaxWidth(), padding = 18) {
-                Text("Monthly salary", style = NummusType.label, color = c.muted)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Monthly salary", style = NummusType.label, color = c.muted, modifier = Modifier.weight(1f))
+                    CurrencyChip(ui.currency, onPick = { viewModel.onCurrencyChange(it.code) })
+                }
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("₹", style = NummusType.amountLarge.copy(fontSize = 26.sp), color = c.muted)
+                    Text(ui.currency.symbol, style = NummusType.amountLarge.copy(fontSize = 26.sp), color = c.muted)
                     Spacer(Modifier.width(6.dp))
                     BasicTextField(
                         value = ui.salaryText,
@@ -281,7 +292,7 @@ private fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                         cursorBrush = SolidColor(c.primary),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Monthly salary in rupees" },
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Monthly salary in " + ui.currency.name },
                     )
                 }
                 Box(Modifier.fillMaxWidth().height(2.dp).background(c.primary))
@@ -302,7 +313,7 @@ private fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text("First cycle: ${p.start.dayMonth()} – ${p.end.dayMonth()}", style = NummusType.bodyStrong, color = c.ink)
-                        Text("${p.salary.formatRupees()} = 100%. Next reset ${p.end.plusDays(1).dayMonth()}.", style = NummusType.body, color = c.muted)
+                        Text("${p.salary.formatMoney(currency = ui.currency)} = 100%. Next reset ${p.end.plusDays(1).dayMonth()}.", style = NummusType.body, color = c.muted)
                     }
                 }
             }

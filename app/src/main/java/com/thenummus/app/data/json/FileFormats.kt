@@ -48,6 +48,8 @@ data class ProfileFile(
     val recurring: List<RecurringItemJson> = emptyList(),
     /** Which round of new default categories has been offered. Missing in older files: 0. */
     val defaultsVersion: Int = 0,
+    /** ISO code of the home currency. Missing in older files: rupees. */
+    val currency: String = "INR",
 )
 
 @Serializable

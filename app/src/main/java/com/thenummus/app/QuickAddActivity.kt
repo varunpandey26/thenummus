@@ -23,7 +23,7 @@ import com.thenummus.app.data.json.Appearance
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.ui.entry.AddEntryScreen
 import com.thenummus.app.ui.entry.AddEntryViewModel
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.ThenummusTheme
 import com.thenummus.app.widget.FormWidget
@@ -67,7 +67,7 @@ class QuickAddActivity : ComponentActivity() {
                         onDone = close,
                         sheet = true,
                         onSaved = { amount ->
-                            Toast.makeText(this@QuickAddActivity, "${amount.formatRupees()} added", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@QuickAddActivity, "${amount.formatMoney()} added", Toast.LENGTH_SHORT).show()
                             // Saved from the full-page widget's More: start that widget afresh.
                             if (widgetId != 0) lifecycleScope.launch { FormWidget.reset(applicationContext, widgetId) }
                         },

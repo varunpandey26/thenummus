@@ -23,7 +23,7 @@ import com.thenummus.app.domain.model.RecurringItem
 import com.thenummus.app.domain.model.RecurringKind
 import com.thenummus.app.domain.model.sum
 import com.thenummus.app.ui.format.dayMonth
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -66,7 +66,7 @@ object Reminders {
         if (due.isEmpty()) return null
         val publicText = "Something you keep track of is coming up."
         fun line(item: RecurringItem, days: Long): String {
-            val what = listOfNotNull(item.group, item.amount?.formatRupees()).joinToString(" · ")
+            val what = listOfNotNull(item.group, item.amount?.formatMoney()).joinToString(" · ")
             val whenText = when (days) {
                 0L -> "today"
                 1L -> "tomorrow"
@@ -77,7 +77,7 @@ object Reminders {
         if (due.size == 1) {
             val (item, days) = due.single()
             val title = "${item.name} ${dueWord(item)} ${if (days == 0L) "today" else if (days == 1L) "tomorrow" else "in $days days"}"
-            val text = listOfNotNull(if (days == 0L) "Today" else "On ${item.nextDate.dayMonth()}", item.group, item.amount?.formatRupees())
+            val text = listOfNotNull(if (days == 0L) "Today" else "On ${item.nextDate.dayMonth()}", item.group, item.amount?.formatMoney())
                 .joinToString(" · ") + ". Mark it done in the app once it's sorted."
             return ReminderNote(ID_RECURRING, CHANNEL_DEDUCTIONS, title, text, publicText)
         }
@@ -102,7 +102,7 @@ object Reminders {
             logged.isEmpty() -> ReminderNote(ID_DAILY, CHANNEL_DAILY, "Log today's spends", "Nothing logged today yet. It takes a few seconds.", publicText)
             else -> {
                 val count = "${logged.size} ${if (logged.size == 1) "entry" else "entries"} logged today"
-                val text = if (spent.isPositive) "$count, ${spent.formatRupees()} spent." else "$count."
+                val text = if (spent.isPositive) "$count, ${spent.formatMoney()} spent." else "$count."
                 ReminderNote(ID_DAILY, CHANNEL_DAILY, "Anything else today?", text, publicText)
             }
         }
@@ -124,18 +124,18 @@ object Reminders {
             val d = due.single()
             val method = d.paymentMethodId?.let { methods[it] }
             val text = if (method?.isCreditCard == true) {
-                "${d.amount.formatRupees()} goes on ${method.name} tomorrow."
+                "${d.amount.formatMoney()} goes on ${method.name} tomorrow."
             } else if (data.isTracking) {
-                "${d.amount.formatRupees()} is due tomorrow."
+                "${d.amount.formatMoney()} is due tomorrow."
             } else {
-                "${d.amount.formatRupees()} comes out of your salary tomorrow."
+                "${d.amount.formatMoney()} comes out of your salary tomorrow."
             }
             return ReminderNote(ID_DEDUCTIONS, CHANNEL_DEDUCTIONS, "${d.name} tomorrow", text, publicText)
         }
-        val list = due.joinToString(" · ") { "${it.name} ${it.amount.formatRupees()}" }
+        val list = due.joinToString(" · ") { "${it.name} ${it.amount.formatMoney()}" }
         return ReminderNote(
             ID_DEDUCTIONS, CHANNEL_DEDUCTIONS, "${due.size} fixed deductions tomorrow",
-            "$list (${due.map { it.amount }.sum().formatRupees()} in all)", publicText,
+            "$list (${due.map { it.amount }.sum().formatMoney()} in all)", publicText,
         )
     }
 

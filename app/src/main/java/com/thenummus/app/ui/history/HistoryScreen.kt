@@ -37,7 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thenummus.app.ui.components.IndigoHeader
 import com.thenummus.app.ui.components.SurfaceCard
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.CategoryPalette
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
@@ -158,9 +158,9 @@ private fun SummaryStrip(history: HistoryUi) {
                     val pct = (o.fraction * 100).roundToInt()
                     if (pct < 0) "${-pct}% over" to c.debtText else "$pct% left" to c.ink
                 }
-                is CycleOutcome.Saved -> "Saved ${o.amount.formatRupees()}" to c.savingsText
-                is CycleOutcome.Debt -> "${o.amount.formatRupees()} to debt" to c.debtText
-                is CycleOutcome.Imported -> "${o.spent.formatRupees()} spent" to c.ink
+                is CycleOutcome.Saved -> "Saved ${o.amount.formatMoney()}" to c.savingsText
+                is CycleOutcome.Debt -> "${o.amount.formatMoney()} to debt" to c.debtText
+                is CycleOutcome.Imported -> "${o.spent.formatMoney()} spent" to c.ink
             }
             Text(text, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = color)
         }
@@ -192,7 +192,7 @@ internal fun EntryRow(row: HistoryRow, onClick: () -> Unit) {
             }
         }
         Text(
-            row.signedAmount.formatRupees(showSign = true),
+            row.signedAmount.formatMoney(showSign = true),
             style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold),
             color = if (row.signedAmount.isPositive) c.savingsText else c.ink,
         )

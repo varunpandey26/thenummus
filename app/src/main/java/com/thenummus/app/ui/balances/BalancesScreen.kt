@@ -1,5 +1,6 @@
 package com.thenummus.app.ui.balances
 
+import com.thenummus.app.domain.HomeCurrency
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,9 +40,9 @@ import com.thenummus.app.ui.components.ButtonStyle
 import com.thenummus.app.ui.components.TitleHeader
 import com.thenummus.app.ui.components.NummusButton
 import com.thenummus.app.ui.components.SurfaceCard
-import com.thenummus.app.ui.format.formatRupees
-import com.thenummus.app.ui.format.parseRupees
-import com.thenummus.app.ui.format.toPlainRupees
+import com.thenummus.app.ui.format.formatMoney
+import com.thenummus.app.ui.format.parseAmount
+import com.thenummus.app.ui.format.toPlainAmount
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
@@ -114,8 +115,8 @@ fun BalancesScreen(onBack: () -> Unit, viewModel: BalancesViewModel = hiltViewMo
     moving?.let { kind ->
         AmountDialog(
             title = if (kind == BalanceMove.FromSavings) "Move savings to debt" else "Debt paid another way",
-            hint = if (kind == BalanceMove.FromSavings) "Up to ${b.maxFromSavings.formatRupees()}" else "Debt is ${b.debt.formatRupees()}",
-            initial = (if (kind == BalanceMove.FromSavings) b.maxFromSavings else b.debt).toPlainRupees(),
+            hint = if (kind == BalanceMove.FromSavings) "Up to ${b.maxFromSavings.formatMoney()}" else "Debt is ${b.debt.formatMoney()}",
+            initial = (if (kind == BalanceMove.FromSavings) b.maxFromSavings else b.debt).toPlainAmount(),
             error = error,
             onConfirm = { amount -> viewModel.move(kind, amount) { moving = null } },
             onDismiss = { moving = null },
@@ -127,7 +128,7 @@ fun BalancesScreen(onBack: () -> Unit, viewModel: BalancesViewModel = hiltViewMo
 private fun Total(label: String, amount: Money, note: String, bg: Color, fg: Color, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(20.dp)).background(bg).padding(14.dp)) {
         Text(label, style = NummusType.label.copy(fontWeight = FontWeight.Bold), color = fg)
-        Text(amount.formatRupees(), style = NummusType.heading.copy(fontSize = 26.sp), color = fg, modifier = Modifier.padding(top = 4.dp))
+        Text(amount.formatMoney(), style = NummusType.heading.copy(fontSize = 26.sp), color = fg, modifier = Modifier.padding(top = 4.dp))
         Text(note, style = NummusType.label.copy(fontWeight = FontWeight.SemiBold), color = fg)
     }
 }
@@ -179,7 +180,7 @@ private fun AmountDialog(
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("₹ ", style = NummusType.amount, color = c.muted)
+                    Text(HomeCurrency.current.symbol + " ", style = NummusType.amount, color = c.muted)
                     BasicTextField(
                         value = text,
                         onValueChange = { v -> text = v.filter { it.isDigit() || it == '.' || it == ',' } },
@@ -193,7 +194,7 @@ private fun AmountDialog(
                 error?.let { Text(it, style = NummusType.label, color = c.debtText) }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(parseRupees(text)) }) { Text("Save") } },
+        confirmButton = { TextButton(onClick = { onConfirm(parseAmount(text)) }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

@@ -30,7 +30,9 @@ One app module, with code grouped into three layers:
 - Files live in the app's private storage (`files/data/`). Code: `data/json/` for file formats, `data/FinanceRepository` for reads and writes.
 - Every file carries a `schemaVersion` so its format can change in later versions, plus `updatedAt` for sync.
 - The app loads all files into memory at launch. Each save writes a temporary file first, then swaps it in, so a crash mid-save can't corrupt the data.
-- **Money is stored as whole paise (`Long`)**, never as floating-point numbers.
+- **Money is stored as whole paise (`Long`)**, never as floating-point numbers. With another home currency the same field holds hundredths of that currency (cents); yen is shown rounded, and dinars keep 2 of their 3 decimals.
+- **Home currency** (IDEA 4.11): `Profile.currency`, an ISO code synced in `profile.json` (missing = `INR`). `FinanceRepository` sets `HomeCurrency.current` whenever data becomes Ready, and `formatMoney()` (formerly `formatRupees`) reads it: rupees in lakh grouping, others through the phone locale's `NumberFormat` with the symbol from `Currencies`. `parseAmount` accepts a decimal comma (1–2 digits after the last comma). `Currencies.MAIN` is the 20-currency list; any other ISO currency is described from `java.util.Currency`.
+- **Setup** picks the currency from `CountryDetector` (mobile network country, then SIM, then the phone's region; no permission), with a `CurrencyChip` to change it. AI prompts get `CoachContext.currencyNote()`; the CSV's amount column says the currency when it isn't rupees.
 
 ## Sign-in & backup
 - **Sign in with Google** through Android's Credential Manager.

@@ -1,12 +1,16 @@
 package com.thenummus.app.widget
 
 import com.thenummus.app.data.FinanceData
+import com.thenummus.app.domain.CurrencyInfo
+import com.thenummus.app.domain.HomeCurrency
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.PaymentMethod
 import com.thenummus.app.ui.entry.EntryChoices
 import com.thenummus.app.ui.entry.EntryForm
+import java.text.DecimalFormatSymbols
 import java.time.LocalDate
+import java.util.Locale
 
 /** The amount keypad on the full-page widget. Amounts are typed as plain rupees: "1250.5". */
 object Keypad {
@@ -35,15 +39,23 @@ object Keypad {
         }
     }
 
-    /** "1250.5" → "₹1,250.5", grouped the Indian way, keeping a trailing point while it's being typed. */
-    fun display(text: String): String {
-        if (text.isEmpty()) return "₹0"
+    /**
+     * "1250.5" → "₹1,250.5", keeping a trailing point while it's being typed. Rupees are grouped the
+     * Indian way; other home currencies use the phone region's separators ("€1.250,5" in Germany).
+     */
+    fun display(text: String, currency: CurrencyInfo = HomeCurrency.current, locale: Locale = Locale.getDefault()): String {
+        val inr = currency.code == "INR"
+        val symbols = DecimalFormatSymbols.getInstance(locale)
+        val groupSep = if (inr) ',' else symbols.groupingSeparator
+        val pointSep = if (inr) '.' else symbols.decimalSeparator
+        if (text.isEmpty()) return currency.symbol + "0"
         val whole = text.substringBefore('.').ifEmpty { "0" }
-        val grouped = if (whole.length <= 3) whole else {
-            val head = whole.dropLast(3)
-            head.reversed().chunked(2).joinToString(",").reversed() + "," + whole.takeLast(3)
+        val grouped = when {
+            whole.length <= 3 -> whole
+            inr -> whole.dropLast(3).reversed().chunked(2).joinToString(",").reversed() + "," + whole.takeLast(3)
+            else -> whole.reversed().chunked(3).joinToString(groupSep.toString()).reversed()
         }
-        return "₹" + grouped + if ('.' in text) "." + text.substringAfter('.') else ""
+        return currency.symbol + grouped + if ('.' in text) pointSep + text.substringAfter('.') else ""
     }
 }
 

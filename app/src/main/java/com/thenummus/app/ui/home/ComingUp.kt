@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.deductions.icon
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusType
 
@@ -55,7 +55,7 @@ internal fun ComingUpCard(items: List<ComingUpItem>, onOpen: (String?) -> Unit) 
                         Text(item.name, style = NummusType.bodyStrong, color = c.ink)
                         Text(item.detail, style = NummusType.label, color = if (item.overdue) c.debtText else c.muted)
                     }
-                    item.amount?.let { Text(it.formatRupees(), style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold), color = c.ink) }
+                    item.amount?.let { Text(it.formatMoney(), style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold), color = c.ink) }
                 }
             }
         }

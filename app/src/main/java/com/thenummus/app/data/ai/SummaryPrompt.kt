@@ -5,7 +5,7 @@ import com.thenummus.app.domain.CycleCalculator
 import com.thenummus.app.domain.TrackingCalculator
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.ui.format.dayMonth
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -34,7 +34,7 @@ object SummaryPrompt {
                 else -> "credit card bill payment"
             }
             listOfNotNull(
-                "- ${e.amount.formatRupees()} $kind",
+                "- ${e.amount.formatMoney()} $kind",
                 e.categoryId?.let { categories[it]?.name }?.let { "category: $it" },
                 method?.name?.let { "paid with: $it" },
                 e.note.takeIf { it.isNotBlank() }?.let { "note: \"$it\"" },
@@ -51,15 +51,15 @@ object SummaryPrompt {
         val pct = (s.remainingFraction * 100).roundToInt()
         val standing = if (day in cycle) {
             "After that day: ${if (pct >= 0) "$pct% of the cycle's money left" else "${-pct}% over budget"}, " +
-                "${s.remaining.formatRupees()} remaining of ${s.pool.formatRupees()}, " +
+                "${s.remaining.formatMoney()} remaining of ${s.pool.formatMoney()}, " +
                 "${cycle.daysLeft(day) - 1} days to go until the salary resets on ${cycle.end.plusDays(1).dayMonth()}. " +
-                "Card spends so far this cycle: ${s.cardSpent.formatRupees()} (tracked apart from the salary money)."
+                "Card spends so far this cycle: ${s.cardSpent.formatMoney()} (tracked apart from the salary money)."
         } else {
             "That day was the last of the previous salary cycle."
         }
 
         return """
-            You write the daily coach note in thenummus, a personal budgeting app for someone in India.
+            You write the daily coach note in thenummus, a personal budgeting app. ${CoachContext.currencyNote()}
             Their budget runs from one salary day to the next. Card spends are tracked apart from the
             salary money; paying the card bill is what counts against it.
 
@@ -88,13 +88,13 @@ object SummaryPrompt {
             val s = TrackingCalculator.summarize(month, upToDay, data.profile.paymentMethodsById, data.profile.fixedDeductions, limit)
             val days = month.daysLeft(day) - 1
             buildString {
-                append("Spent so far this month, up to that day: ${s.spent.formatRupees()}")
-                if (s.totals.cardSpent.isPositive) append(" (${s.totals.cardSpent.formatRupees()} of it on cards)")
+                append("Spent so far this month, up to that day: ${s.spent.formatMoney()}")
+                if (s.totals.cardSpent.isPositive) append(" (${s.totals.cardSpent.formatMoney()} of it on cards)")
                 append(". ")
                 when {
                     s.limit == null -> {}
-                    s.isOverLimit -> append("That's ${s.overBy.formatRupees()} over their ${s.limit.formatRupees()} monthly limit. ")
-                    else -> append("${s.left!!.formatRupees()} of their ${s.limit.formatRupees()} monthly limit is left (${((s.leftFraction ?: 0.0) * 100).roundToInt()}%). ")
+                    s.isOverLimit -> append("That's ${s.overBy.formatMoney()} over their ${s.limit.formatMoney()} monthly limit. ")
+                    else -> append("${s.left!!.formatMoney()} of their ${s.limit.formatMoney()} monthly limit is left (${((s.leftFraction ?: 0.0) * 100).roundToInt()}%). ")
                 }
                 append("$days days to go in ${month.start.month.name.lowercase().replaceFirstChar { it.uppercase() }}.")
             }
@@ -103,7 +103,7 @@ object SummaryPrompt {
         }
 
         return """
-            You write the daily coach note in thenummus, a personal spending tracker for someone in India.
+            You write the daily coach note in thenummus, a personal spending tracker. ${CoachContext.currencyNote()}
             They track what they spend each calendar month${if (limit != null) ", against a monthly limit they set" else ""}.
             Card spends count when the card is swiped; paying the card bill doesn't count again.
 

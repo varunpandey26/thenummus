@@ -1,28 +1,25 @@
 package com.thenummus.app.ui.format
 
+import com.thenummus.app.domain.CurrencyInfo
+import com.thenummus.app.domain.HomeCurrency
 import com.thenummus.app.domain.model.Money
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.DecimalFormat
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Currency
 import java.util.Locale
 import kotlin.math.abs
 
 /**
- * Indian-style grouping: 1,00,000. Paise are shown only when not zero.
- * `₹23,800`, `₹1,25,000.50`, `−₹640`.
+ * An amount in [currency] (the home currency unless given). Rupees use Indian grouping, 1,00,000;
+ * other currencies follow the phone's region (1.234,56 € on a German phone). Decimals are shown
+ * only when not zero. `₹23,800`, `₹1,25,000.50`, `−₹640`.
  */
-fun Money.formatRupees(showSign: Boolean = false): String {
-    val absPaise = abs(paise)
-    val rupees = absPaise / 100
-    val rest = absPaise % 100
-    val digits = rupees.toString()
-    val grouped = if (digits.length <= 3) {
-        digits
-    } else {
-        val last3 = digits.takeLast(3)
-        val head = digits.dropLast(3).reversed().chunked(2).joinToString(",").reversed()
-        "$head,$last3"
-    }
-    val body = if (rest == 0L) "₹$grouped" else "₹$grouped.%02d".format(rest)
+fun Money.formatMoney(showSign: Boolean = false, currency: CurrencyInfo = HomeCurrency.current): String {
+    val body = formatAbs(abs(paise), currency, Locale.getDefault())
     return when {
         paise < 0 -> "−$body"
         showSign && paise > 0 -> "+$body"
@@ -30,8 +27,41 @@ fun Money.formatRupees(showSign: Boolean = false): String {
     }
 }
 
+internal fun formatAbs(absPaise: Long, currency: CurrencyInfo, locale: Locale): String {
+    val whole = absPaise / 100
+    val rest = absPaise % 100
+    if (currency.code == "INR") {
+        val digits = whole.toString()
+        val grouped = if (digits.length <= 3) {
+            digits
+        } else {
+            val last3 = digits.takeLast(3)
+            val head = digits.dropLast(3).reversed().chunked(2).joinToString(",").reversed()
+            "$head,$last3"
+        }
+        return if (rest == 0L) "${currency.symbol}$grouped" else "${currency.symbol}$grouped.%02d".format(rest)
+    }
+    val fraction = if (rest != 0L) currency.shownDecimals else 0
+    val nf = (NumberFormat.getCurrencyInstance(locale) as? DecimalFormat) ?: DecimalFormat("¤#,##0.00")
+    runCatching { nf.currency = Currency.getInstance(currency.code) }
+    nf.decimalFormatSymbols = nf.decimalFormatSymbols.apply { currencySymbol = currency.symbol }
+    nf.minimumFractionDigits = fraction
+    nf.maximumFractionDigits = fraction
+    nf.roundingMode = RoundingMode.HALF_UP
+    val text = nf.format(BigDecimal.valueOf(absPaise, 2)).replace('-', ' ').trim()
+    // A letter code like "AED" reads better with a space before or after the number.
+    val sym = currency.symbol
+    return when {
+        sym.last().isLetter() && text.startsWith(sym) && text.getOrNull(sym.length)?.isDigit() == true ->
+            sym + " " + text.substring(sym.length)
+        sym.first().isLetter() && text.endsWith(sym) && text.getOrNull(text.length - sym.length - 1)?.isDigit() == true ->
+            text.dropLast(sym.length) + " " + sym
+        else -> text
+    }
+}
+
 /** The amount as the user would type it into a field: `640`, `125.5`, `125.05`. No sign. */
-fun Money.toPlainRupees(): String {
+fun Money.toPlainAmount(): String {
     val p = abs(paise)
     val rest = p % 100
     return when {
@@ -42,17 +72,40 @@ fun Money.toPlainRupees(): String {
 }
 
 /**
- * Reads what the user typed into an amount field: digits, optional commas, up to two decimals.
+ * Reads what the user typed into an amount field: digits, optional grouping, up to two decimals.
+ * A comma followed by only 1 or 2 digits at the end is a decimal comma ("12,5", as typed on many
+ * European phones); otherwise commas, dots before a later comma, and spaces are grouping.
  * Returns null for anything else, or for zero.
  */
-fun parseRupees(text: String): Money? {
-    val clean = text.replace(",", "").trim()
+fun parseAmount(text: String): Money? {
+    var clean = text.trim().replace(" ", "").replace(" ", "").replace(" ", "")
+    val lastComma = clean.lastIndexOf(',')
+    val lastDot = clean.lastIndexOf('.')
+    clean = if (lastComma > lastDot && clean.length - lastComma - 1 in 0..2) {
+        // Decimal comma: drop the dots (grouping) and make the comma a point.
+        clean.substring(0, lastComma).replace(".", "").replace(",", "") + "." + clean.substring(lastComma + 1)
+    } else {
+        clean.replace(",", "")
+    }
     if (!Regex("""\d{1,9}(\.\d{0,2})?""").matches(clean)) return null
     val parts = clean.split(".")
-    val rupees = parts[0].toLong()
-    val paise = parts.getOrNull(1)?.padEnd(2, '0')?.toLong() ?: 0L
-    val total = rupees * 100 + paise
+    val units = parts[0].toLong()
+    val hundredths = parts.getOrNull(1)?.padEnd(2, '0')?.toLong() ?: 0L
+    val total = units * 100 + hundredths
     return if (total > 0) Money(total) else null
+}
+
+/** Short enough to sit under a chart bar: "₹12k", "₹1.2L", "€800", "$1.5M". */
+fun Money.formatCompact(currency: CurrencyInfo = HomeCurrency.current): String {
+    val units = abs(paise) / 100
+    fun trimmed(v: Double) = if (v >= 10) Math.round(v).toString() else "%.1f".format(Locale.ENGLISH, v).removeSuffix(".0")
+    val s = currency.symbol
+    return when {
+        currency.code == "INR" && units >= 1_00_000 -> s + trimmed(units / 1_00_000.0) + "L"
+        units >= 1_000_000 -> s + trimmed(units / 1_000_000.0) + "M"
+        units >= 1_000 -> s + trimmed(units / 1_000.0) + "k"
+        else -> "$s$units"
+    }
 }
 
 private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)

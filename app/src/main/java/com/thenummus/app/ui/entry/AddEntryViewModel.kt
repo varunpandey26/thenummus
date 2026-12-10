@@ -8,7 +8,7 @@ import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
 import com.thenummus.app.domain.CycleCalculator
 import com.thenummus.app.domain.TrackingCalculator
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.format.monthName
 import kotlin.math.roundToInt
 import com.thenummus.app.domain.model.Category
@@ -16,7 +16,7 @@ import com.thenummus.app.domain.model.Entry
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.PaymentMethod
-import com.thenummus.app.ui.format.toPlainRupees
+import com.thenummus.app.ui.format.toPlainAmount
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,7 +93,7 @@ class AddEntryViewModel @Inject constructor(
         if (original != null) {
             form.value = EntryForm(
                 type = original.type,
-                amountText = original.amount.toPlainRupees(),
+                amountText = original.amount.toPlainAmount(),
                 paymentMethodId = original.paymentMethodId,
                 categoryId = original.categoryId,
                 date = original.date,
@@ -170,16 +170,16 @@ class AddEntryViewModel @Inject constructor(
         val before = summary(others)
         val after = summary(others + draft)
         if (f.type == EntryType.INCOME) {
-            return "Money in this month: ${before.totals.moneyIn.formatRupees()} → ${after.totals.moneyIn.formatRupees()}"
+            return "Money in this month: ${before.totals.moneyIn.formatMoney()} → ${after.totals.moneyIn.formatMoney()}"
         }
         val now = before.leftFraction
         val next = after.leftFraction
         return if (now != null && next != null) {
             val a = (now * 100).roundToInt()
             val b = (next * 100).roundToInt()
-            if (b < 0) "$a% → over the limit by ${after.overBy.formatRupees()}" else "$a% → $b% of your limit left"
+            if (b < 0) "$a% → over the limit by ${after.overBy.formatMoney()}" else "$a% → $b% of your limit left"
         } else {
-            "Spent this month: ${before.spent.formatRupees()} → ${after.spent.formatRupees()}"
+            "Spent this month: ${before.spent.formatMoney()} → ${after.spent.formatMoney()}"
         }
     }
 

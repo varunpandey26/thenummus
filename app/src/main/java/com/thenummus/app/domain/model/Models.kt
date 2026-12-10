@@ -61,6 +61,8 @@ data class Profile(
     val recurring: List<RecurringItem> = emptyList(),
     /** Which round of new default categories has been offered (see ProfileDefaults). */
     val defaultsVersion: Int = 0,
+    /** ISO code of the home currency: what the salary comes in and every amount is kept in. */
+    val currency: String = "INR",
 ) {
     init {
         require(salaryDay in 1..31) { "Salary day must be 1–31, was $salaryDay" }

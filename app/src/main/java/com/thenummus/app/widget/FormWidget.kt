@@ -58,7 +58,7 @@ import com.thenummus.app.R
 import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
 import com.thenummus.app.domain.model.EntryType
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.categoryColor
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -254,7 +254,7 @@ private fun Form(context: Context, w: WidgetForm, message: String?, messageOk: B
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    f.amount?.let { "Save ${it.formatRupees()}" } ?: "Save", maxLines = 1,
+                    f.amount?.let { "Save ${it.formatMoney()}" } ?: "Save", maxLines = 1,
                     style = TextStyle(color = W.onGold, fontSize = 15.sp, fontWeight = FontWeight.Bold),
                 )
             }
@@ -378,7 +378,7 @@ class SaveAction : ActionCallback {
                     // Saved: back to ₹0, keeping the type and method for the next one.
                     it.remove(AMOUNT)
                     it.remove(CATEGORY)
-                    it[MESSAGE] = "${amount!!.formatRupees()} added"
+                    it[MESSAGE] = "${amount!!.formatMoney()} added"
                     it[MESSAGE_OK] = true
                 } else {
                     it[MESSAGE] = problem

@@ -1,5 +1,6 @@
 package com.thenummus.app.ui.entry
 
+import com.thenummus.app.domain.HomeCurrency
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,7 +68,7 @@ import com.thenummus.app.ui.components.ChoiceChip
 import com.thenummus.app.ui.components.IconAction
 import com.thenummus.app.ui.components.NummusButton
 import com.thenummus.app.ui.format.dayMonth
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
@@ -163,7 +164,7 @@ fun AddEntryScreen(
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Amount", style = NummusType.label, color = c.muted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("₹", style = NummusType.display.copy(fontSize = 32.sp), color = c.muted)
+                    Text(HomeCurrency.current.symbol, style = NummusType.display.copy(fontSize = 32.sp), color = c.muted)
                     Spacer(Modifier.width(4.dp))
                     BasicTextField(
                         value = f.amountText,
@@ -172,7 +173,7 @@ fun AddEntryScreen(
                         cursorBrush = SolidColor(c.primary),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                         singleLine = true,
-                        modifier = Modifier.widthIn(min = 60.dp, max = 260.dp).focusRequester(amountFocus).semantics { contentDescription = "Amount in rupees" },
+                        modifier = Modifier.widthIn(min = 60.dp, max = 260.dp).focusRequester(amountFocus).semantics { contentDescription = "Amount in " + HomeCurrency.current.name },
                         decorationBox = { inner ->
                             if (f.amountText.isEmpty()) Text("0", style = NummusType.display.copy(fontSize = 52.sp), color = c.outline)
                             inner()
@@ -255,7 +256,7 @@ fun AddEntryScreen(
         }
 
         NummusButton(
-            text = if (state.isEditing) "Save changes" else f.amount?.let { "Save ${it.formatRupees()}" } ?: "Save",
+            text = if (state.isEditing) "Save changes" else f.amount?.let { "Save ${it.formatMoney()}" } ?: "Save",
             onClick = viewModel::save,
             modifier = Modifier.fillMaxWidth(),
             enabled = state.canSave,
@@ -266,7 +267,7 @@ fun AddEntryScreen(
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text("Delete this entry?") },
-            text = { Text("${f.amount?.formatRupees() ?: "It"} will be removed. This can't be undone.") },
+            text = { Text("${f.amount?.formatMoney() ?: "It"} will be removed. This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = { confirmingDelete = false; viewModel.delete() }) { Text("Delete", color = c.debtText) }
             },

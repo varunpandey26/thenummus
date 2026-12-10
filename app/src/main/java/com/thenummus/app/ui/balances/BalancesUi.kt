@@ -4,7 +4,7 @@ import com.thenummus.app.data.FinanceData
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.TransferKind
 import com.thenummus.app.ui.format.dayMonth
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.format.monthName
 import java.time.LocalDate
 
@@ -39,16 +39,16 @@ data class BalancesUi(
             val cycleEvents = results.map { r ->
                 val name = "${r.start.monthName()} cycle"
                 when {
-                    r.balance.isNegative -> BalanceEvent(r.end, name, "Overspent", "+${(-r.balance).formatRupees()} debt", BalanceEvent.Kind.Debt)
-                    else -> BalanceEvent(r.end, name, "Ended with money left", "+${r.balance.formatRupees()} savings", BalanceEvent.Kind.Savings)
+                    r.balance.isNegative -> BalanceEvent(r.end, name, "Overspent", "+${(-r.balance).formatMoney()} debt", BalanceEvent.Kind.Debt)
+                    else -> BalanceEvent(r.end, name, "Ended with money left", "+${r.balance.formatMoney()} savings", BalanceEvent.Kind.Savings)
                 }
             }
             val transferEvents = data.transfers.map { t ->
                 when (t.kind) {
                     TransferKind.SAVINGS_TO_DEBT ->
-                        BalanceEvent(t.date, "Savings → Debt", "Transfer · ${t.date.dayMonth()}", t.amount.formatRupees(), BalanceEvent.Kind.Transfer)
+                        BalanceEvent(t.date, "Savings → Debt", "Transfer · ${t.date.dayMonth()}", t.amount.formatMoney(), BalanceEvent.Kind.Transfer)
                     TransferKind.DEBT_REPAID ->
-                        BalanceEvent(t.date, "Debt paid", "Paid another way · ${t.date.dayMonth()}", "−${t.amount.formatRupees()} debt", BalanceEvent.Kind.Transfer)
+                        BalanceEvent(t.date, "Debt paid", "Paid another way · ${t.date.dayMonth()}", "−${t.amount.formatMoney()} debt", BalanceEvent.Kind.Transfer)
                 }
             }
 

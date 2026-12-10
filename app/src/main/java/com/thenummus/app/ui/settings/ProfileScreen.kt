@@ -1,5 +1,6 @@
 package com.thenummus.app.ui.settings
 
+import com.thenummus.app.domain.HomeCurrency
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,10 +44,10 @@ import com.thenummus.app.domain.model.Profile
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.TitleHeader
 import com.thenummus.app.ui.format.dayMonth
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.format.ordinal
-import com.thenummus.app.ui.format.parseRupees
-import com.thenummus.app.ui.format.toPlainRupees
+import com.thenummus.app.ui.format.parseAmount
+import com.thenummus.app.ui.format.toPlainAmount
 import com.thenummus.app.ui.onboarding.DayGrid
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
@@ -95,7 +96,7 @@ data class ProfileUi(
                 salary = data.profile.salary,
                 salaryDay = data.profile.salaryDay,
                 changeNote = "Changes start from your next cycle on ${cycle.end.plusDays(1).dayMonth()}. " +
-                    "This cycle keeps ${cycle.salary.formatRupees()} as its 100%.",
+                    "This cycle keeps ${cycle.salary.formatMoney()} as its 100%.",
                 extraIncome = s.extraIncome,
                 pool = s.pool,
             )
@@ -116,7 +117,7 @@ class ProfileViewModel @Inject constructor(
     val error: StateFlow<String?> = _error.asStateFlow()
 
     fun setSalary(text: String, onDone: () -> Unit) {
-        val amount = parseRupees(text) ?: run { _error.value = "Enter your monthly salary"; return }
+        val amount = parseAmount(text) ?: run { _error.value = "Enter your monthly salary"; return }
         save(onDone) { it.copy(salary = amount) }
     }
 
@@ -124,7 +125,7 @@ class ProfileViewModel @Inject constructor(
 
     /** Blank or zero removes the limit. */
     fun setLimit(text: String, onDone: () -> Unit) {
-        val amount = if (text.isBlank()) null else parseRupees(text) ?: run { _error.value = "Enter an amount, or leave it empty for no limit"; return }
+        val amount = if (text.isBlank()) null else parseAmount(text) ?: run { _error.value = "Enter an amount, or leave it empty for no limit"; return }
         viewModelScope.launch {
             runCatching { repository.setMonthlyLimit(amount) }
                 .onSuccess { _error.value = null; onDone() }
@@ -171,7 +172,7 @@ fun ProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel = hiltViewMode
                 Text("Monthly limit", style = NummusType.title, color = c.ink)
                 SurfaceCard(Modifier.fillMaxWidth(), padding = 0) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        BigRow("Spending limit each month", p.monthlyLimit?.formatRupees() ?: "Not set") { viewModel.clearError(); editingLimit = true }
+                        BigRow("Spending limit each month", p.monthlyLimit?.formatMoney() ?: "Not set") { viewModel.clearError(); editingLimit = true }
                     }
                 }
                 Text(
@@ -184,13 +185,13 @@ fun ProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel = hiltViewMode
                     SurfaceCard(Modifier.weight(1f), padding = 14) {
                         Column {
                             Text("Spent", style = NummusType.label.copy(fontWeight = FontWeight.SemiBold), color = c.muted)
-                            Text(p.monthSpent.formatRupees(), style = NummusType.amount, color = c.ink)
+                            Text(p.monthSpent.formatMoney(), style = NummusType.amount, color = c.ink)
                         }
                     }
                     SurfaceCard(Modifier.weight(1f), padding = 14) {
                         Column {
                             Text("Money in", style = NummusType.label.copy(fontWeight = FontWeight.SemiBold), color = c.muted)
-                            Text(p.extraIncome.formatRupees(showSign = true), style = NummusType.amount, color = c.savingsText)
+                            Text(p.extraIncome.formatMoney(showSign = true), style = NummusType.amount, color = c.savingsText)
                         }
                     }
                 }
@@ -198,7 +199,7 @@ fun ProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel = hiltViewMode
                 Text("Salary", style = NummusType.title, color = c.ink)
                 SurfaceCard(Modifier.fillMaxWidth(), padding = 0) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        BigRow("Monthly salary", p.salary.formatRupees()) { viewModel.clearError(); editingSalary = true }
+                        BigRow("Monthly salary", p.salary.formatMoney()) { viewModel.clearError(); editingSalary = true }
                         HorizontalDivider(color = c.divider)
                         BigRow("Salary day", "${ordinal(p.salaryDay)} of every month") { viewModel.clearError(); editingDay = true }
                     }
@@ -214,13 +215,13 @@ fun ProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel = hiltViewMode
                     SurfaceCard(Modifier.weight(1f), padding = 14) {
                         Column {
                             Text("Extra income", style = NummusType.label.copy(fontWeight = FontWeight.SemiBold), color = c.muted)
-                            Text(p.extraIncome.formatRupees(showSign = true), style = NummusType.amount, color = c.savingsText)
+                            Text(p.extraIncome.formatMoney(showSign = true), style = NummusType.amount, color = c.savingsText)
                         }
                     }
                     SurfaceCard(Modifier.weight(1f), padding = 14) {
                         Column {
                             Text("Pool", style = NummusType.label.copy(fontWeight = FontWeight.SemiBold), color = c.muted)
-                            Text(p.pool.formatRupees(), style = NummusType.amount, color = c.ink)
+                            Text(p.pool.formatMoney(), style = NummusType.amount, color = c.ink)
                         }
                     }
                 }
@@ -234,8 +235,8 @@ fun ProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel = hiltViewMode
     if (editingLimit) {
         TextFieldDialog(
             title = "Monthly limit",
-            initial = p.monthlyLimit?.toPlainRupees().orEmpty(),
-            prefix = "₹ ",
+            initial = p.monthlyLimit?.toPlainAmount().orEmpty(),
+            prefix = HomeCurrency.current.symbol + " ",
             hint = "How much you'd like to spend at most each month. Leave it empty for no limit.",
             error = error,
             numeric = true,
@@ -247,8 +248,8 @@ fun ProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel = hiltViewMode
     if (editingSalary) {
         TextFieldDialog(
             title = "Monthly salary",
-            initial = p.salary.toPlainRupees(),
-            prefix = "₹ ",
+            initial = p.salary.toPlainAmount(),
+            prefix = HomeCurrency.current.symbol + " ",
             hint = "What lands in your account each month, after tax.",
             error = error,
             numeric = true,

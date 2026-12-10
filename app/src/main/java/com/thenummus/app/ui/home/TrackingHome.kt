@@ -36,7 +36,7 @@ import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.Tab
 import com.thenummus.app.ui.components.TileKind
 import com.thenummus.app.ui.format.dayMonth
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.theme.NummusType
@@ -64,27 +64,27 @@ internal fun TrackingHome(
                     Text(home.monthLabel, style = NummusType.label, color = c.onPrimaryMuted)
                     when {
                         home.limit == null -> {
-                            Text(home.spent.formatRupees(), style = NummusType.amountLarge, color = Color.White)
+                            Text(home.spent.formatMoney(), style = NummusType.amountLarge, color = Color.White)
                             Text("spent this month", style = NummusType.body, color = c.onPrimaryMuted)
                         }
                         home.isOverLimit -> {
-                            Text("${home.overBy.formatRupees()} over", style = NummusType.amountLarge, color = Color(0xFFFFC2A8))
-                            Text("spent ${home.spent.formatRupees()} of ${home.limit.formatRupees()}", style = NummusType.body, color = c.onPrimaryMuted)
+                            Text("${home.overBy.formatMoney()} over", style = NummusType.amountLarge, color = Color(0xFFFFC2A8))
+                            Text("spent ${home.spent.formatMoney()} of ${home.limit.formatMoney()}", style = NummusType.body, color = c.onPrimaryMuted)
                         }
                         else -> {
-                            Text(home.left!!.formatRupees(), style = NummusType.amountLarge, color = Color.White)
-                            Text("left of your ${home.limit.formatRupees()} limit", style = NummusType.body, color = c.onPrimaryMuted)
+                            Text(home.left!!.formatMoney(), style = NummusType.amountLarge, color = Color.White)
+                            Text("left of your ${home.limit.formatMoney()} limit", style = NummusType.body, color = c.onPrimaryMuted)
                         }
                     }
                     if (home.moneyIn.isPositive) {
-                        Text("${home.moneyIn.formatRupees()} came in", style = NummusType.label, color = c.onPrimaryMuted)
+                        Text("${home.moneyIn.formatMoney()} came in", style = NummusType.label, color = c.onPrimaryMuted)
                     }
                 }
             }
             HeaderStrip {
-                if (home.limit != null) HeaderFigure("Spent", home.spent.formatRupees())
-                HeaderFigure("Last month", home.lastMonth.formatRupees())
-                HeaderFigure("Still due", home.committed.formatRupees(), valueColor = if (home.committed.isPositive) c.gold else Color.White)
+                if (home.limit != null) HeaderFigure("Spent", home.spent.formatMoney())
+                HeaderFigure("Last month", home.lastMonth.formatMoney())
+                HeaderFigure("Still due", home.committed.formatMoney(), valueColor = if (home.committed.isPositive) c.gold else Color.White)
                 HeaderFigure("Days left", home.daysLeft.toString())
             }
         }
@@ -100,7 +100,7 @@ internal fun TrackingHome(
                 ) {
                     Icon(NummusIcons.Alert, null, tint = c.debtText, modifier = Modifier.size(22.dp))
                     Text(
-                        "You're ${home.overBy.formatRupees()} over this month's limit. It starts fresh on ${home.nextMonth.dayMonth()}.",
+                        "You're ${home.overBy.formatMoney()} over this month's limit. It starts fresh on ${home.nextMonth.dayMonth()}.",
                         style = NummusType.body.copy(fontWeight = FontWeight.SemiBold),
                         color = c.debtText,
                     )

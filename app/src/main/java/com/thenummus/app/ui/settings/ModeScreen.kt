@@ -1,5 +1,6 @@
 package com.thenummus.app.ui.settings
 
+import com.thenummus.app.domain.HomeCurrency
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,9 +45,9 @@ import com.thenummus.app.ui.components.NummusButton
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.TitleHeader
 import com.thenummus.app.ui.format.dayMonth
-import com.thenummus.app.ui.format.formatRupees
-import com.thenummus.app.ui.format.parseRupees
-import com.thenummus.app.ui.format.toPlainRupees
+import com.thenummus.app.ui.format.formatMoney
+import com.thenummus.app.ui.format.parseAmount
+import com.thenummus.app.ui.format.toPlainAmount
 import com.thenummus.app.ui.onboarding.DayGrid
 import com.thenummus.app.ui.onboarding.ModeCard
 import com.thenummus.app.ui.theme.Nummus
@@ -92,21 +93,21 @@ data class ModeUi(
         get() = when {
             !changing -> null
             chooseTracking -> "Your current cycle won't be closed. " +
-                (if (savings.isPositive || debt.isPositive) "Savings (${savings.formatRupees()}) and Debt (${debt.formatRupees()}) are kept but hidden, and come back if you switch back. "
+                (if (savings.isPositive || debt.isPositive) "Savings (${savings.formatMoney()}) and Debt (${debt.formatMoney()}) are kept but hidden, and come back if you switch back. "
                 else "") +
                 "From now on you'll see each calendar month."
-            firstCycle != null -> "Your first cycle runs ${firstCycle.start.dayMonth()} – ${firstCycle.end.dayMonth()}, with ${firstCycle.salary.formatRupees()} as its 100%. " +
+            firstCycle != null -> "Your first cycle runs ${firstCycle.start.dayMonth()} – ${firstCycle.end.dayMonth()}, with ${firstCycle.salary.formatMoney()} as its 100%. " +
                 "Spends already logged in it count. Earlier months stay in History for looking back. " +
-                "Savings ${savings.formatRupees()} · Debt ${debt.formatRupees()}."
+                "Savings ${savings.formatMoney()} · Debt ${debt.formatMoney()}."
             else -> "Enter your salary and pick your salary day."
         }
 
     companion object {
         fun from(data: FinanceData, form: ModeForm, today: LocalDate, saving: Boolean, error: String?): ModeUi {
             val p = data.profile
-            val salaryText = form.salaryText ?: p.salary.takeIf { it.isPositive }?.toPlainRupees().orEmpty()
+            val salaryText = form.salaryText ?: p.salary.takeIf { it.isPositive }?.toPlainAmount().orEmpty()
             val day = form.salaryDay ?: p.salaryDay
-            val first = parseRupees(salaryText)?.let { salary ->
+            val first = parseAmount(salaryText)?.let { salary ->
                 Cycle.containingAfter(today, day, salary, data.cycleResults.maxOfOrNull { it.end })
             }
             return ModeUi(
@@ -149,7 +150,7 @@ class ModeViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 if (ui.chooseTracking) repository.switchToTracking()
-                else repository.switchToSalary(ui.salaryDay, parseRupees(ui.salaryText) ?: error("Enter your monthly salary"))
+                else repository.switchToSalary(ui.salaryDay, parseAmount(ui.salaryText) ?: error("Enter your monthly salary"))
             }
                 .onSuccess { status.value = false to null; done.trySend(Unit) }
                 .onFailure { status.value = false to (it.message ?: "Couldn't switch. Try again.") }
@@ -186,7 +187,7 @@ fun ModeScreen(onBack: () -> Unit, viewModel: ModeViewModel = hiltViewModel()) {
                 SurfaceCard(Modifier.fillMaxWidth(), padding = 18) {
                     Text("Monthly salary", style = NummusType.label, color = c.muted)
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text("₹", style = NummusType.amountLarge.copy(fontSize = 24.sp), color = c.muted)
+                        Text(HomeCurrency.current.symbol, style = NummusType.amountLarge.copy(fontSize = 24.sp), color = c.muted)
                         Spacer(Modifier.width(6.dp))
                         BasicTextField(
                             value = m.salaryText,
@@ -195,7 +196,7 @@ fun ModeScreen(onBack: () -> Unit, viewModel: ModeViewModel = hiltViewModel()) {
                             cursorBrush = SolidColor(c.primary),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Monthly salary in rupees" },
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Monthly salary in " + HomeCurrency.current.name },
                         )
                     }
                     Box(Modifier.fillMaxWidth().height(2.dp).background(c.primary))

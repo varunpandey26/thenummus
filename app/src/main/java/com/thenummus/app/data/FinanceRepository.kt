@@ -18,6 +18,7 @@ import com.thenummus.app.domain.Period
 import com.thenummus.app.domain.Periods
 import com.thenummus.app.domain.RangeDeletion
 import com.thenummus.app.domain.ProfileDefaults
+import com.thenummus.app.domain.HomeCurrency
 import com.thenummus.app.domain.RecurringSchedule
 import com.thenummus.app.domain.model.RecurringItem
 import com.thenummus.app.domain.TrackingCalculator
@@ -129,7 +130,7 @@ class FinanceRepository(
                         writeBalances(rolled)
                         _written.tryEmit(setOf(FileNames.BALANCES))
                     }
-                    FinanceState.Ready(rolled)
+                    ready(rolled)
                 }
             } catch (e: Exception) {
                 FinanceState.Failed(e)
@@ -144,16 +145,16 @@ class FinanceRepository(
     }
 
     /** First run in salary mode: saves the salary details with the default categories and payment methods. */
-    suspend fun setUp(salaryDay: Int, salary: Money) = setUp(AppMode.SALARY, salaryDay, salary)
+    suspend fun setUp(salaryDay: Int, salary: Money, currency: String = "INR") = setUp(AppMode.SALARY, salaryDay, salary, currency)
 
     /** First run in tracking mode: no salary, months instead of cycles. */
-    suspend fun setUpTracking() = setUp(AppMode.TRACKING, 1, Money.ZERO)
+    suspend fun setUpTracking(currency: String = "INR") = setUp(AppMode.TRACKING, 1, Money.ZERO, currency)
 
-    private suspend fun setUp(mode: AppMode, salaryDay: Int, salary: Money) = mutex.withLock {
+    private suspend fun setUp(mode: AppMode, salaryDay: Int, salary: Money, currency: String) = mutex.withLock {
         withContext(io) {
             check(_state.value == FinanceState.NeedsSetup) { "Already set up" }
             val profile = Profile(salaryDay, salary, defaultCategories(), defaultPaymentMethods(), emptyList(),
-                mode = mode, defaultsVersion = ProfileDefaults.VERSION)
+                mode = mode, defaultsVersion = ProfileDefaults.VERSION, currency = currency)
             val data = FinanceData(
                 profile = profile,
                 entries = emptyList(),
@@ -166,8 +167,14 @@ class FinanceRepository(
             writeProfile(data)
             writeBalances(data)
             _written.tryEmit(setOf(FileNames.PROFILE, FileNames.BALANCES))
-            _state.value = FinanceState.Ready(data)
+            _state.value = ready(data)
         }
+    }
+
+    /** Every Ready state goes through here, so amounts everywhere are written in the home currency. */
+    private fun ready(data: FinanceData): FinanceState.Ready {
+        HomeCurrency.set(data.profile.currency)
+        return FinanceState.Ready(data)
     }
 
     /** Closes ended cycles and applies due fixed deductions. Call on app open and from daily work. */
@@ -458,7 +465,7 @@ class FinanceRepository(
             val current = (_state.value as? FinanceState.Ready)?.data ?: error("Data is not loaded")
             val (next, result) = block(current)
             persist(current, next)
-            _state.value = FinanceState.Ready(next)
+            _state.value = ready(next)
             result
         }
     }

@@ -37,6 +37,7 @@ fun Profile.toJson(updatedAt: Long) = ProfileFile(
     monthlyLimitPaise = monthlyLimit?.paise,
     recurring = recurring.map { it.toJson() },
     defaultsVersion = defaultsVersion,
+    currency = currency,
 )
 
 fun RecurringItem.toJson() = RecurringItemJson(
@@ -103,6 +104,7 @@ fun ProfileFile.toDomain() = Profile(
     monthlyLimit = monthlyLimitPaise?.takeIf { it > 0 }?.let(::Money),
     recurring = recurring.map { it.toDomain() },
     defaultsVersion = defaultsVersion,
+    currency = currency,
 )
 
 // Entries

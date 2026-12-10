@@ -3,10 +3,11 @@ package com.thenummus.app.data.ai
 import com.thenummus.app.data.FinanceData
 import com.thenummus.app.domain.Period
 import com.thenummus.app.domain.Periods
+import com.thenummus.app.domain.HomeCurrency
 import com.thenummus.app.domain.Spending
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import java.time.LocalDate
 
 /**
@@ -33,11 +34,21 @@ object CoachContext {
         - Never criticise needs: rent, bills and utilities, groceries and essentials, health, school
           fees, EMIs and loan payments.
         - When you point out a habit, suggest one realistic, specific change and roughly how much it
-          would keep, rounded and said as "about ₹…" (for example cooking for 2 of 3 food orders).
+          would keep, rounded and said as "about" (for example cooking for 2 of 3 food orders).
         - Be crisp and polite, never shaming or preachy. Talk to them as "you".
         - Don't recommend specific funds, stocks, schemes or products, and don't give tax or loan advice.
-        - Use ₹ with Indian digit grouping. No lists, headings, emoji or markdown.
+        - No lists, headings, emoji or markdown.
     """.trimIndent()
+
+    /** Tells Gemini which currency amounts are in and how to write them. */
+    fun currencyNote(): String {
+        val c = HomeCurrency.current
+        return if (c.code == "INR") {
+            "They live in India. Amounts are in Indian rupees: write them with ₹ and Indian digit grouping (₹1,00,000)."
+        } else {
+            "Their money is in ${c.name}s (${c.code}). Write amounts the way they appear below, with ${c.symbol}."
+        }
+    }
 
     private fun periods(data: FinanceData): List<Period> =
         if (data.isTracking) Periods.months(data.currentCycle, data.entries)
@@ -102,9 +113,9 @@ object CoachContext {
                 val n = counts[id] ?: 0
                 val usualText = when {
                     usualOf == 0 -> ""
-                    else -> "; usual for a whole $unit: ${usual[id]?.takeIf { it.isPositive }?.formatRupees() ?: "nothing"}"
+                    else -> "; usual for a whole $unit: ${usual[id]?.takeIf { it.isPositive }?.formatMoney() ?: "nothing"}"
                 }
-                "- $name: ${amount.formatRupees()} in $n spend${if (n == 1) "" else "s"}$usualText"
+                "- $name: ${amount.formatMoney()} in $n spend${if (n == 1) "" else "s"}$usualText"
             }
     }
 

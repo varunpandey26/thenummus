@@ -147,6 +147,49 @@ A tab that shows how spending changes over time.
 - Settings has **Light**, **Dark** and **System default** (the default, which follows the phone).
 - The choice belongs to the phone it's set on and isn't synced.
 
+### 4.11 Your currency, travelling abroad, and exchange rates
+
+**Your home currency**
+- Each user has one **home currency**: the currency their salary comes in. Everything is kept in it: salary, entries, limits, Savings and Debt. Someone in India uses rupees, someone in Germany euros, someone in Dubai dirhams.
+- **At setup** the salary screen shows the currency of the country the phone is in (e.g. €). A chip beside the amount lets them pick another. In tracking mode, it's on the mode screen.
+- People already using the app keep **rupees**.
+- **Changing it later** (Profile → Currency), e.g. after moving from India to Germany: after a confirm that shows the rate, **every amount is converted** at that day's rate: salary, limits, recurring items, all entries, Savings and Debt. Each converted entry keeps a note of its old amount (e.g. "was ₹3,500"). It's synced like any other change.
+- **How amounts are written:** rupees keep lakh grouping (₹1,00,000). Other currencies follow the phone's region style, e.g. 1.234,56 € on a German phone, $1,234.56 on a US one.
+- The AI notes and the spreadsheet import use the home currency too.
+
+Everything below works from the home currency. "Abroad" means in a country whose currency isn't the home currency, so a German user visiting India sees rupees.
+
+Other currencies are only a way of **seeing** that money, and of **entering** a spend made abroad.
+
+**Where you are**
+- The app works out the country from the mobile network the phone is on, which needs no permission. When you land abroad and the phone joins a local network, the app knows.
+- Only when there's no mobile network (Wi-Fi only, no SIM) does it ask for **approximate location**, once, saying why. Only the country is used, and it never leaves the phone.
+- If neither works, or it's wrong, **Currency exchange** lets the user pick the country by hand ("Automatic" is the default).
+
+**Exchange rates**
+- **Plain market rates**, fetched once a day from a free rates service (no account or key needed), covering every major currency including the UAE dirham.
+- Only a request for the day's rates goes out; none of the user's amounts or location.
+- Rates are kept on the phone, so with no internet the last ones are used, with their date shown ("rates from 10 Dec").
+
+**On Home, while abroad**
+- When the country's currency isn't the home currency, Home shows a small card under the top section, e.g. for a rupee user *"You're in Germany · about €850 left · ₹1 = €0.0106 · rates from 10 Dec"*.
+- The amount is what's left of the cycle (salary mode), or what's left of the month's limit, or what's been spent this month when no limit is set (tracking mode).
+- Tapping it opens Currency exchange. Back home the card goes away by itself.
+- A **"Show local currency while abroad"** switch in Settings hides the card for those who don't want it.
+
+**Currency exchange screen** (Settings, right under Profile)
+- **Amount box at the top,** in the currency of where you are (the home currency at home, euros in Germany). It starts filled with **your money left**, converted, e.g. "€850". The user can type any other amount to check it; a small currency chip beside it changes which currency the typed amount is in. "Reset" puts the money left back.
+- **The list:** the 20 main currencies, the home currency always included, e.g. US dollar, UAE dirham, euro, British pound, Saudi riyal, Singapore dollar, Japanese yen, Australian dollar, Canadian dollar, Swiss franc, Qatari riyal, Kuwaiti dinar, Omani rial, Bahraini dinar, Malaysian ringgit, Thai baht, Chinese yuan, Hong Kong dollar, New Zealand dollar, Indian rupee. Each row shows the flag and country, the rate against the amount's currency (e.g. "€1 = ₹94.20"), and what the amount comes to (e.g. "₹80,070"). So a rupee user in Germany with €850 left sees on the India row what that is in rupees right now.
+- The country you're in is left out of the list (it's the amount at the top).
+- **Favourites:** a star on any row, up to **3**. Favourites show as three cards at the top, above the list, each with the converted amount large and the rate under it. A fourth star asks which one to replace.
+- Favourites are synced with the rest of the user's settings.
+
+**Logging a spend abroad**
+- While abroad, the Add entry amount has a **currency switch**: the home currency and the local one (e.g. ₹ and $). In $, the user types 40 and sees "≈ ₹3,510" under it.
+- It's saved **in the home currency** at that day's rate, and the entry keeps the original "$40 @ ₹87.75", shown on the entry in History and when editing.
+- Editing keeps the original rate unless the foreign amount is changed.
+- Totals, the 100%, Savings and Debt all use the home-currency amount.
+
 ## 5. Logging an entry
 
 One **Add** button, always within reach. Each entry has:
@@ -202,6 +245,7 @@ Entries from widgets follow the same rules as any other entry and sync the same 
    - Big remaining % for the current cycle (or the in-debt amount)
    - Pool, spent, committed and days left in the cycle
    - Breakdown by category (salary and card spends)
+   - **Abroad:** a card with what's left in the local currency (see 4.11)
    - **AI coach on yesterday** (only when a Gemini key is set; see 7.3)
    - Quick view of Savings and Debt totals (tapping it opens Savings & Debt)
    - In tracking mode: this month's spent and money in, the limit coin if a limit is set, the breakdown and the change from last month (see 4.8)
@@ -211,12 +255,14 @@ Entries from widgets follow the same rules as any other entry and sync the same 
 5. **Savings & Debt:** totals, history of what each cycle added, and moving money between the two
 6. **Recurring & renewals** (opened from its own section in Settings, not a tab): every recurring item grouped by "belongs to" and sorted by next date, with add, edit, remove, mark done, skip and each item's history (see 4.5)
 7. **History:** past cycles, their entries and how they ended
-8. **Profile:** the Google account and backup (sign in, sign out, Back up now, last backup), then salary day and amount (salary mode) or the monthly limit (tracking mode), then **Delete data** (see 8.1)
+8. **Profile:** the Google account and backup (sign in, sign out, Back up now, last backup), then salary day and amount (salary mode) or the monthly limit (tracking mode), then **Currency** (the home currency; changing it converts everything, see 4.11), then **Delete data** (see 8.1)
 9. **Trends:** spending over the last 6 cycles or months (see 4.9)
 10. **Settings**
+   - **Currency exchange** (right under the profile card): money left in the 20 main currencies, an amount box and up to 3 favourites (see 4.11)
    - Mode: Budget by salary or Just track spending
    - **Recurring & renewals** section: the list from screen 6, with what's next (for example "4 items · next: Gym in 3 days"); this replaces the Fixed deductions row
    - Appearance: Light, Dark or System default
+   - Show local currency while abroad (on by default)
    - Manage categories
    - Manage payment methods
    - **Gemini AI** section: API key, how to get one, daily summary switch, and Import from a spreadsheet (once a key is set)
@@ -333,7 +379,8 @@ A **Delete data** section in Profile, with two options. Both start with the phon
 - AI chat or open-ended questions
 - Shared or family accounts
 - Investment or portfolio tracking
-- Multiple currencies
+- More than one home currency at a time (for example a salary in rupees and another in dirhams); see 4.11
+- Rate charts, rate alerts, or a bank's markup on top of the market rate
 
 ## 10. Assumptions to confirm
 

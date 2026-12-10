@@ -5,7 +5,7 @@ import com.thenummus.app.domain.Cycle
 import com.thenummus.app.domain.CycleCalculator
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.domain.Spending
 import com.thenummus.app.ui.history.CycleTab
 import com.thenummus.app.ui.history.DayGroup
@@ -17,7 +17,8 @@ import java.util.Locale
 
 /** Every entry ever logged, oldest first, as a spreadsheet-friendly CSV. */
 object EntriesCsv {
-    private val HEADER = listOf("Date", "Type", "Amount", "Category", "Payment method", "On credit card", "Note", "Fixed deduction")
+    /** Rupees keep the plain "Amount" heading; another home currency is named, e.g. "Amount (EUR)". */
+    private fun header(currency: String) = listOf("Date", "Type", if (currency == "INR") "Amount" else "Amount ($currency)", "Category", "Payment method", "On credit card", "Note", "Fixed deduction")
 
     fun build(data: FinanceData): String {
         val categories = data.profile.categories.associateBy { it.id }
@@ -39,7 +40,7 @@ object EntriesCsv {
                 )
             }
         // The byte-order mark makes Excel read ₹ and non-English notes as UTF-8.
-        return "﻿" + (listOf(HEADER) + rows).joinToString("\r\n", postfix = "\r\n") { row -> row.joinToString(",", transform = ::cell) }
+        return "﻿" + (listOf(header(data.profile.currency)) + rows).joinToString("\r\n", postfix = "\r\n") { row -> row.joinToString(",", transform = ::cell) }
     }
 
     fun fileName(today: LocalDate) = "thenummus-entries-$today.csv"
@@ -89,24 +90,24 @@ data class CycleReport(
                 CycleCalculator.summarize(Cycle(t.start, t.end, Money.ZERO), data.entries, data.profile.paymentMethodsById, emptyList())
             }
             if (t.isCurrent) {
-                figures += "Salary" to data.currentCycle.salary.formatRupees()
-                if (summary.extraIncome.isPositive) figures += "Extra income" to summary.extraIncome.formatRupees()
-                figures += "Spent from salary" to summary.salarySpent.formatRupees()
-                figures += if (summary.isOverspent) "Overspent" to summary.overspent.formatRupees()
-                else "Left" to "${summary.remaining.formatRupees()} (${Math.round(summary.remainingFraction * 100)}%)"
-                if (summary.committed.isPositive) figures += "Fixed deductions still to come" to summary.committed.formatRupees()
+                figures += "Salary" to data.currentCycle.salary.formatMoney()
+                if (summary.extraIncome.isPositive) figures += "Extra income" to summary.extraIncome.formatMoney()
+                figures += "Spent from salary" to summary.salarySpent.formatMoney()
+                figures += if (summary.isOverspent) "Overspent" to summary.overspent.formatMoney()
+                else "Left" to "${summary.remaining.formatMoney()} (${Math.round(summary.remainingFraction * 100)}%)"
+                if (summary.committed.isPositive) figures += "Fixed deductions still to come" to summary.committed.formatMoney()
             } else if (t.imported) {
                 // Imported months have no salary or outcome in the app: just what the entries show.
-                if (summary.extraIncome.isPositive) figures += "Extra income" to summary.extraIncome.formatRupees()
-                figures += "Spent from salary" to summary.salarySpent.formatRupees()
+                if (summary.extraIncome.isPositive) figures += "Extra income" to summary.extraIncome.formatMoney()
+                figures += "Spent from salary" to summary.salarySpent.formatMoney()
             } else {
                 val result = t.period.result ?: error("Closed cycle ${t.start} has no result")
-                figures += "Salary + extra income" to result.pool.formatRupees()
-                figures += "Spent from salary" to result.salarySpent.formatRupees()
-                figures += if (result.balance.isNegative) "Went to Debt" to (-result.balance).formatRupees()
-                else "Went to Savings" to result.balance.formatRupees()
+                figures += "Salary + extra income" to result.pool.formatMoney()
+                figures += "Spent from salary" to result.salarySpent.formatMoney()
+                figures += if (result.balance.isNegative) "Went to Debt" to (-result.balance).formatMoney()
+                else "Went to Savings" to result.balance.formatMoney()
             }
-            if (summary.cardSpent.isPositive) figures += "Card spends" to summary.cardSpent.formatRupees()
+            if (summary.cardSpent.isPositive) figures += "Card spends" to summary.cardSpent.formatMoney()
 
             return CycleReport(
                 title = "Cycle summary",
@@ -116,7 +117,7 @@ data class CycleReport(
                     else -> ""
                 },
                 figures = figures,
-                categories = categorySlices(summary.byCategory, data.profile.categories).map { it.label to it.amount.formatRupees() },
+                categories = categorySlices(summary.byCategory, data.profile.categories).map { it.label to it.amount.formatMoney() },
                 // "Today" means nothing once the file is opened later: plain dates instead.
                 days = history.days.map { it.copy(label = it.date.format(dayLabel).uppercase(Locale.ENGLISH)) },
                 footer = "thenummus · made ${today.format(longDate)}",
@@ -126,22 +127,22 @@ data class CycleReport(
         /** Tracking mode: a calendar month, with no salary, Savings or Debt. */
         private fun month(data: FinanceData, history: HistoryUi, t: CycleTab, today: LocalDate): CycleReport {
             val totals = Spending.totals(data.entries, t.start, t.end, data.profile.paymentMethodsById)
-            val figures = mutableListOf("Spent" to totals.spent.formatRupees())
-            if (totals.moneyIn.isPositive) figures += "Money in" to totals.moneyIn.formatRupees()
+            val figures = mutableListOf("Spent" to totals.spent.formatMoney())
+            if (totals.moneyIn.isPositive) figures += "Money in" to totals.moneyIn.formatMoney()
             if (t.isCurrent) {
                 val s = data.trackingSummary()
                 s.limit?.let { limit ->
-                    figures += "Monthly limit" to limit.formatRupees()
-                    figures += if (s.isOverLimit) "Over the limit" to s.overBy.formatRupees() else "Left" to s.left!!.formatRupees()
+                    figures += "Monthly limit" to limit.formatMoney()
+                    figures += if (s.isOverLimit) "Over the limit" to s.overBy.formatMoney() else "Left" to s.left!!.formatMoney()
                 }
-                if (s.committed.isPositive) figures += "Fixed deductions still to come" to s.committed.formatRupees()
+                if (s.committed.isPositive) figures += "Fixed deductions still to come" to s.committed.formatMoney()
             }
-            if (totals.cardSpent.isPositive) figures += "Card spends" to totals.cardSpent.formatRupees()
+            if (totals.cardSpent.isPositive) figures += "Card spends" to totals.cardSpent.formatMoney()
             return CycleReport(
                 title = "Month summary",
                 range = "${history.rangeLabel} ${t.end.year}" + if (t.isCurrent) " (in progress)" else "",
                 figures = figures,
-                categories = categorySlices(totals.byCategory, data.profile.categories).map { it.label to it.amount.formatRupees() },
+                categories = categorySlices(totals.byCategory, data.profile.categories).map { it.label to it.amount.formatMoney() },
                 days = history.days.map { it.copy(label = it.date.format(dayLabel).uppercase(Locale.ENGLISH)) },
                 footer = "thenummus · made ${today.format(longDate)}",
             )

@@ -3,7 +3,7 @@ package com.thenummus.app.ui.entry
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.domain.model.PaymentMethod
-import com.thenummus.app.ui.format.parseRupees
+import com.thenummus.app.ui.format.parseAmount
 import java.time.LocalDate
 
 /** What the user has filled in on the Add entry screen, and the rules for each entry type. */
@@ -15,7 +15,7 @@ data class EntryForm(
     val date: LocalDate,
     val note: String = "",
 ) {
-    val amount: Money? get() = parseRupees(amountText)
+    val amount: Money? get() = parseAmount(amountText)
 
     /** Income has no payment method; everything else does. */
     val needsPaymentMethod: Boolean get() = type != EntryType.INCOME

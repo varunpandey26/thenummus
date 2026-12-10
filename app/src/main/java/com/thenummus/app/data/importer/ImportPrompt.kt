@@ -135,7 +135,7 @@ object ImportPrompt {
         appendLine("- tab, row: the tab number and row number shown below.")
         appendLine("- kind: E expense, I income that isn't salary, R refund or cashback, B paying a credit card bill, S salary credited.")
         appendLine("- date: yyyy-MM-dd. If the row has no full date, work it out from the tab name, the headers or nearby rows. \"\" if it can't be known.")
-        appendLine("- amount: a positive number exactly as written in that row, without currency signs or commas.")
+        appendLine("- amount: a positive number exactly as written in that row, without currency signs or thousands separators, using a point for decimals (1.234,56 becomes 1234.56).")
         appendLine("- sheetCategory: the category as written in the sheet, or \"\". category: the app category below that means the same, written exactly; otherwise a short new name in title case (1-3 words). \"\" for I, B and S.")
         appendLine("- sheetPayment: how it was paid as written in the sheet, or \"\". payment: the app payment method below that means the same, written exactly; otherwise a short new name; \"\" if the sheet doesn't say.")
         appendLine("- card: \"1\" if it was paid by credit card, otherwise \"\".")
@@ -208,7 +208,7 @@ object ImportPrompt {
                 row = f[1].toIntOrNull() ?: return@mapNotNull null,
                 kind = RowKind.of(f[2]) ?: return@mapNotNull null,
                 date = f[3],
-                amount = f[4].replace(",", "").replace("₹", "").trim().toDoubleOrNull(),
+                amount = f[4].filter { it.isDigit() || it == '.' }.toDoubleOrNull(),
                 sheetCategory = f[5],
                 category = cleanName(f[6]),
                 sheetPayment = f[7],

@@ -6,7 +6,7 @@ import com.thenummus.app.domain.Spending
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
 import com.thenummus.app.ui.format.dayMonth
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -45,7 +45,7 @@ object PeriodSummaryPrompt {
 
         val largest = spends.sortedByDescending { it.amount }.take(LARGEST).joinToString("\n") { e ->
             listOfNotNull(
-                "- ${e.amount.formatRupees()} on ${e.date.dayMonth()}",
+                "- ${e.amount.formatMoney()} on ${e.date.dayMonth()}",
                 e.categoryId?.let { categories[it]?.name },
                 e.paymentMethodId?.let { methods[it]?.name },
                 e.note.takeIf { it.isNotBlank() }?.let { "\"${it.take(60)}\"" },
@@ -54,27 +54,27 @@ object PeriodSummaryPrompt {
         }
 
         val standing = buildString {
-            append("Spent: ${now.spent.formatRupees()}")
-            if (now.cardSpent.isPositive) append(" (${now.cardSpent.formatRupees()} of it on credit cards)")
-            append(". Money in, apart from salary: ${now.moneyIn.formatRupees()}.")
+            append("Spent: ${now.spent.formatMoney()}")
+            if (now.cardSpent.isPositive) append(" (${now.cardSpent.formatMoney()} of it on credit cards)")
+            append(". Money in, apart from salary: ${now.moneyIn.formatMoney()}.")
             if (input.isCurrent) {
                 if (data.isTracking) {
                     val t = data.trackingSummary()
                     when {
                         t.limit == null -> {}
-                        t.isOverLimit -> append(" That's ${t.overBy.formatRupees()} over their ${t.limit.formatRupees()} monthly limit.")
-                        else -> append(" ${t.left!!.formatRupees()} of their ${t.limit.formatRupees()} monthly limit is left.")
+                        t.isOverLimit -> append(" That's ${t.overBy.formatMoney()} over their ${t.limit.formatMoney()} monthly limit.")
+                        else -> append(" ${t.left!!.formatMoney()} of their ${t.limit.formatMoney()} monthly limit is left.")
                     }
                 } else {
                     val s = data.summary()
                     val pct = (s.remainingFraction * 100).roundToInt()
-                    append(" ${if (pct >= 0) "$pct% of the cycle's money is left" else "${-pct}% over budget"} (${s.remaining.formatRupees()} of ${s.pool.formatRupees()}).")
+                    append(" ${if (pct >= 0) "$pct% of the cycle's money is left" else "${-pct}% over budget"} (${s.remaining.formatMoney()} of ${s.pool.formatMoney()}).")
                 }
             } else {
                 p.result?.let { r ->
                     append(
-                        if (r.balance.isNegative) " It ended ${(-r.balance).formatRupees()} over budget, which went to Debt."
-                        else " It ended with ${r.balance.formatRupees()} left, which went to Savings.",
+                        if (r.balance.isNegative) " It ended ${(-r.balance).formatMoney()} over budget, which went to Debt."
+                        else " It ended with ${r.balance.formatMoney()} left, which went to Savings.",
                     )
                 }
             }
@@ -87,7 +87,7 @@ object PeriodSummaryPrompt {
             "This $unit is over."
         }
         val average = input.average?.let {
-            "Average spend over the previous ${input.averageOf} ${unit}${if (input.averageOf == 1) "" else "s"}: ${it.formatRupees()}."
+            "Average spend over the previous ${input.averageOf} ${unit}${if (input.averageOf == 1) "" else "s"}: ${it.formatMoney()}."
         } ?: "There's no earlier $unit to compare with yet."
 
         val about = if (data.isTracking) {
@@ -98,7 +98,7 @@ object PeriodSummaryPrompt {
         }
 
         return """
-            You write the coach note on one $unit of spending in thenummus, a personal budgeting app for someone in India.
+            You write the coach note on one $unit of spending in thenummus, a personal budgeting app. ${CoachContext.currencyNote()}
             $about
 
             The $unit: ${p.start.dayMonth()} – ${p.end.dayMonth()}. $timing

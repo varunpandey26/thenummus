@@ -53,7 +53,7 @@ import com.thenummus.app.ui.account.backupLine
 import com.thenummus.app.ui.account.rememberSignIn
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.TitleHeader
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.format.ordinal
 import com.thenummus.app.ui.lock.SecurityGroup
 import com.thenummus.app.ui.theme.Nummus
@@ -90,8 +90,8 @@ data class SettingsUi(
             return SettingsUi(
                 profileTitle = if (p.isTracking) "Profile & limit" else "Profile & salary",
                 salaryLine = when {
-                    !p.isTracking -> "${p.salary.formatRupees()} on the ${ordinal(p.salaryDay)}"
-                    p.monthlyLimit != null -> "Limit ${p.monthlyLimit.formatRupees()} a month"
+                    !p.isTracking -> "${p.salary.formatMoney()} on the ${ordinal(p.salaryDay)}"
+                    p.monthlyLimit != null -> "Limit ${p.monthlyLimit.formatMoney()} a month"
                     else -> "No monthly limit"
                 },
                 modeLabel = if (p.isTracking) "Just tracking" else "By salary",

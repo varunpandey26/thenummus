@@ -52,7 +52,8 @@ import com.thenummus.app.ui.theme.NummusIcons
 import com.thenummus.app.ui.components.StatTile
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.TileKind
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatCompact
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.ui.theme.StatusBarIcons
@@ -74,7 +75,7 @@ fun TrendsScreen(onOpenSettings: () -> Unit, viewModel: TrendsViewModel = hiltVi
                     (if (bar.isCurrent) "This ${t.unit} so far" else "Spent") + " · ${t.rangeLabel}",
                     style = NummusType.label, color = c.onPrimaryMuted,
                 )
-                Text(t.spent.formatRupees(), style = NummusType.amountLarge, color = Color.White)
+                Text(t.spent.formatMoney(), style = NummusType.amountLarge, color = Color.White)
                 Text(averageLine(t), style = NummusType.body, color = c.onPrimaryMuted)
             }
         }
@@ -184,9 +185,9 @@ private fun averageLine(t: TrendsUi): String {
     val past = if (t.averageOf == 1) "your last ${t.unit}" else "${t.averageOf} past ${t.unit}s"
     val diff = t.spent - avg
     return when {
-        t.selectedBar.isCurrent -> "Average of $past: ${avg.formatRupees()}"
-        diff.isPositive -> "${diff.formatRupees()} above the average of $past"
-        diff.isNegative -> "${(-diff).formatRupees()} below the average of $past"
+        t.selectedBar.isCurrent -> "Average of $past: ${avg.formatMoney()}"
+        diff.isPositive -> "${diff.formatMoney()} above the average of $past"
+        diff.isNegative -> "${(-diff).formatMoney()} below the average of $past"
         else -> "Right on the average of $past"
     }
 }
@@ -230,7 +231,7 @@ private fun BarChart(t: TrendsUi, onSelect: (Int) -> Unit) {
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(10.dp))
                         .selectable(on, role = Role.Tab) { onSelect(i) }
-                        .semantics { contentDescription = "${bar.label}: ${bar.spent.formatRupees()}" },
+                        .semantics { contentDescription = "${bar.label}: ${bar.spent.formatMoney()}" },
                     contentAlignment = Alignment.BottomCenter,
                 ) {
                     Box(
@@ -263,18 +264,8 @@ private fun BarChart(t: TrendsUi, onSelect: (Int) -> Unit) {
     }
 }
 
-/** "₹12k", "₹1.2L", "₹800": short enough to sit under a bar. */
-internal fun shortAmount(m: Money): String {
-    val r = m.paise / 100
-    return when {
-        r >= 1_00_000 -> "₹" + trimmed(r / 1_00_000.0) + "L"
-        r >= 1_000 -> "₹" + trimmed(r / 1_000.0) + "k"
-        else -> "₹$r"
-    }
-}
-
-private fun trimmed(x: Double): String =
-    if (x >= 10) Math.round(x).toString() else String.format(java.util.Locale.ENGLISH, "%.1f", x).removeSuffix(".0")
+/** "₹12k", "₹1.2L", "€800": short enough to sit under a bar. */
+internal fun shortAmount(m: Money): String = m.formatCompact()
 
 @Composable
 private fun CategoryRow(row: CategoryChange, showChange: Boolean) {
@@ -287,8 +278,8 @@ private fun CategoryRow(row: CategoryChange, showChange: Boolean) {
             val change = row.change
             val (text, fg, bg) = when {
                 !row.previous.isPositive -> Triple("new", c.muted, c.divider)
-                change.isPositive -> Triple("▲ ${change.formatRupees()}", c.debtText, c.debtBg)
-                change.isNegative -> Triple("▼ ${(-change).formatRupees()}", c.savingsText, c.savingsBg)
+                change.isPositive -> Triple("▲ ${change.formatMoney()}", c.debtText, c.debtBg)
+                change.isNegative -> Triple("▼ ${(-change).formatMoney()}", c.savingsText, c.savingsBg)
                 else -> Triple("same", c.muted, c.divider)
             }
             Text(
@@ -297,6 +288,6 @@ private fun CategoryRow(row: CategoryChange, showChange: Boolean) {
             )
             Spacer(Modifier.width(10.dp))
         }
-        Text(row.amount.formatRupees(), style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold), color = c.ink)
+        Text(row.amount.formatMoney(), style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold), color = c.ink)
     }
 }

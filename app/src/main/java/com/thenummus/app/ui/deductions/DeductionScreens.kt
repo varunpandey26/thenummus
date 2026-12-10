@@ -1,5 +1,6 @@
 package com.thenummus.app.ui.deductions
 
+import com.thenummus.app.domain.HomeCurrency
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,8 +58,8 @@ import com.thenummus.app.ui.components.DateField
 import com.thenummus.app.ui.components.NummusButton
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.TitleHeader
-import com.thenummus.app.ui.format.formatRupees
-import com.thenummus.app.ui.format.toPlainRupees
+import com.thenummus.app.ui.format.formatMoney
+import com.thenummus.app.ui.format.toPlainAmount
 import com.thenummus.app.ui.onboarding.DayGrid
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusIcons
@@ -95,7 +96,7 @@ fun DeductionsScreen(
                 Column(Modifier.weight(1f)) {
                     if (d.rows.isNotEmpty()) {
                         Text("Taken every month", style = NummusType.chip, color = c.onPrimaryMuted)
-                        Text(d.perMonth.formatRupees(), style = NummusType.display.copy(fontSize = 32.sp), color = Color.White)
+                        Text(d.perMonth.formatMoney(), style = NummusType.display.copy(fontSize = 32.sp), color = Color.White)
                     } else {
                         Text("Keeping track of", style = NummusType.chip, color = c.onPrimaryMuted)
                         Text(
@@ -106,7 +107,7 @@ fun DeductionsScreen(
                 }
                 if (d.stillDue.isPositive) {
                     Text(
-                        "${d.stillDue.formatRupees()} still due",
+                        "${d.stillDue.formatMoney()} still due",
                         style = NummusType.chip.copy(fontWeight = FontWeight.Bold), color = c.gold,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 8.dp),
                     )
@@ -194,7 +195,7 @@ private fun DeductionCard(row: DeductionRow, onClick: () -> Unit) {
                 Text(row.name, style = NummusType.bodyStrong, color = c.ink)
                 Text(row.subtitle, style = NummusType.label, color = c.muted)
             }
-            Text(row.amount.formatRupees(), style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold), color = c.ink)
+            Text(row.amount.formatMoney(), style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold), color = c.ink)
         }
     }
 }
@@ -218,7 +219,7 @@ private fun ItemCard(row: ItemRow, onClick: () -> Unit) {
                 }
                 Text(row.subtitle, style = NummusType.label, color = if (row.overdue) c.debtText else c.muted)
             }
-            row.amount?.let { Text(it.formatRupees(), style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold), color = c.ink) }
+            row.amount?.let { Text(it.formatMoney(), style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold), color = c.ink) }
         }
     }
 }
@@ -264,7 +265,7 @@ fun DeductionEditScreen(onDone: () -> Unit, viewModel: DeductionEditViewModel = 
                 }
             }
             Field(if (f.isAutomatic) "Amount every month" else f.kind.amountLabel()) {
-                Input(f.amountText, viewModel::setAmount, "0", prefix = "₹ ", numeric = true)
+                Input(f.amountText, viewModel::setAmount, "0", prefix = HomeCurrency.current.symbol + " ", numeric = true)
             }
             Field("How often") {
                 ChipGroup {
@@ -417,7 +418,7 @@ private fun History(item: RecurringItem, today: LocalDate) {
                         )
                         if (detail.isNotEmpty()) Text(detail.joinToString(" · "), style = NummusType.label, color = c.muted)
                     }
-                    r.amount?.let { Text(it.formatRupees(), style = NummusType.bodyStrong, color = c.ink) }
+                    r.amount?.let { Text(it.formatMoney(), style = NummusType.bodyStrong, color = c.ink) }
                 }
             }
         }
@@ -438,12 +439,12 @@ private fun MarkDoneDialog(
     val c = Nummus.colors
     val insurance = item.kind == RecurringKind.INSURANCE
     var doneOn by rememberSaveable { mutableStateOf(today) }
-    var amount by rememberSaveable { mutableStateOf(item.amount?.toPlainRupees().orEmpty()) }
+    var amount by rememberSaveable { mutableStateOf(item.amount?.toPlainAmount().orEmpty()) }
     var next by rememberSaveable { mutableStateOf(suggest(item, today).first) }
     var coverStart by rememberSaveable { mutableStateOf(suggest(item, today).second) }
     var nextTouched by rememberSaveable { mutableStateOf(false) }
     var note by rememberSaveable { mutableStateOf("") }
-    val valid = next.isAfter(doneOn) && (amount.isBlank() || com.thenummus.app.ui.format.parseRupees(amount) != null) &&
+    val valid = next.isAfter(doneOn) && (amount.isBlank() || com.thenummus.app.ui.format.parseAmount(amount) != null) &&
         (!insurance || next.isAfter(coverStart))
 
     AlertDialog(
@@ -458,7 +459,7 @@ private fun MarkDoneDialog(
                     }, earliest, today)
                 }
                 Field(if (insurance) "Premium paid" else "Amount (leave empty if nothing was paid)") {
-                    Input(amount, { v -> amount = v.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' } }, "0", prefix = "₹ ", numeric = true)
+                    Input(amount, { v -> amount = v.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' } }, "0", prefix = HomeCurrency.current.symbol + " ", numeric = true)
                 }
                 if (insurance) {
                     Field("New cover from") { DateField(coverStart, { coverStart = it; nextTouched = true }, today.minusYears(2), today.plusYears(2)) }

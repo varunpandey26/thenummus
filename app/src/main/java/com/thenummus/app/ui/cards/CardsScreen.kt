@@ -35,7 +35,7 @@ import com.thenummus.app.ui.components.BarSegment
 import com.thenummus.app.ui.components.CategoryBreakdown
 import com.thenummus.app.ui.components.IndigoHeader
 import com.thenummus.app.ui.components.SurfaceCard
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.ui.history.EntryRow
 import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusType
@@ -68,7 +68,7 @@ fun CardsScreen(onEditEntry: (String) -> Unit, onOpenSettings: () -> Unit, viewM
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Text("Spent on cards · ${cards.rangeLabel}", style = NummusType.chip, color = c.onPrimaryMuted)
-                    Text(cards.cardSpent.formatRupees(), style = NummusType.display.copy(fontSize = 36.sp), color = Color.White)
+                    Text(cards.cardSpent.formatMoney(), style = NummusType.display.copy(fontSize = 36.sp), color = Color.White)
                 }
                 CardGlyph()
             }
@@ -125,7 +125,7 @@ private fun Figure(label: String, amount: Money, color: Color, modifier: Modifie
     SurfaceCard(modifier, padding = 14) {
         Column {
             Text(label, style = NummusType.label.copy(fontWeight = FontWeight.SemiBold), color = Nummus.colors.muted)
-            Text(amount.formatRupees(), style = NummusType.amount, color = color, modifier = Modifier.padding(top = 4.dp))
+            Text(amount.formatMoney(), style = NummusType.amount, color = color, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

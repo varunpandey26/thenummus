@@ -6,7 +6,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.thenummus.app.domain.model.Money
-import com.thenummus.app.ui.format.formatRupees
+import com.thenummus.app.ui.format.formatMoney
 import java.io.OutputStream
 import kotlin.math.abs
 
@@ -49,7 +49,7 @@ object ReportPdf {
                     for (r in day.rows) {
                         need(30f)
                         val incoming = r.signedAmount.isPositive
-                        val amount = (if (incoming) "+" else "−") + Money(abs(r.signedAmount.paise)).formatRupees()
+                        val amount = (if (incoming) "+" else "−") + Money(abs(r.signedAmount.paise)).formatMoney()
                         text(r.title, 11f, INK)
                         text(amount, 11f, if (incoming) GREEN else INK, bold = true, right = true)
                         y += 13f
