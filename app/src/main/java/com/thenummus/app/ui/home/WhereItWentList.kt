@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -44,7 +46,8 @@ fun WhereItWentList(w: WhereItWent, overWhat: String, modifier: Modifier = Modif
             BarLine(
                 dot = null,
                 label = "Total",
-                value = "${w.total.formatMoney()} · ${w.percentText(w.total)}",
+                amount = w.total.formatMoney(),
+                percent = w.percentText(w.total),
                 // Past 100%, the bar stretches to the total and 100% becomes a mark inside it.
                 normal = if (over.isPositive) w.base.paise.toDouble() / w.total.paise else w.fraction(w.total),
                 red = if (over.isPositive) over.paise.toDouble() / w.total.paise else 0.0,
@@ -61,7 +64,8 @@ fun WhereItWentList(w: WhereItWent, overWhat: String, modifier: Modifier = Modif
             BarLine(
                 dot = color,
                 label = bar.label,
-                value = "${bar.amount.formatMoney()} · ${w.percentText(bar.amount)}",
+                amount = bar.amount.formatMoney(),
+                percent = w.percentText(bar.amount),
                 normal = (all - red).coerceAtLeast(0.0),
                 red = red,
                 fill = color,
@@ -77,7 +81,8 @@ fun WhereItWentList(w: WhereItWent, overWhat: String, modifier: Modifier = Modif
 private fun BarLine(
     dot: Color?,
     label: String,
-    value: String,
+    amount: String,
+    percent: String,
     /** Width of the normal part, as a share of the bar (1 = full). */
     normal: Double,
     /** Width of the red part after it. */
@@ -90,7 +95,7 @@ private fun BarLine(
 ) {
     val c = Nummus.colors
     Column(
-        Modifier.fillMaxWidth().semantics { contentDescription = listOfNotNull(label, value, note).joinToString(", ") },
+        Modifier.fillMaxWidth().semantics { contentDescription = listOfNotNull(label, amount, percent, note).joinToString(", ") },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -100,29 +105,41 @@ private fun BarLine(
             }
             Text(
                 label,
-                style = NummusType.chip.copy(fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.Medium),
+                style = if (bold) NummusType.bodyStrong else NummusType.body,
                 color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
-            Text(value, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = c.ink, maxLines = 1)
+            Text(amount, style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold), color = c.ink, maxLines = 1)
         }
         val track = c.divider
         val gap = c.surface
         val debt = c.debtText
-        Canvas(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp))) {
-            val w = size.width
-            val h = size.height
-            drawRect(track, size = Size(w, h))
-            val n = (normal.coerceIn(0.0, 1.0) * w).toFloat()
-            val r = (red.coerceIn(0.0, 1.0 - normal.coerceIn(0.0, 1.0)) * w).toFloat()
-            if (n > 0f) drawRect(fill, size = Size(n, h))
-            if (r > 0f) drawRect(debt, topLeft = Offset(n, 0f), size = Size(r, h))
-            // Four parts: thin gaps at 25%, 50% and 75% of 100%, and at 100% when the bar runs past it.
-            val marks = listOf(0.25, 0.5, 0.75).map { it * quarterOf } + if (quarterOf < 1.0) listOf(quarterOf) else emptyList()
-            val stroke = 2.dp.toPx()
-            for (m in marks) {
-                val x = (m * w).toFloat()
-                drawRect(gap, topLeft = Offset(x - stroke / 2, 0f), size = Size(stroke, h))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp))) {
+                val w = size.width
+                val h = size.height
+                drawRect(track, size = Size(w, h))
+                val n = (normal.coerceIn(0.0, 1.0) * w).toFloat()
+                val r = (red.coerceIn(0.0, 1.0 - normal.coerceIn(0.0, 1.0)) * w).toFloat()
+                if (n > 0f) drawRect(fill, size = Size(n, h))
+                if (r > 0f) drawRect(debt, topLeft = Offset(n, 0f), size = Size(r, h))
+                // Four parts: thin gaps at 25%, 50% and 75% of 100%, and at 100% when the bar runs past it.
+                val marks = listOf(0.25, 0.5, 0.75).map { it * quarterOf } + if (quarterOf < 1.0) listOf(quarterOf) else emptyList()
+                val stroke = 2.dp.toPx()
+                for (m in marks) {
+                    val x = (m * w).toFloat()
+                    drawRect(gap, topLeft = Offset(x - stroke / 2, 0f), size = Size(stroke, h))
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            val isOver = red > 0.0
+            Box(
+                Modifier.widthIn(min = 52.dp).clip(RoundedCornerShape(8.dp))
+                    .background(if (isOver) c.debtBg else fill.copy(alpha = 0.18f))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(percent, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = if (isOver) c.debtText else c.ink, maxLines = 1)
             }
         }
         if (note != null) {
