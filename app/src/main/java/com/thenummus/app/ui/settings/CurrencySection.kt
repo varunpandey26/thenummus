@@ -117,7 +117,7 @@ fun CurrencySection(viewModel: CurrencyViewModel = hiltViewModel()) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val cur = home ?: return
 
-    GroupLabel("Currency")
+    Text("Currency", style = NummusType.title, color = c.ink, modifier = Modifier.padding(top = 6.dp))
     SurfaceCard(Modifier.fillMaxWidth(), padding = 0) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button) { picking = true }.padding(horizontal = 14.dp, vertical = 14.dp),
