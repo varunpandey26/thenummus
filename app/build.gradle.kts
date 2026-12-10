@@ -22,8 +22,8 @@ android {
         applicationId = "com.thenummus.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
 
         // Google sign-in needs the Web OAuth client ID from your Google Cloud project, in
         // local.properties (not committed): google.webClientId=1234-abc.apps.googleusercontent.com
