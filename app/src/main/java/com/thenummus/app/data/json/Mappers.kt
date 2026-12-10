@@ -6,6 +6,7 @@ import com.thenummus.app.domain.CycleResult
 import com.thenummus.app.domain.model.BalanceTransfer
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Entry
+import com.thenummus.app.domain.model.ForeignAmount
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.FixedDeduction
 import com.thenummus.app.domain.model.ImportRecord
@@ -121,6 +122,9 @@ fun Entry.toJson() = EntryJson(
     note = note,
     fixedDeductionId = fixedDeductionId,
     importId = importId,
+    foreignPaise = foreign?.amount?.paise,
+    foreignCurrency = foreign?.currency,
+    foreignRate = foreign?.rate,
 )
 
 fun EntryJson.toDomain() = Entry(
@@ -133,6 +137,9 @@ fun EntryJson.toDomain() = Entry(
     note = note,
     fixedDeductionId = fixedDeductionId,
     importId = importId,
+    foreign = if (foreignPaise != null && foreignCurrency != null && foreignRate != null) {
+        ForeignAmount(Money(foreignPaise), foreignCurrency, foreignRate)
+    } else null,
 )
 
 // Cycles, balances, transfers

@@ -6,6 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.thenummus.app.data.FinanceData
 import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
+import com.thenummus.app.data.location.WhereYouAre
+import com.thenummus.app.data.rates.Rates
+import com.thenummus.app.data.rates.RatesRepository
+import com.thenummus.app.domain.Currencies
+import com.thenummus.app.domain.CurrencyInfo
 import com.thenummus.app.domain.CycleCalculator
 import com.thenummus.app.domain.TrackingCalculator
 import com.thenummus.app.ui.format.formatMoney
@@ -48,12 +53,21 @@ data class AddEntryUi(
     /** Tracking mode's line under the amount; null in salary mode or with no amount yet. */
     val trackingPreview: String? = null,
     val isTracking: Boolean = false,
+    val home: CurrencyInfo = Currencies.INR,
+    /** The local currency offered next to the home one while abroad (or the entry's own); null otherwise. */
+    val abroad: CurrencyInfo? = null,
+    /** The currency the amount is being typed in. */
+    val typingIn: CurrencyInfo = home,
+    /** "≈ ₹3,510 at ₹87.75" while typing in another currency. */
+    val inHome: String? = null,
 )
 
 @HiltViewModel
 class AddEntryViewModel @Inject constructor(
     private val repository: FinanceRepository,
     private val clock: Clock,
+    private val rates: RatesRepository,
+    private val where: WhereYouAre,
     savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -69,6 +83,7 @@ class AddEntryViewModel @Inject constructor(
     )
 
     private val today get() = LocalDate.now(clock)
+    private var choseCurrency = false
     private val form = MutableStateFlow(EntryForm(date = today))
     private val status = MutableStateFlow<Pair<Boolean, String?>>(false to null)
     private val done = Channel<Money?>(Channel.CONFLATED)
@@ -76,6 +91,14 @@ class AddEntryViewModel @Inject constructor(
     val finished = done.receiveAsFlow()
 
     init {
+        viewModelScope.launch {
+            rates.refresh()
+            // Rates can arrive after the form started: a new, untouched spend then switches to the local currency.
+            val untouched = form.value.amountText.isEmpty() && form.value.foreignCurrency == null
+            if (editingId == null && prefill.amountText == null && untouched && !choseCurrency) {
+                readyData()?.let(::localOffer)?.let { (cur, rate) -> form.update { it.copy(foreignCurrency = cur.code, foreignRate = rate) } }
+            }
+        }
         val ready = readyData()
         if (ready != null) {
             start(ready)
@@ -93,7 +116,9 @@ class AddEntryViewModel @Inject constructor(
         if (original != null) {
             form.value = EntryForm(
                 type = original.type,
-                amountText = original.amount.toPlainAmount(),
+                amountText = (original.foreign?.amount ?: original.amount).toPlainAmount(),
+                foreignCurrency = original.foreign?.currency,
+                foreignRate = original.foreign?.rate,
                 paymentMethodId = original.paymentMethodId,
                 categoryId = original.categoryId,
                 date = original.date,
@@ -109,8 +134,12 @@ class AddEntryViewModel @Inject constructor(
             ?: EntryChoices.lastUsedMethodId(data.entries, allowed)
             ?: allowed.firstOrNull { !it.isCreditCard }?.id
             ?: allowed.firstOrNull()?.id
+        // Abroad, a new spend starts in the local currency (unless the widget already typed an amount at home).
+        val local = if (prefill.amountText == null) localOffer(data) else null
         form.value = base.copy(
             amountText = prefill.amountText.orEmpty(),
+            foreignCurrency = local?.first?.code,
+            foreignRate = local?.second,
             paymentMethodId = if (base.needsPaymentMethod) method else null,
             categoryId = prefill.categoryId?.takeIf { base.needsCategory && data.profile.categories.any { c -> c.id == it && !c.archived } },
         )
@@ -118,9 +147,21 @@ class AddEntryViewModel @Inject constructor(
 
     private data class Prefill(val type: EntryType?, val amountText: String?, val paymentMethodId: String?, val categoryId: String?)
 
-    val ui: StateFlow<AddEntryUi?> = combine(repository.state, form, status) { state, f, (saving, error) ->
+    /** The local currency and its rate (home units per 1) while abroad with rates; null at home. */
+    private fun localOffer(data: FinanceData, r: Rates? = rates.rates.value): Pair<CurrencyInfo, Double>? {
+        val home = Currencies.of(data.profile.currency) ?: return null
+        val here = where.here(home).currency
+        if (here.code == home.code) return null
+        val rate = r?.rate(here.code, home.code) ?: return null
+        return here to rate
+    }
+
+    val ui: StateFlow<AddEntryUi?> = combine(repository.state, form, status, rates.rates) { state, f, (saving, error), r ->
         val data = (state as? FinanceState.Ready)?.data ?: return@combine null
         val methods = activeMethods(data)
+        val home = Currencies.of(data.profile.currency) ?: Currencies.INR
+        val typingIn = f.foreignCurrency?.let(Currencies::of) ?: home
+        val abroad = f.foreignCurrency?.let(Currencies::of) ?: localOffer(data, r)?.first
         AddEntryUi(
             form = f,
             methods = f.allowedMethods(methods),
@@ -138,6 +179,12 @@ class AddEntryViewModel @Inject constructor(
             error = error,
             trackingPreview = if (data.isTracking) trackingPreview(data, f) else null,
             isTracking = data.isTracking,
+            home = home,
+            abroad = abroad,
+            typingIn = typingIn,
+            inHome = f.foreignRate?.let { rate ->
+                f.amount?.let { "≈ ${it.formatMoney(currency = home)} at ${com.thenummus.app.ui.format.formatRateValue(home, rate)}" }
+            },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -193,6 +240,19 @@ class AddEntryViewModel @Inject constructor(
     fun setDate(date: LocalDate) = form.update { it.copy(date = date) }
     fun setNote(note: String) = form.update { it.copy(note = note.take(120)) }
 
+    /** Type the amount in the local currency (true) or the home one. Editing keeps the entry's own rate. */
+    fun setInLocal(local: Boolean) {
+        choseCurrency = true
+        if (!local) {
+            form.update { it.copy(foreignCurrency = null, foreignRate = null) }
+            return
+        }
+        val data = readyData() ?: return
+        val original = editingId?.let { id -> data.entries.firstOrNull { it.id == id } }?.foreign
+        val (code, rate) = original?.let { it.currency to it.rate } ?: localOffer(data)?.let { it.first.code to it.second } ?: return
+        form.update { it.copy(foreignCurrency = code, foreignRate = rate) }
+    }
+
     fun save() {
         val f = form.value
         val amount = f.amount ?: return
@@ -207,11 +267,11 @@ class AddEntryViewModel @Inject constructor(
                     repository.updateEntry(
                         original.copy(
                             type = f.type, amount = amount, date = f.date,
-                            categoryId = categoryId, paymentMethodId = methodId, note = f.note.trim(),
+                            categoryId = categoryId, paymentMethodId = methodId, note = f.note.trim(), foreign = f.foreign,
                         ),
                     )
                 } else {
-                    repository.addEntry(f.type, amount, f.date, categoryId, methodId, f.note)
+                    repository.addEntry(f.type, amount, f.date, categoryId, methodId, f.note, f.foreign)
                 }
             }.onSuccess {
                 done.trySend(amount)

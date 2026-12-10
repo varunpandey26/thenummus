@@ -1,5 +1,6 @@
 package com.thenummus.app.ui.history
 
+import com.thenummus.app.ui.format.formatMoney
 import com.thenummus.app.data.FinanceData
 import com.thenummus.app.domain.CycleCalculator
 import com.thenummus.app.domain.model.Entry
@@ -55,6 +56,8 @@ data class HistoryRow(
     val signedAmount: Money,
     val mark: RowMark,
     val editable: Boolean,
+    /** "$40 @ ₹87.75" when it was paid in another currency. */
+    val foreignText: String? = null,
 )
 
 data class DayGroup(val date: LocalDate, val label: String, val rows: List<HistoryRow>)
@@ -188,6 +191,10 @@ internal class RowDescriber(data: FinanceData) {
             signedAmount = if (incoming) e.amount else -e.amount,
             mark = mark,
             editable = editable,
+            foreignText = e.foreign?.let { f ->
+                val cur = com.thenummus.app.domain.Currencies.of(f.currency) ?: return@let null
+                "${f.amount.formatMoney(currency = cur)} @ ${com.thenummus.app.ui.format.formatRateValue(com.thenummus.app.domain.HomeCurrency.current, f.rate)}"
+            },
         )
     }
 

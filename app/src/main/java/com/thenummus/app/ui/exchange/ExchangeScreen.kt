@@ -1,5 +1,7 @@
 package com.thenummus.app.ui.exchange
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +94,9 @@ fun ExchangeScreen(onBack: () -> Unit, viewModel: ExchangeViewModel = hiltViewMo
                 Text("Change", style = NummusType.bodyStrong, color = c.primary)
             }
 
+            val offerLocation by viewModel.offerLocation.collectAsStateWithLifecycle()
+            if (offerLocation && !s.here.known) LocationOffer(viewModel::locationAnswered)
+
             AmountCard(s, viewModel)
 
             if (s.error != null) {
@@ -150,6 +155,24 @@ fun ExchangeScreen(onBack: () -> Unit, viewModel: ExchangeViewModel = hiltViewMo
             confirmButton = {},
             dismissButton = { TextButton(onClick = viewModel::cancelReplace) { Text("Cancel") } },
         )
+    }
+}
+
+/** Asks once to use approximate location, when the phone has no mobile network to tell the country. */
+@Composable
+private fun LocationOffer(onAnswered: () -> Unit) {
+    val c = Nummus.colors
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onAnswered() }
+    SurfaceCard(Modifier.fillMaxWidth(), padding = 16) {
+        Text("Which country are you in?", style = NummusType.bodyStrong, color = c.ink)
+        Text(
+            "Your phone isn't on a mobile network, so thenummus can't tell. Allow approximate location and it will use it only to find the country, on your phone. Or tap Change to pick it yourself.",
+            style = NummusType.body, color = c.muted,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { ask.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION) }) { Text("Allow approximate location") }
+            TextButton(onClick = onAnswered) { Text("Not now") }
+        }
     }
 }
 

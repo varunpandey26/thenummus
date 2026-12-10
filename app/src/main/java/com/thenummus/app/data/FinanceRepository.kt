@@ -28,6 +28,7 @@ import com.thenummus.app.domain.CycleSummary
 import com.thenummus.app.domain.model.BalanceTransfer
 import com.thenummus.app.domain.model.Category
 import com.thenummus.app.domain.model.Entry
+import com.thenummus.app.domain.model.ForeignAmount
 import com.thenummus.app.domain.model.FixedDeduction
 import com.thenummus.app.domain.model.ImportRecord
 import com.thenummus.app.domain.model.EntryType
@@ -189,9 +190,10 @@ class FinanceRepository(
         categoryId: String?,
         paymentMethodId: String?,
         note: String = "",
+        foreign: ForeignAmount? = null,
     ): Entry = mutate { data ->
         requireEditableDate(data, date)
-        val entry = Entry(newId(), type, amount, date, categoryId, paymentMethodId, note.trim())
+        val entry = Entry(newId(), type, amount, date, categoryId, paymentMethodId, note.trim(), foreign = foreign)
         data.copy(entries = data.entries + entry) to entry
     }
 
@@ -223,6 +225,9 @@ class FinanceRepository(
      * Changes salary, categories, payment methods or fixed deductions. Salary changes take effect
      * from the next cycle. Remove categories and payment methods by archiving them.
      */
+    /** Moves every amount to a new home currency at [rate] (new units per 1 old), IDEA 4.11. */
+    suspend fun changeCurrency(code: String, rate: Double) = mutate { data -> data.convertedTo(code, rate) to Unit }
+
     suspend fun updateProfile(transform: (Profile) -> Profile) = mutate { data ->
         data.copy(profile = transform(data.profile)) to Unit
     }

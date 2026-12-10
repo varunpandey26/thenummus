@@ -164,7 +164,7 @@ fun AddEntryScreen(
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Amount", style = NummusType.label, color = c.muted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(HomeCurrency.current.symbol, style = NummusType.display.copy(fontSize = 32.sp), color = c.muted)
+                    Text(state.typingIn.symbol, style = NummusType.display.copy(fontSize = 32.sp), color = c.muted)
                     Spacer(Modifier.width(4.dp))
                     BasicTextField(
                         value = f.amountText,
@@ -173,12 +173,20 @@ fun AddEntryScreen(
                         cursorBrush = SolidColor(c.primary),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                         singleLine = true,
-                        modifier = Modifier.widthIn(min = 60.dp, max = 260.dp).focusRequester(amountFocus).semantics { contentDescription = "Amount in " + HomeCurrency.current.name },
+                        modifier = Modifier.widthIn(min = 60.dp, max = 260.dp).focusRequester(amountFocus).semantics { contentDescription = "Amount in " + state.typingIn.name },
                         decorationBox = { inner ->
                             if (f.amountText.isEmpty()) Text("0", style = NummusType.display.copy(fontSize = 52.sp), color = c.outline)
                             inner()
                         },
                     )
+                }
+                state.abroad?.let { local ->
+                    // Abroad: type what you paid in the local currency; it's saved in the home one.
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        ChoiceChip("${state.home.flag} ${state.home.code}", selected = state.typingIn.code == state.home.code, onClick = { viewModel.setInLocal(false) })
+                        ChoiceChip("${local.flag} ${local.code}", selected = state.typingIn.code == local.code, onClick = { viewModel.setInLocal(true) })
+                    }
+                    state.inHome?.let { Text(it, style = NummusType.body, color = c.muted, modifier = Modifier.padding(top = 6.dp)) }
                 }
                 // The widget sheet opens without the app lock, so it shows nothing about the budget.
                 if (!sheet) PreviewLine(state)

@@ -228,6 +228,8 @@ fun ProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel = hiltViewMode
             }
 
             Spacer(Modifier.height(6.dp))
+            CurrencySection()
+            Spacer(Modifier.height(6.dp))
             DeleteDataSection()
         }
     }

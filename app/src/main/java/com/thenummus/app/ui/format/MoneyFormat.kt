@@ -150,3 +150,17 @@ fun formatRate(from: CurrencyInfo, to: CurrencyInfo, rate: Double, locale: Local
     fun sym(c: CurrencyInfo) = if (c.symbol.last().isLetter()) c.symbol + " " else c.symbol
     return "${sym(from)}1 = ${sym(to)}${nf.format(rate)}"
 }
+
+/** A rate as an amount of [currency]: "₹87.75", "€0.01062". */
+fun formatRateValue(currency: CurrencyInfo, rate: Double, locale: Locale = Locale.getDefault()): String {
+    val nf = NumberFormat.getNumberInstance(if (currency.code == "INR") Locale("en", "IN") else locale)
+    if (rate >= 1) {
+        nf.minimumFractionDigits = 2
+        nf.maximumFractionDigits = 2
+    } else {
+        nf.minimumFractionDigits = 0
+        nf.maximumFractionDigits = BigDecimal(rate).round(java.math.MathContext(4)).scale().coerceAtLeast(2)
+    }
+    val sym = if (currency.symbol.last().isLetter()) currency.symbol + " " else currency.symbol
+    return sym + nf.format(rate)
+}

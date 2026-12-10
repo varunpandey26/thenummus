@@ -18,6 +18,14 @@ class EntryFormTest {
     private val blank = EntryForm(date = d(2026, 12, 7))
 
     @Test
+    fun `an amount typed abroad counts in the home currency and keeps the original`() {
+        val f = blank.copy(amountText = "40", foreignCurrency = "USD", foreignRate = 87.75)
+        assertEquals(rs(3510), f.amount)
+        assertEquals(com.thenummus.app.domain.model.ForeignAmount(rs(40), "USD", 87.75), f.foreign)
+        assertNull(blank.copy(amountText = "40").foreign)
+    }
+
+    @Test
     fun `an expense needs an amount, a method and a category`() {
         val f = blank.copy(amountText = "250", paymentMethodId = UPI.id)
         assertFalse(f.isValid(methods))

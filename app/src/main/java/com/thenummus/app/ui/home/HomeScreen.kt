@@ -69,6 +69,7 @@ fun HomeScreen(
     onOpenTab: (Tab) -> Unit,
     onOpenBalances: () -> Unit,
     onOpenRecurring: (String?) -> Unit,
+    onOpenExchange: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     StatusBarIcons(lightIcons = true)
@@ -77,7 +78,7 @@ fun HomeScreen(
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val comingUp by viewModel.comingUp.collectAsStateWithLifecycle()
     trackingUi?.let {
-        TrackingHome(it, summary, comingUp, onOpenSettings, onOpenTab, onOpenRecurring, onRetrySummary = viewModel::refreshSummary)
+        TrackingHome(it, summary, comingUp, onOpenSettings, onOpenTab, onOpenRecurring, onRetrySummary = viewModel::refreshSummary, onOpenExchange = onOpenExchange)
         return
     }
     val home = ui ?: return
@@ -127,6 +128,8 @@ fun HomeScreen(
                     )
                 }
             }
+
+            AbroadCard(onOpenExchange)
 
             ComingUpCard(comingUp, onOpenRecurring)
 

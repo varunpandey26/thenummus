@@ -23,14 +23,28 @@ data class Here(
  */
 @Singleton
 class WhereYouAre @Inject constructor(
-    private val countries: CountryDetector,
+    private val countries: CountrySource,
     private val device: DeviceSettings,
 ) {
     fun here(home: CurrencyInfo): Here {
         device.state.value.locationCurrency?.let(Currencies::of)?.let { return Here(it, manual = true, known = true) }
         countries.fromNetwork()?.let(Currencies::forCountry)?.let { return Here(it, manual = false, known = true) }
+        device.state.value.locationCountry?.let(Currencies::forCountry)?.let { return Here(it, manual = false, known = true) }
         return Here(home, manual = false, known = false)
     }
+
+    /** With no mobile network, looks up the country from approximate location (if allowed) and keeps it. */
+    suspend fun refreshLocation() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (countries.fromNetwork() != null) return@withContext
+        val cc = countries.fromLocation() ?: return@withContext
+        if (cc != device.state.value.locationCountry) device.update { it.copy(locationCountry = cc) }
+    }
+
+    /** Show the "use approximate location" offer: nothing else told us where we are, and it wasn't answered. */
+    fun shouldOfferLocation(): Boolean =
+        countries.fromNetwork() == null && !countries.hasLocationPermission() && !device.state.value.locationAsked
+
+    fun locationAnswered() = device.update { it.copy(locationAsked = true) }
 
     /** Null = automatic. */
     fun setManual(code: String?) = device.update { it.copy(locationCurrency = code) }

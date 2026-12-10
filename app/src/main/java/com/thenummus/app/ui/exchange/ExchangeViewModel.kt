@@ -82,13 +82,26 @@ class ExchangeViewModel @Inject constructor(
         build(home, where.here(home), left.amount, left.label, data.profile.favoriteCurrencies, r, err, e)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Shown when nothing says where you are: asks once to use approximate location. */
+    val offerLocation = MutableStateFlow(where.shouldOfferLocation())
+
     init {
         refresh()
     }
 
     fun refresh() {
         viewModelScope.launch { rates.refresh() }
+        // A country found this way is saved in device settings, which the screen already follows.
+        viewModelScope.launch { where.refreshLocation() }
     }
+
+    /** After the permission prompt (or Not now). */
+    fun locationAnswered() {
+        where.locationAnswered()
+        offerLocation.value = false
+        refresh()
+    }
+
 
     fun type(text: String) = edits.update { it.copy(typed = text.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }) }
 

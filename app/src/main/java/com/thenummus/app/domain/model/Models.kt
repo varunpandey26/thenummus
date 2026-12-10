@@ -105,11 +105,16 @@ data class Entry(
     val fixedDeductionId: String? = null,
     /** Set when this entry came from a spreadsheet import, so the import can be undone as a whole. */
     val importId: String? = null,
+    /** What was actually paid in another currency (abroad), or the old amount after a home-currency change. */
+    val foreign: ForeignAmount? = null,
 ) {
     init {
         require(amount.isPositive) { "Entry amount must be positive, was $amount" }
     }
 }
+
+/** An amount in another currency and the rate used: [rate] home units per 1 unit of [currency]. */
+data class ForeignAmount(val amount: Money, val currency: String, val rate: Double)
 
 /** One spreadsheet import: what it added, so it can be undone together. */
 data class ImportRecord(

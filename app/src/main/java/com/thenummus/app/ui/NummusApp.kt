@@ -169,6 +169,7 @@ private fun MainNav() {
             composable<HomeRoute> {
                 HomeScreen(onOpenSettings = { nav.navigate(SettingsRoute) }, onOpenTab = { nav.goToTab(it) }, onOpenBalances = { nav.navigate(BalancesRoute) },
                     onOpenRecurring = { id -> if (id == null) nav.navigate(DeductionsRoute) else nav.navigate(DeductionEditRoute(id)) },
+                    onOpenExchange = { nav.navigate(ExchangeRoute) },
                 )
             }
             composable<CardsRoute> { CardsScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }, onOpenSettings = { nav.navigate(SettingsRoute) }) }

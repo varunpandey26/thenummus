@@ -109,7 +109,13 @@ data class SettingsUi(
 class SettingsViewModel @Inject constructor(
     repository: FinanceRepository,
     private val ai: AiRepository,
+    private val device: com.thenummus.app.data.device.DeviceSettings,
 ) : ViewModel() {
+    val showAbroadCard: StateFlow<Boolean> = device.state.map { it.showAbroadCard }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, device.state.value.showAbroadCard)
+
+    fun setShowAbroadCard(on: Boolean) = device.update { it.copy(showAbroadCard = on) }
+
     val ui: StateFlow<SettingsUi?> = repository.state
         .map { (it as? FinanceState.Ready)?.data?.let(SettingsUi::from) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -165,6 +171,7 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val ai by viewModel.aiSettings.collectAsStateWithLifecycle()
     val keyStatus by viewModel.keyStatus.collectAsStateWithLifecycle()
+    val showAbroad by viewModel.showAbroadCard.collectAsStateWithLifecycle()
     var editingKey by rememberSaveable { mutableStateOf(false) }
     var showingKeyHelp by rememberSaveable { mutableStateOf(false) }
     val s = ui ?: return
@@ -191,7 +198,10 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                 }
             }
 
-            SettingsGroup(listOf({ SettingsRow("Currency exchange", "${HomeCurrency.current.flag} ${HomeCurrency.current.code}", nav.exchange) }))
+            SettingsGroup(listOf(
+                { SettingsRow("Currency exchange", "${HomeCurrency.current.flag} ${HomeCurrency.current.code}", nav.exchange) },
+                { SettingsSwitchRow("Show local currency while abroad", showAbroad, viewModel::setShowAbroadCard) },
+            ))
 
             GroupLabel("Money")
             SettingsGroup(listOf(

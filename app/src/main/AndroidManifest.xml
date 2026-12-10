@@ -4,6 +4,8 @@
 
     <!-- For the optional Gemini summary (and, later, Google Drive backup). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only asked for when the phone has no mobile network, to tell which country it is in (Currency exchange). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Daily reminder and fixed-deduction alerts (asked for only when the user turns one on). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- A spreadsheet import keeps going in the background, with a progress notification. -->

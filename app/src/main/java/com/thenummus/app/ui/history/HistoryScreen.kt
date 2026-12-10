@@ -191,10 +191,13 @@ internal fun EntryRow(row: HistoryRow, onClick: () -> Unit) {
                 Text(row.subtitle, style = NummusType.label, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Text(
-            row.signedAmount.formatMoney(showSign = true),
-            style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold),
-            color = if (row.signedAmount.isPositive) c.savingsText else c.ink,
-        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                row.signedAmount.formatMoney(showSign = true),
+                style = NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold),
+                color = if (row.signedAmount.isPositive) c.savingsText else c.ink,
+            )
+            row.foreignText?.let { Text(it, style = NummusType.label, color = c.muted) }
+        }
     }
 }

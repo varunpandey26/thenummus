@@ -122,4 +122,7 @@ object DataModule {
     @Provides
     @Singleton
     fun appLock(settings: DeviceSettings) = AppLock(settings) { SystemClock.elapsedRealtime() }
+
+    @Provides
+    fun countrySource(detector: com.thenummus.app.data.location.CountryDetector): com.thenummus.app.data.location.CountrySource = detector
 }

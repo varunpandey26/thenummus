@@ -49,12 +49,26 @@ class EditEntryViewModelTest {
         return repo to e.id
     }
 
+    /** No network: rates never arrive, so the form stays in the home currency. */
+    private fun noRates() = com.thenummus.app.data.rates.RatesRepository(
+        JsonFileStore(tmp.newFolder()), { throw java.io.IOException("offline") }, clock, dispatcher,
+    )
+
+    private fun atHome() = com.thenummus.app.data.location.WhereYouAre(
+        object : com.thenummus.app.data.location.CountrySource {
+            override fun fromNetwork() = "IN"
+            override fun hasLocationPermission() = false
+            override fun fromLocation(): String? = null
+        },
+        com.thenummus.app.data.device.DeviceSettings(JsonFileStore(tmp.newFolder())),
+    )
+
     private val FinanceRepository.entries get() = (state.value as FinanceState.Ready).data.entries
 
     @Test
     fun `editing fills the form and saves over the same entry`() = runTest(dispatcher) {
         val (repo, id) = repoWithOneSpend()
-        val vm = AddEntryViewModel(repo, clock, SavedStateHandle(mapOf(AddEntryViewModel.ENTRY_ID to id)))
+        val vm = AddEntryViewModel(repo, clock, noRates(), atHome(), SavedStateHandle(mapOf(AddEntryViewModel.ENTRY_ID to id)))
         val ui = vm.ui.first { it != null }!!
         assertTrue(ui.isEditing)
         assertEquals("125.5", ui.form.amountText)
@@ -74,7 +88,7 @@ class EditEntryViewModelTest {
     @Test
     fun `delete removes the entry`() = runTest(dispatcher) {
         val (repo, id) = repoWithOneSpend()
-        val vm = AddEntryViewModel(repo, clock, SavedStateHandle(mapOf(AddEntryViewModel.ENTRY_ID to id)))
+        val vm = AddEntryViewModel(repo, clock, noRates(), atHome(), SavedStateHandle(mapOf(AddEntryViewModel.ENTRY_ID to id)))
         vm.delete()
         vm.finished.first()
         assertTrue(repo.entries.isEmpty())
@@ -83,7 +97,7 @@ class EditEntryViewModelTest {
     @Test
     fun `without an id it adds a new entry`() = runTest(dispatcher) {
         val (repo, _) = repoWithOneSpend()
-        val vm = AddEntryViewModel(repo, clock, SavedStateHandle())
+        val vm = AddEntryViewModel(repo, clock, noRates(), atHome(), SavedStateHandle())
         val ui = vm.ui.first { it != null }!!
         assertEquals(false, ui.isEditing)
         vm.setAmount("50")

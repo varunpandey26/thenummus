@@ -145,6 +145,10 @@ data class EntryJson(
     val note: String = "",
     val fixedDeductionId: String? = null,
     val importId: String? = null,
+    /** Paid in another currency: the amount in hundredths, its ISO code, and home units per 1 of it. */
+    val foreignPaise: Long? = null,
+    val foreignCurrency: String? = null,
+    val foreignRate: Double? = null,
 )
 
 @Serializable
@@ -266,6 +270,10 @@ data class DeviceFile(
     val locationCurrency: String? = null,
     /** Show the "You're in …" card on Home while abroad. */
     val showAbroadCard: Boolean = true,
+    /** The country approximate location last found (ISO code), used when there's no mobile network. */
+    val locationCountry: String? = null,
+    /** The "use approximate location" offer was answered. */
+    val locationAsked: Boolean = false,
 )
 
 /** The app's colour scheme choice, stored in [DeviceFile.appearance]. */
