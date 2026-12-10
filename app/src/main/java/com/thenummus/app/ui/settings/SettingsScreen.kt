@@ -248,7 +248,7 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
             SettingsGroup(listOf({ SettingsRow("Export", "CSV · PDF", nav.export) }))
 
             GroupLabel("About")
-            SettingsGroup(listOf({ SettingsRow("About thenummus", "Version ${com.thenummus.app.BuildConfig.VERSION_NAME}", nav.about) }))
+            SettingsGroup(listOf({ SettingsRow("About The Nummus", "Version ${com.thenummus.app.BuildConfig.VERSION_NAME}", nav.about) }))
         }
     }
 
@@ -329,7 +329,7 @@ private fun KeyHelpDialog(onPasteKey: () -> Unit, onDismiss: () -> Unit) {
                         .padding(12.dp),
                 )
                 Text(
-                    "The free tier is plenty for thenummus. The key is stored encrypted on this phone. Don't share it with anyone.",
+                    "The free tier is plenty for The Nummus. The key is stored encrypted on this phone. Don't share it with anyone.",
                     style = NummusType.label, color = c.muted,
                 )
             }

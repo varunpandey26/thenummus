@@ -166,7 +166,7 @@ private fun LocationOffer(onAnswered: () -> Unit) {
     SurfaceCard(Modifier.fillMaxWidth(), padding = 16) {
         Text("Which country are you in?", style = NummusType.bodyStrong, color = c.ink)
         Text(
-            "Your phone isn't on a mobile network, so thenummus can't tell. Allow approximate location and it will use it only to find the country, on your phone. Or tap Change to pick it yourself.",
+            "Your phone isn't on a mobile network, so The Nummus can't tell. Allow approximate location and it will use it only to find the country, on your phone. Or tap Change to pick it yourself.",
             style = NummusType.body, color = c.muted,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

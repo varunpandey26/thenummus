@@ -264,7 +264,7 @@ data class DeviceFile(
     val deductionAlerts: Boolean = false,
     /** "system", "light" or "dark". Per phone, like the lock. */
     val appearance: String = Appearance.SYSTEM,
-    /** The "Lock thenummus?" screen has been answered on this phone (turned on, or Not now). */
+    /** The "Lock The Nummus?" screen has been answered on this phone (turned on, or Not now). */
     val lockOffered: Boolean = false,
     /** Where the user said they are, as a currency code; null = work it out automatically. */
     val locationCurrency: String? = null,

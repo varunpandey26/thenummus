@@ -79,7 +79,7 @@ fun LockScreen(lock: AppLock, authenticator: Authenticator) {
             Box(Modifier.size(72.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {
                 Icon(NummusIcons.Lock, null, tint = c.onGold, modifier = Modifier.size(32.dp))
             }
-            Text("thenummus is locked", style = NummusType.heading, color = c.ink)
+            Text("The Nummus is locked", style = NummusType.heading, color = c.ink)
             Text(
                 message ?: "Use your fingerprint, face, PIN or pattern to open it.",
                 style = NummusType.body, color = if (message != null) c.debtText else c.muted, textAlign = TextAlign.Center,
@@ -125,7 +125,7 @@ fun SecurityGroup(viewModel: AppLockViewModel = hiltViewModel()) {
             !available && enabled -> "Your phone has no screen lock, so app lock can't check it's you. Set one in your phone's settings."
             !available -> "Set a screen lock (PIN, pattern or fingerprint) on your phone first."
             enabled -> "Asks for your fingerprint, face, PIN or pattern when you open the app."
-            else -> "Ask for your phone's fingerprint, face, PIN or pattern when you open the app. thenummus never stores a PIN."
+            else -> "Ask for your phone's fingerprint, face, PIN or pattern when you open the app. The Nummus never stores a PIN."
         },
         style = NummusType.label, color = if (message != null) c.debtText else c.muted,
         modifier = Modifier.padding(horizontal = 4.dp),

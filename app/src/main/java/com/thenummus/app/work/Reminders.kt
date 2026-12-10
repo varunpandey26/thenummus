@@ -187,7 +187,7 @@ object Reminders {
         for (note in notes) {
             val public = NotificationCompat.Builder(context, note.channel)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("thenummus")
+                .setContentTitle("The Nummus")
                 .setContentText(note.publicText)
                 .build()
             val notification = NotificationCompat.Builder(context, note.channel)

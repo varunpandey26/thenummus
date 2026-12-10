@@ -59,7 +59,7 @@ object SummaryPrompt {
         }
 
         return """
-            You write the daily coach note in thenummus, a personal budgeting app. ${CoachContext.currencyNote()}
+            You write the daily coach note in The Nummus, a personal budgeting app. ${CoachContext.currencyNote()}
             Their budget runs from one salary day to the next. Card spends are tracked apart from the
             salary money; paying the card bill is what counts against it.
 
@@ -103,7 +103,7 @@ object SummaryPrompt {
         }
 
         return """
-            You write the daily coach note in thenummus, a personal spending tracker. ${CoachContext.currencyNote()}
+            You write the daily coach note in The Nummus, a personal spending tracker. ${CoachContext.currencyNote()}
             They track what they spend each calendar month${if (limit != null) ", against a monthly limit they set" else ""}.
             Card spends count when the card is swiped; paying the card bill doesn't count again.
 

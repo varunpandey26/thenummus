@@ -24,7 +24,7 @@ class AppViewModel @Inject constructor(
 
     val state: StateFlow<FinanceState> = repository.state
 
-    /** The "Lock thenummus?" screen comes before Home until it has been answered on this phone. */
+    /** The "Lock The Nummus?" screen comes before Home until it has been answered on this phone. */
     val offerLock: StateFlow<Boolean> = device.state.map(::needsLockOffer)
         .stateIn(viewModelScope, SharingStarted.Eagerly, needsLockOffer(device.state.value))
 

@@ -151,7 +151,7 @@ class MainActivity : FragmentActivity(), Authenticator {
                 when (purpose) {
                     AuthPurpose.ENABLE -> "Turn on app lock"
                     AuthPurpose.CONFIRM -> "Confirm it's you"
-                    AuthPurpose.UNLOCK -> "Unlock thenummus"
+                    AuthPurpose.UNLOCK -> "Unlock The Nummus"
                 },
             )
             .setSubtitle("Use your fingerprint, face, PIN or pattern")

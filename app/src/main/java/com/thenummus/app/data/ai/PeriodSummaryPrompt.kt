@@ -98,7 +98,7 @@ object PeriodSummaryPrompt {
         }
 
         return """
-            You write the coach note on one $unit of spending in thenummus, a personal budgeting app. ${CoachContext.currencyNote()}
+            You write the coach note on one $unit of spending in The Nummus, a personal budgeting app. ${CoachContext.currencyNote()}
             $about
 
             The $unit: ${p.start.dayMonth()} – ${p.end.dayMonth()}. $timing

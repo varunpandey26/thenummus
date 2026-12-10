@@ -161,7 +161,7 @@ class HttpGeminiApi(
                     )
                 reasons.any { it.endsWith("_BLOCKED") } ->
                     GeminiException(
-                        "This key has restrictions that block thenummus (${reasons.first { it.endsWith("_BLOCKED") }}). " +
+                        "This key has restrictions that block The Nummus (${reasons.first { it.endsWith("_BLOCKED") }}). " +
                             "Remove the app or website restriction in Google Cloud, or create a new key in Google AI Studio.",
                         retryable = false,
                     )

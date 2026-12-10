@@ -43,7 +43,7 @@ object EntriesCsv {
         return "﻿" + (listOf(header(data.profile.currency)) + rows).joinToString("\r\n", postfix = "\r\n") { row -> row.joinToString(",", transform = ::cell) }
     }
 
-    fun fileName(today: LocalDate) = "thenummus-entries-$today.csv"
+    fun fileName(today: LocalDate) = "TheNummus-entries-$today.csv"
 
     private fun typeName(type: EntryType) = when (type) {
         EntryType.EXPENSE -> "Expense"
@@ -120,7 +120,7 @@ data class CycleReport(
                 categories = categorySlices(summary.byCategory, data.profile.categories).map { it.label to it.amount.formatMoney() },
                 // "Today" means nothing once the file is opened later: plain dates instead.
                 days = history.days.map { it.copy(label = it.date.format(dayLabel).uppercase(Locale.ENGLISH)) },
-                footer = "thenummus · made ${today.format(longDate)}",
+                footer = "The Nummus · made ${today.format(longDate)}",
             )
         }
 
@@ -144,10 +144,10 @@ data class CycleReport(
                 figures = figures,
                 categories = categorySlices(totals.byCategory, data.profile.categories).map { it.label to it.amount.formatMoney() },
                 days = history.days.map { it.copy(label = it.date.format(dayLabel).uppercase(Locale.ENGLISH)) },
-                footer = "thenummus · made ${today.format(longDate)}",
+                footer = "The Nummus · made ${today.format(longDate)}",
             )
         }
 
-        fun fileName(cycleStart: LocalDate) = "thenummus-cycle-$cycleStart.pdf"
+        fun fileName(cycleStart: LocalDate) = "TheNummus-cycle-$cycleStart.pdf"
     }
 }

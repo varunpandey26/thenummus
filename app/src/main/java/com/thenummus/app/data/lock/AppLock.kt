@@ -91,7 +91,7 @@ class AppLock(
         _message.value = null
     }
 
-    /** "Not now" on the Lock thenummus? screen. It isn't shown again on this phone. */
+    /** "Not now" on the Lock The Nummus? screen. It isn't shown again on this phone. */
     fun dismissOffer() {
         settings.update { it.copy(lockOffered = true) }
     }

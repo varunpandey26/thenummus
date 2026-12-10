@@ -44,7 +44,7 @@ import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.ui.theme.StatusBarIcons
 
 /**
- * "Lock thenummus?", shown once per phone before Home: after first sign-in or setup, and to people
+ * "Lock The Nummus?", shown once per phone before Home: after first sign-in or setup, and to people
  * who already use the app with the lock off. Turning it on shows the phone's own check; when that
  * passes, AppLock saves the lock and this screen goes away. "Not now" just marks it answered.
  */
@@ -77,10 +77,10 @@ fun LockOfferScreen(viewModel: AppLockViewModel = hiltViewModel()) {
             Box(Modifier.size(72.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {
                 Icon(NummusIcons.Lock, null, tint = c.onGold, modifier = Modifier.size(32.dp))
             }
-            Text("Lock thenummus?", style = NummusType.heading.copy(fontSize = 28.sp), color = c.ink, textAlign = TextAlign.Center)
+            Text("Lock The Nummus?", style = NummusType.heading.copy(fontSize = 28.sp), color = c.ink, textAlign = TextAlign.Center)
             Text(
                 if (available) {
-                    "Ask for your fingerprint, face, PIN or pattern each time the app opens, so no one else can see your money. thenummus uses your phone's own lock and never stores a PIN."
+                    "Ask for your fingerprint, face, PIN or pattern each time the app opens, so no one else can see your money. The Nummus uses your phone's own lock and never stores a PIN."
                 } else {
                     "Your phone has no screen lock, so app lock has nothing to check against. Set a PIN, pattern or fingerprint in your phone's settings, then come back here."
                 },

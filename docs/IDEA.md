@@ -1,11 +1,11 @@
-# thenummus — Product Idea
+# The Nummus — Product Idea
 
 > *Nummus* — Latin for "coin".
 > Status: idea approved (2026-12-07). Tech stack under discussion.
 
 ## 1. What it is
 
-thenummus is a personal finance app for Android built around your **salary cycle**, not the calendar month.
+The Nummus is a personal finance app for Android built around your **salary cycle**, not the calendar month.
 
 You set your salary day and amount once. Each salary day the dashboard resets to **100%**, and it drops as you log what you spend. At the end of every cycle, whatever is left over goes to **Savings**, and any overspend goes to **Debt**.
 
@@ -190,17 +190,17 @@ Other currencies are only a way of **seeing** that money, and of **entering** a 
 - Editing keeps the original rate unless the foreign amount is changed.
 - Totals, the 100%, Savings and Debt all use the home-currency amount.
 
-### 4.12 About thenummus
+### 4.12 About The Nummus
 
-The last row in Settings is **About thenummus** (with the version, e.g. "Version 0.1.0"). It opens a page that tells people why the app exists, what it promises about their privacy, and who made it. Every line on it must be true of the app as built: it says what the app does, never more.
+The last row in Settings is **About The Nummus** (with the version, e.g. "Version 0.1.0"). It opens a page that tells people why the app exists, what it promises about their privacy, and who made it. Every line on it must be true of the app as built: it says what the app does, never more.
 
-**Top:** the coin logo, "thenummus", the line *"Your salary, down to the last rupee. Your data, never anyone else's."* and the version.
+**Top:** the coin logo, "The Nummus", the line *"Your salary, down to the last rupee. Your data, never anyone else's."* and the version.
 
 **Why we're here**
-> Most money apps want something from you: your SMS inbox, your bank login, your email, your attention for ads, or your data to sell. We think that's backwards. thenummus is built on a simple idea: your salary is a full tank at the start of every cycle, and you should always know how much of it is left. No feeds, no ads, no upsells. Just you, your money, and the truth about where it goes.
+> Most money apps want something from you: your SMS inbox, your bank login, your email, your attention for ads, or your data to sell. We think that's backwards. The Nummus is built on a simple idea: your salary is a full tank at the start of every cycle, and you should always know how much of it is left. No feeds, no ads, no upsells. Just you, your money, and the truth about where it goes.
 
 **Your privacy, in plain words** (cards with an icon each)
-1. **Your data lives in your own Google account.** It's kept on your phone and backed up to a hidden app folder in *your* Google Drive. There is no thenummus server. We have no copy, no database of users, and no way to see your money even if we wanted to.
+1. **Your data lives in your own Google account.** It's kept on your phone and backed up to a hidden app folder in *your* Google Drive. There is no The Nummus server. We have no copy, no database of users, and no way to see your money even if we wanted to.
 2. **We can't see your other Drive files.** The app asks Google only for its own private app folder, nothing else in your Drive, Gmail or Photos.
 3. **We don't read your SMS, emails or notifications.** No inbox scanning, no bank messages, no "read all notifications" access. You log what you spend, so nothing is read behind your back.
 4. **No bank logins, no card numbers, no passwords.** The app never asks for them and never connects to your bank.
@@ -216,7 +216,7 @@ The last row in Settings is **About thenummus** (with the version, e.g. "Version
 - A plain request for today's exchange rates → open.er-api.com. Nothing about you is in it.
 - That's all.
 
-**Why people choose thenummus**
+**Why people choose The Nummus**
 - **Built around your salary, not the calendar.** Cycles run from payday to payday, so "this month" means your money.
 - **One number that matters:** the 100% meter shows how much of your salary is left at a glance.
 - **Savings and Debt that carry over:** what you don't spend goes to Savings; overspending is tracked as Debt, honestly.
@@ -231,7 +231,7 @@ The last row in Settings is **About thenummus** (with the version, e.g. "Version
 - **Change phones, lose nothing:** sign in and it's all back.
 
 **Built by VR Web Devs**
-> thenummus is designed and built by **VR Web Devs**, a small team that makes software the way we'd want to use it: simple, honest and respectful of your data.
+> The Nummus is designed and built by **VR Web Devs**, a small team that makes software the way we'd want to use it: simple, honest and respectful of your data.
 > **vrwebdevs.com** (tappable, opens in the browser)
 
 **Bottom:** "Made with care by VR Web Devs · Version 0.1.0".
@@ -280,7 +280,7 @@ Entries from widgets follow the same rules as any other entry and sync the same 
 ## 6. Screens
 
 1. **Onboarding:** Google sign-in, then the mode. Budget by salary asks for salary day and amount; Just track spending asks for nothing more (the monthly limit can be set later). If a backup already exists on Drive, it's restored.
-   - **Last step: app lock.** A "Lock thenummus?" screen asks whether to turn on the app lock, which uses the phone's own fingerprint, face, PIN or pattern (the app keeps no PIN of its own).
+   - **Last step: app lock.** A "Lock The Nummus?" screen asks whether to turn on the app lock, which uses the phone's own fingerprint, face, PIN or pattern (the app keeps no PIN of its own).
      - **Turn on app lock** shows the phone's check once; when it passes, the lock is on and Home opens.
      - **Not now** goes straight to Home. It can be turned on later in Settings → App lock.
      - If the phone has no screen lock, the screen says so, offers **Open phone settings** to set one up, and **Not now**.

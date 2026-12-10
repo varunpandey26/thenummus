@@ -159,7 +159,7 @@ fun ReminderGroup(viewModel: ReminderViewModel = hiltViewModel()) {
     )
     Text(
         when {
-            blocked && (anyOn || denied) -> "Notifications are off for thenummus, so reminders can't show. Allow them in your phone's settings."
+            blocked && (anyOn || denied) -> "Notifications are off for The Nummus, so reminders can't show. Allow them in your phone's settings."
             s.dailyReminder && s.deductionAlerts -> "At $time: a nudge to log the day's spends, and a heads-up before fixed deductions, payments, insurance, renewals and services are due."
             s.dailyReminder -> "A nudge at $time to log the day's spends."
             s.deductionAlerts -> "A heads-up at $time before fixed deductions, payments, insurance, renewals and services are due."

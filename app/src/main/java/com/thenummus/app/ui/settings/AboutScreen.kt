@@ -52,7 +52,7 @@ private data class Promise(val icon: ImageVector, val title: String, val text: S
 private val promises = listOf(
     Promise(
         NummusIcons.Cloud, "Your data lives in your own Google account",
-        "It's kept on your phone and backed up to a hidden app folder in your Google Drive. There is no thenummus server. We have no copy, no database of users, and no way to see your money even if we wanted to.",
+        "It's kept on your phone and backed up to a hidden app folder in your Google Drive. There is no The Nummus server. We have no copy, no database of users, and no way to see your money even if we wanted to.",
     ),
     Promise(
         NummusIcons.Document, "We can't see your other Drive files",
@@ -123,7 +123,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 CoinMark(44.dp)
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("thenummus", style = NummusType.title.copy(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold), color = Color.White)
+                    Text("The Nummus", style = NummusType.title.copy(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold), color = Color.White)
                     Text("Version ${BuildConfig.VERSION_NAME}", style = NummusType.label, color = c.onPrimaryMuted)
                 }
             }
@@ -146,7 +146,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     style = NummusType.body, color = c.ink,
                 )
                 Text(
-                    "thenummus is built on a simple idea: your salary is a full tank at the start of every cycle, and you should always know how much of it is left. No feeds, no ads, no upsells. Just you, your money, and the truth about where it goes.",
+                    "The Nummus is built on a simple idea: your salary is a full tank at the start of every cycle, and you should always know how much of it is left. No feeds, no ads, no upsells. Just you, your money, and the truth about where it goes.",
                     style = NummusType.body, color = c.ink,
                 )
             }
@@ -165,7 +165,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 Text("That's all.", style = NummusType.bodyStrong, color = c.primary)
             }
 
-            Heading("Why people choose thenummus")
+            Heading("Why people choose The Nummus")
             SurfaceCard(Modifier.fillMaxWidth()) {
                 reasons.forEach { (title, text) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -181,7 +181,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Heading("Built by VR Web Devs")
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Text(
-                    "thenummus is designed and built by VR Web Devs, a small team that makes software the way we'd want to use it: simple, honest and respectful of your data.",
+                    "The Nummus is designed and built by VR Web Devs, a small team that makes software the way we'd want to use it: simple, honest and respectful of your data.",
                     style = NummusType.body, color = c.ink,
                 )
                 Row(

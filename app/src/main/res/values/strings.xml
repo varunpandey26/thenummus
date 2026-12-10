@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">thenummus</string>
+    <string name="app_name">The Nummus</string>
     <string name="widget_quick_add_label">Quick add</string>
     <string name="widget_quick_add_description">Tap + to add an entry without opening the app</string>
     <string name="widget_form_label">Add entry</string>

@@ -180,7 +180,7 @@ private fun WelcomeScreen(signIn: SignInViewModel, signInUi: SignInUi, onContinu
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         ) {
             CoinMark(140.dp)
-            Text("thenummus", style = NummusType.display.copy(fontSize = 40.sp), color = Color.White)
+            Text("The Nummus", style = NummusType.display.copy(fontSize = 40.sp), color = Color.White)
             Text(
                 "Know where your money goes. Budget from payday to payday, or just track what you spend.",
                 style = NummusType.body.copy(fontSize = 17.sp, lineHeight = 25.sp),
@@ -220,7 +220,7 @@ private fun WelcomeScreen(signIn: SignInViewModel, signInUi: SignInUi, onContinu
                 )
             }
             else -> Text(
-                "Signing in restores your data if you've used thenummus before.",
+                "Signing in restores your data if you've used The Nummus before.",
                 style = NummusType.label, color = c.onPrimaryMuted, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )

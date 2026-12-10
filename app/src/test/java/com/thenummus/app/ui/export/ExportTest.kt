@@ -51,7 +51,7 @@ class ExportTest {
         assertEquals("2026-12-05,Expense,640.50,Food,UPI,no,\"Dinner, \"\"Toit\"\"\",", lines[3])
         assertEquals("2026-12-06,Income,2000.00,,,no,Freelance,", lines[4])
         assertEquals(5, lines.size)
-        assertEquals("thenummus-entries-2026-12-07.csv", EntriesCsv.fileName(today))
+        assertEquals("TheNummus-entries-2026-12-07.csv", EntriesCsv.fileName(today))
     }
 
     @Test
@@ -76,6 +76,6 @@ class ExportTest {
         assertEquals("₹3,000", figures["Went to Savings"])
         assertEquals("₹1,200", figures["Card spends"])
         assertEquals(1, r.days.single().rows.size)
-        assertEquals("thenummus-cycle-2026-11-01.pdf", CycleReport.fileName(d(2026, 11, 1)))
+        assertEquals("TheNummus-cycle-2026-11-01.pdf", CycleReport.fileName(d(2026, 11, 1)))
     }
 }

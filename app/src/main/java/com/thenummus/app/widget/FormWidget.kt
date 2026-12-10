@@ -165,7 +165,7 @@ private fun NotReady(context: Context, loading: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            if (loading) "Loading…" else "Open thenummus to set it up, then add entries from here.",
+            if (loading) "Loading…" else "Open The Nummus to set it up, then add entries from here.",
             style = TextStyle(color = W.muted, fontSize = 14.sp, textAlign = TextAlign.Center),
         )
     }
