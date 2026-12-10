@@ -133,16 +133,10 @@ private fun BarLine(
                     .padding(horizontal = 8.dp, vertical = 3.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (trend != null) {
-                        TrendMark(trend, Modifier.size(9.dp))
-                        Text(" · ", style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = c.muted, maxLines = 1)
-                    }
-                    Text(percent, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = if (isOver) c.debtText else c.ink, maxLines = 1)
-                }
+                Text(percent, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = if (isOver) c.debtText else c.ink, maxLines = 1)
             }
         }
-        // The bar, then the amount at its end.
+        // The bar, then the trend mark (or an empty slot, so bars line up), then the amount.
         val track = c.divider
         val gap = c.surface
         val debt = c.debtText
@@ -163,7 +157,11 @@ private fun BarLine(
                     drawRect(gap, topLeft = Offset(x - stroke / 2, 0f), size = Size(stroke, h))
                 }
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.size(10.dp), contentAlignment = Alignment.Center) {
+                if (trend != null) TrendMark(trend, Modifier.size(10.dp))
+            }
+            Spacer(Modifier.width(6.dp))
             Text(
                 amount,
                 style = if (bold) NummusType.amount else NummusType.bodyStrong.copy(fontWeight = FontWeight.ExtraBold),

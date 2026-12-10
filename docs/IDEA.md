@@ -321,7 +321,7 @@ Home's "Where it went" lists **every category** with spending this cycle, one li
 - **What counts:** card spends count, as before; card bill payments don't (those spends were already counted). Refunds lower the category.
 - Nothing spent yet: the line "Nothing spent yet this cycle" stays as it is.
 
-- **Trend in each pill:** a small triangle, a dot, then the percentage (▲ · 11%). It compares with the last cycle (or last month) **up to the same day**, so the 11th is compared with the 11th. ▲ red: spent more; ▼ green: spent less. Within 5% either way counts as the same and shows no triangle, as does nothing to compare with (first cycle, or a category not used last time). Total gets one too.
+- **Trend after the bar:** a small triangle sits between the end of the bar and the amount; the pill shows only the percentage. It compares with the last cycle (or last month) **up to the same day**, so the 11th is compared with the 11th. ▲ red: spent more; ▼ green: spent less. Within 5% either way counts as the same and shows no triangle, as does nothing to compare with (first cycle, or a category not used last time). Total gets one too.
 
 **Cards page:** "By category" uses the same lines, with 100% being everything spent on cards this cycle. It has no Total line and no red part; its trend compares card spends with last cycle's to the same day.
 
