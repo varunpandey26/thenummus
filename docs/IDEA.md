@@ -298,7 +298,7 @@ The app isn't on the Play Store for now: each version is published as a **releas
 3. The first time only, Android asks to allow The Nummus to **Install unknown apps**; the app explains why before sending the user there, and carries on when they come back.
 4. Android shows its own **Update this app?** box; the user taps **Update**. The app closes, updates, and all data stays (same app, same key).
 - No connection, a failed download or a refused file shows a clear message and **Try again**.
-- The downloaded file is deleted after installing or on failure.
+- The downloaded file is deleted after a failure, and left-overs are cleared the next time the app starts (Android closes the app while it updates).
 
 **Releasing a version** (how the developer does it)
 - Raise the version (name and number), build the signed release APK, create a GitHub release tagged `v0.2.0` with the APK attached and short "What's new" notes.

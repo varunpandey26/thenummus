@@ -55,6 +55,11 @@ class UpdateInstaller @Inject constructor(@ApplicationContext private val contex
     private val _step = MutableStateFlow<InstallStep>(InstallStep.Idle)
     val step: StateFlow<InstallStep> = _step.asStateFlow()
 
+    init {
+        // Android closes the app while it updates, so a finished download can be left behind.
+        scope.launch { if (_step.value == InstallStep.Idle) clearFiles() }
+    }
+
     fun start(release: Release) {
         if (job?.isActive == true) return
         job = scope.launch {
