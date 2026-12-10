@@ -377,7 +377,7 @@ Entries from widgets follow the same rules as any other entry and sync the same 
    - People already using the app see this screen once, on their next launch, if the lock is off.
    - Failed attempts, lockouts and a forgotten phone PIN are handled by the phone itself.
 2. **Home dashboard**
-   - Big remaining % for the current cycle (or the in-debt amount), shown as **liquid in the coin**: gold filling the share left (by area). It stays level as the phone turns, sways and settles when moved, and ripples when shaken. Overspent: red liquid, as much as the share overspent (a thin layer at least). The motion sensor runs only while Home is open; with animations turned off in the phone's settings the coin stays still and level.
+   - Big remaining % for the current cycle (or the in-debt amount), shown as **liquid in the coin**: gold filling the share left (by area). It stays level as the phone turns, sways and settles when moved, and ripples when shaken. Overspent: red liquid, as much as the share overspent (a thin layer at least). The motion sensor runs only while Home is open; with animations turned off in the phone's settings the coin stays still and level. The percentage is two-tone, cut along the surface: white over the empty part, dark over the gold, so it stays clear wherever the liquid is.
    - Pool, spent, committed and days left in the cycle
    - Where it went: one bar per category, salary and card spends (see 4.16)
    - **Abroad:** a card with what's left in the local currency (see 4.11)
@@ -408,7 +408,7 @@ Entries from widgets follow the same rules as any other entry and sync the same 
 
 Outside the app: the two home-screen widgets (see 5.1).
 
-**Bottom bar** (the same in both modes): **Home · Cards · + · Trends · History**. Trends takes the place the Savings & Debt tab has today. In salary mode Savings & Debt opens from its tile on Home; in tracking mode that tile isn't shown.
+**Bottom bar** (the same in both modes): **Home · Cards · + · Trends · History**. Swipe left or right anywhere on a tab to move to the next or previous one (Home and History are the ends; sideways scrollers like Coming up take their own swipes). Back from another tab returns to Home. Trends takes the place the Savings & Debt tab has today. In salary mode Savings & Debt opens from its tile on Home; in tracking mode that tile isn't shown.
 
 ## 7. AI (Gemini)
 

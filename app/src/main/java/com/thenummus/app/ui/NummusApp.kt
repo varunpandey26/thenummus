@@ -10,7 +10,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,8 +37,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -66,13 +68,12 @@ import com.thenummus.app.ui.theme.Nummus
 import com.thenummus.app.ui.theme.NummusType
 import com.thenummus.app.ui.theme.StatusBarIcons
 import com.thenummus.app.ui.trends.TrendsScreen
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-@Serializable object HomeRoute
-@Serializable object CardsRoute
-@Serializable object TrendsRoute
+/** Home, Cards, Trends and History, side by side in one swipeable pager. */
+@Serializable object TabsRoute
 @Serializable object BalancesRoute
-@Serializable object HistoryRoute
 /** [entryId] set: edit that entry. Its name must match AddEntryViewModel.ENTRY_ID. */
 @Serializable data class AddEntryRoute(val entryId: String? = null)
 @Serializable object SettingsRoute
@@ -115,16 +116,18 @@ private fun MainNav() {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
-    val currentTab = when {
-        destination?.hasRoute<CardsRoute>() == true -> Tab.Cards
-        destination?.hasRoute<TrendsRoute>() == true -> Tab.Trends
-        destination?.hasRoute<HistoryRoute>() == true -> Tab.History
-        destination?.hasRoute<HomeRoute>() == true -> Tab.Home
-        else -> null
-    }
+    // The four tabs sit side by side in one pager, so they can be swiped between.
+    val tabs = rememberPagerState { Tab.entries.size }
+    val scope = rememberCoroutineScope()
+    val onTabs = destination?.hasRoute<TabsRoute>() == true
+    val currentTab = if (onTabs) Tab.entries[tabs.targetPage] else null
     // The bar keeps showing its last tab while it slides out.
     var shownTab by remember { mutableStateOf(Tab.Home) }
     if (currentTab != null) shownTab = currentTab
+    val goToTab: (Tab) -> Unit = { tab ->
+        if (!onTabs) nav.popBackStack<TabsRoute>(inclusive = false)
+        scope.launch { tabs.animateScrollToPage(tab.ordinal) }
+    }
 
     Scaffold(
         containerColor = Nummus.colors.background,
@@ -136,55 +139,57 @@ private fun MainNav() {
                 enter = slideInVertically(tween(PUSH_MS)) { it },
                 exit = slideOutVertically(tween(PUSH_MS)) { it },
             ) {
-                BottomBar(current = shownTab, onSelect = { nav.goToTab(it) }, onAdd = { nav.navigate(AddEntryRoute()) })
+                BottomBar(current = shownTab, onSelect = goToTab, onAdd = { nav.navigate(AddEntryRoute()) })
             }
         },
     ) { padding ->
         NavHost(
             nav,
-            startDestination = HomeRoute,
+            startDestination = TabsRoute,
             modifier = Modifier.padding(padding),
-            // Tabs swap with a quick fade, Add entry rises from the bottom, other screens slide in from the right.
+            // Add entry rises from the bottom, other screens slide in from the right.
             enterTransition = {
                 when {
                     targetState.destination.isSheet() -> sheetIn()
-                    initialState.destination.isTab() && targetState.destination.isTab() -> fadeIn(tween(TAB_MS))
                     else -> slideInHorizontally(tween(PUSH_MS)) { it / 4 } + fadeIn(tween(PUSH_MS))
                 }
             },
             exitTransition = {
                 when {
                     targetState.destination.isSheet() -> fadeOut(tween(PUSH_MS), targetAlpha = 0.6f)
-                    initialState.destination.isTab() && targetState.destination.isTab() -> fadeOut(tween(TAB_MS))
                     else -> slideOutHorizontally(tween(PUSH_MS)) { -it / 8 } + fadeOut(tween(PUSH_MS))
                 }
             },
             popEnterTransition = {
                 when {
                     initialState.destination.isSheet() -> fadeIn(tween(PUSH_MS), initialAlpha = 0.6f)
-                    initialState.destination.isTab() && targetState.destination.isTab() -> fadeIn(tween(TAB_MS))
                     else -> slideInHorizontally(tween(PUSH_MS)) { -it / 8 } + fadeIn(tween(PUSH_MS))
                 }
             },
             popExitTransition = {
                 when {
                     initialState.destination.isSheet() -> sheetOut()
-                    initialState.destination.isTab() && targetState.destination.isTab() -> fadeOut(tween(TAB_MS))
                     else -> slideOutHorizontally(tween(PUSH_MS)) { it / 4 } + fadeOut(tween(PUSH_MS))
                 }
             },
         ) {
-            composable<HomeRoute> {
-                HomeScreen(onOpenSettings = { nav.navigate(SettingsRoute) }, onOpenTab = { nav.goToTab(it) }, onOpenBalances = { nav.navigate(BalancesRoute) },
-                    onOpenRecurring = { id -> if (id == null) nav.navigate(DeductionsRoute) else nav.navigate(DeductionEditRoute(id)) },
-                    onOpenExchange = { nav.navigate(ExchangeRoute) },
-                    onOpenUpdates = { nav.navigate(AboutRoute(toUpdates = true)) },
-                )
+            composable<TabsRoute> {
+                // Back from another tab goes to Home first, as it did when tabs were separate screens.
+                BackHandler(enabled = tabs.currentPage != Tab.Home.ordinal) { goToTab(Tab.Home) }
+                HorizontalPager(tabs, Modifier.fillMaxSize(), key = { it }) { page ->
+                    when (Tab.entries[page]) {
+                        Tab.Home -> HomeScreen(onOpenSettings = { nav.navigate(SettingsRoute) }, onOpenTab = goToTab, onOpenBalances = { nav.navigate(BalancesRoute) },
+                            onOpenRecurring = { id -> if (id == null) nav.navigate(DeductionsRoute) else nav.navigate(DeductionEditRoute(id)) },
+                            onOpenExchange = { nav.navigate(ExchangeRoute) },
+                            onOpenUpdates = { nav.navigate(AboutRoute(toUpdates = true)) },
+                        )
+                        Tab.Cards -> CardsScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }, onOpenSettings = { nav.navigate(SettingsRoute) })
+                        Tab.Trends -> TrendsScreen(onOpenSettings = { nav.navigate(SettingsRoute) })
+                        Tab.History -> HistoryScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }, onOpenSettings = { nav.navigate(SettingsRoute) })
+                    }
+                }
             }
-            composable<CardsRoute> { CardsScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }, onOpenSettings = { nav.navigate(SettingsRoute) }) }
-            composable<TrendsRoute> { TrendsScreen(onOpenSettings = { nav.navigate(SettingsRoute) }) }
             composable<BalancesRoute> { BalancesScreen(onBack = { nav.popBackStack() }) }
-            composable<HistoryRoute> { HistoryScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }, onOpenSettings = { nav.navigate(SettingsRoute) }) }
             composable<SettingsRoute> {
                 SettingsScreen(
                     SettingsNav(
@@ -235,31 +240,13 @@ private fun MainNav() {
     }
 }
 
-private const val TAB_MS = 180
 private const val PUSH_MS = 280
-
-private fun NavDestination.isTab() =
-    hasRoute<HomeRoute>() || hasRoute<CardsRoute>() || hasRoute<TrendsRoute>() || hasRoute<HistoryRoute>()
 
 private fun NavDestination.isSheet() = hasRoute<AddEntryRoute>()
 
 private fun sheetIn(): EnterTransition = slideInVertically(tween(PUSH_MS)) { it / 3 } + fadeIn(tween(PUSH_MS))
 
 private fun sheetOut(): ExitTransition = slideOutVertically(tween(PUSH_MS)) { it / 3 } + fadeOut(tween(PUSH_MS))
-
-private fun NavHostController.goToTab(tab: Tab) {
-    val route: Any = when (tab) {
-        Tab.Home -> HomeRoute
-        Tab.Cards -> CardsRoute
-        Tab.Trends -> TrendsRoute
-        Tab.History -> HistoryRoute
-    }
-    navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
-}
 
 @Composable
 private fun Splash() {

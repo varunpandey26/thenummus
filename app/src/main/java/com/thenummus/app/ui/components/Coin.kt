@@ -5,9 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -15,11 +15,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,53 +88,67 @@ fun CoinMeter(
     val level by animateFloatAsState(targetValue = share, animationSpec = tween(600), label = "coin level")
     val fill = if (overspent) OVERSPENT_LIQUID else colors.gold
 
+    // The label is drawn on the canvas twice: white over the empty face, dark over the gold, cut
+    // along the liquid's surface, so every part of each letter stays clear as the liquid moves.
+    val measurer = rememberTextMeasurer()
+    val labelStyle = NummusType.display.copy(fontSize = (size.value * 0.27f).sp)
+    val labelLayout = remember(label, labelStyle) { measurer.measure(label, labelStyle) }
+
     Box(modifier.size(size).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val r = this.size.minDimension / 2f
             val rimPx = rim.toPx()
             val inner = r - rimPx
             drawCircle(colors.primaryDeep, radius = inner)
+            var liquidShape: Path? = null
             if (level > 0f) {
-                val clip = Path().apply { addOval(Rect(center, inner)) }
                 val depth = if (liquid) liquidDepth(level) else level
                 val top = center.y + inner - 2 * inner * depth
+                val left = center.x - inner
+                val bottom = center.y + inner + 1f
                 val slosh = motion?.read()
-                if (slosh == null) {
-                    clipPath(clip) {
-                        drawRect(fill, topLeft = Offset(0f, top), size = Size(this.size.width, this.size.height - top))
-                    }
-                } else {
-                    // Waves shrink near empty and full, so they never leave gaps at the rim.
-                    val wave = inner * slosh.waveHeight() * (min(depth, 1f - depth) * 6f).coerceAtMost(1f)
-                    val left = center.x - inner
-                    val surface = Path().apply {
+                val surface = Path().apply {
+                    if (slosh == null) {
+                        moveTo(left, top)
+                        lineTo(center.x + inner, top)
+                    } else {
+                        // Waves shrink near empty and full, so they never leave gaps at the rim.
+                        val wave = inner * slosh.waveHeight() * (min(depth, 1f - depth) * 6f).coerceAtMost(1f)
                         moveTo(left, top + wave * sin(slosh.phase))
                         for (i in 1..WAVE_STEPS) {
                             val x = left + 2 * inner * i / WAVE_STEPS
                             lineTo(x, top + wave * sin(slosh.phase + 3f * PI.toFloat() * i / WAVE_STEPS))
                         }
-                        lineTo(center.x + inner, center.y + inner + 1f)
-                        lineTo(left, center.y + inner + 1f)
-                        close()
                     }
-                    clipPath(clip) {
-                        rotate(degrees = slosh.angle * 180f / PI.toFloat(), pivot = center) { drawPath(surface, fill) }
-                    }
+                    lineTo(center.x + inner, bottom)
+                    lineTo(left, bottom)
+                    close()
                 }
+                if (slosh != null) {
+                    // Lean the liquid to stay level with the ground, turning about the coin's centre.
+                    surface.transform(
+                        Matrix().apply {
+                            translate(center.x, center.y)
+                            rotateZ(slosh.angle * 180f / PI.toFloat())
+                            translate(-center.x, -center.y)
+                        },
+                    )
+                }
+                val circle = Path().apply { addOval(Rect(center, inner)) }
+                liquidShape = Path().apply { op(surface, circle, PathOperation.Intersect) }
+                drawPath(liquidShape, fill)
             }
             drawCircle(
                 if (overspent) colors.overspentRim else colors.gold,
                 radius = r - rimPx / 2f,
                 style = Stroke(width = rimPx),
             )
-        }
-        if (showLabel) {
-            val textColor = if (overspent || fraction < 0.5) Color.White else colors.onGold
-            Text(
-                label,
-                style = NummusType.display.copy(fontSize = (size.value * 0.27f).sp),
-                color = textColor,
-            )
+            if (showLabel) {
+                val at = Offset(center.x - labelLayout.size.width / 2f, center.y - labelLayout.size.height / 2f)
+                drawText(labelLayout, Color.White, at)
+                // Over red the white already reads well; over gold the letters turn dark.
+                if (liquidShape != null && !overspent) clipPath(liquidShape) { drawText(labelLayout, colors.onGold, at) }
+            }
         }
     }
 }
