@@ -78,6 +78,7 @@ import kotlinx.serialization.Serializable
 @Serializable object ProfileRoute
 @Serializable object ExchangeRoute
 @Serializable object AboutRoute
+@Serializable object WidgetsRoute
 /** [kind] is a ListKind name; must match ListEditorViewModel.KIND. */
 @Serializable data class ListEditorRoute(val kind: String)
 @Serializable object DeductionsRoute
@@ -91,6 +92,7 @@ import kotlinx.serialization.Serializable
 fun NummusApp(appViewModel: AppViewModel = hiltViewModel()) {
     val state by appViewModel.state.collectAsStateWithLifecycle()
     val offerLock by appViewModel.offerLock.collectAsStateWithLifecycle()
+    val showWelcome by appViewModel.showWelcome.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { appViewModel.onAppVisible() }
 
     Box(Modifier.fillMaxSize().background(Nummus.colors.background)) {
@@ -98,7 +100,11 @@ fun NummusApp(appViewModel: AppViewModel = hiltViewModel()) {
             FinanceState.Loading -> Splash()
             FinanceState.NeedsSetup -> OnboardingFlow()
             is FinanceState.Failed -> LoadError(s.error, appViewModel::retry)
-            is FinanceState.Ready -> if (offerLock) LockOfferScreen() else MainNav()
+            is FinanceState.Ready -> when {
+                offerLock -> LockOfferScreen()
+                showWelcome -> com.thenummus.app.ui.welcome.WelcomeScreen(onDone = appViewModel::welcomeDone)
+                else -> MainNav()
+            }
         }
     }
 }
@@ -184,6 +190,7 @@ private fun MainNav() {
                         profile = { nav.navigate(ProfileRoute) },
                         exchange = { nav.navigate(ExchangeRoute) },
                         about = { nav.navigate(AboutRoute) },
+                        widgets = { nav.navigate(WidgetsRoute) },
                         categories = { nav.navigate(ListEditorRoute(ListKind.Categories.name)) },
                         paymentMethods = { nav.navigate(ListEditorRoute(ListKind.PaymentMethods.name)) },
                         deductions = { nav.navigate(DeductionsRoute) },
@@ -199,6 +206,7 @@ private fun MainNav() {
             composable<ProfileRoute> { ProfileScreen(onBack = { nav.popBackStack() }) }
             composable<ExchangeRoute> { com.thenummus.app.ui.exchange.ExchangeScreen(onBack = { nav.popBackStack() }) }
             composable<AboutRoute> { com.thenummus.app.ui.settings.AboutScreen(onBack = { nav.popBackStack() }) }
+            composable<WidgetsRoute> { com.thenummus.app.ui.settings.WidgetsScreen(onBack = { nav.popBackStack() }) }
             composable<ListEditorRoute> { ListEditorScreen(onBack = { nav.popBackStack() }) }
             composable<DeductionsRoute> {
                 DeductionsScreen(onBack = { nav.popBackStack() }, onEdit = { nav.navigate(DeductionEditRoute(it)) })

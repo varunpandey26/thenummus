@@ -164,6 +164,7 @@ class SettingsNav(
     val import: () -> Unit,
     val mode: () -> Unit,
     val about: () -> Unit = {},
+    val widgets: () -> Unit = {},
 )
 
 @Composable
@@ -246,6 +247,9 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
 
             GroupLabel("Data")
             SettingsGroup(listOf({ SettingsRow("Export", "CSV · PDF", nav.export) }))
+
+            GroupLabel("Widgets")
+            SettingsGroup(listOf({ SettingsRow("Home-screen widgets", "$WIDGET_COUNT widgets", nav.widgets) }))
 
             GroupLabel("About")
             SettingsGroup(listOf({ SettingsRow("About The Nummus", "Version ${com.thenummus.app.BuildConfig.VERSION_NAME}", nav.about) }))

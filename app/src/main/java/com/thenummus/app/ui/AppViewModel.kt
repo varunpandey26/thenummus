@@ -19,7 +19,7 @@ import javax.inject.Inject
 class AppViewModel @Inject constructor(
     private val repository: FinanceRepository,
     private val sync: SyncManager,
-    device: DeviceSettings,
+    private val device: DeviceSettings,
 ) : ViewModel() {
 
     val state: StateFlow<FinanceState> = repository.state
@@ -29,6 +29,12 @@ class AppViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, needsLockOffer(device.state.value))
 
     private fun needsLockOffer(d: com.thenummus.app.data.json.DeviceFile) = !d.appLock && !d.lockOffered
+
+    /** The welcome slides come next, once per phone. */
+    val showWelcome: StateFlow<Boolean> = device.state.map { !it.welcomeSeen }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, !device.state.value.welcomeSeen)
+
+    fun welcomeDone() = device.update { it.copy(welcomeSeen = true) }
 
     init {
         // The daily worker may have loaded the data already in this process.

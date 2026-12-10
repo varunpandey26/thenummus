@@ -266,6 +266,8 @@ data class DeviceFile(
     val appearance: String = Appearance.SYSTEM,
     /** The "Lock The Nummus?" screen has been answered on this phone (turned on, or Not now). */
     val lockOffered: Boolean = false,
+    /** The welcome slides were seen (or skipped) on this phone. */
+    val welcomeSeen: Boolean = false,
     /** Where the user said they are, as a currency code; null = work it out automatically. */
     val locationCurrency: String? = null,
     /** Show the "You're in …" card on Home while abroad. */

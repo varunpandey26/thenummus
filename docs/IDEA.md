@@ -200,7 +200,7 @@ The last row in Settings is **About The Nummus** (with the version, e.g. "Versio
 > Most money apps want something from you: your SMS inbox, your bank login, your email, your attention for ads, or your data to sell. We think that's backwards. The Nummus is built on a simple idea: your salary is a full tank at the start of every cycle, and you should always know how much of it is left. No feeds, no ads, no upsells. Just you, your money, and the truth about where it goes.
 
 **Your privacy, in plain words** (cards with an icon each)
-1. **Your data lives in your own Google account.** It's kept on your phone and backed up to a hidden app folder in *your* Google Drive. There is no The Nummus server. We have no copy, no database of users, and no way to see your money even if we wanted to.
+1. **Your data lives in your own Google account.** It's kept on your phone and backed up to a hidden app folder in *your* Google Drive. We run no servers of our own. We have no copy, no database of users, and no way to see your money even if we wanted to.
 2. **We can't see your other Drive files.** The app asks Google only for its own private app folder, nothing else in your Drive, Gmail or Photos.
 3. **We don't read your SMS, emails or notifications.** No inbox scanning, no bank messages, no "read all notifications" access. You log what you spend, so nothing is read behind your back.
 4. **No bank logins, no card numbers, no passwords.** The app never asks for them and never connects to your bank.
@@ -235,6 +235,41 @@ The last row in Settings is **About The Nummus** (with the version, e.g. "Versio
 > **vrwebdevs.com** (tappable, opens in the browser)
 
 **Bottom:** "Made with care by VR Web Devs · Version 0.1.0".
+
+### 4.13 Welcome slides
+
+A short tour of why The Nummus is worth it, shown **once per phone**, right before Home the first time: after sign-in and setup (or restoring a backup) and after the "Lock The Nummus?" screen. People who already use the app see it once after this update too.
+
+- **4 slides**, swiped left and right, with dots showing where you are.
+- Each slide has a big illustration in the app's style (an icon on a soft coloured disc, with the gold coin where it fits), a short title and two or three lines.
+- **Skip** at the top right on every slide goes straight to Home.
+- **Next** on slides 1–3; the last slide's button is **Go to Home**.
+- Back on slide 1 does nothing (there's nowhere to go back to); on later slides it goes to the previous slide.
+
+**Slide 1: Your salary, as a full tank** (the coin meter at 100%)
+> Every payday starts at 100%. Spend through the cycle and always see what's left. What you save carries over to Savings; overspending is tracked honestly as Debt.
+
+**Slide 2: Private by design** (shield)
+> Your data stays on your phone and in your own Google Drive. We never read your SMS, emails or notifications, never ask for bank logins, and show no ads. We run no servers of our own.
+
+**Slide 3: Nothing catches you off guard** (calendar)
+> Credit card spends count when you spend. Rent, insurance, renewals and services remind you before they're due. A short daily coach note shows where money slips away.
+
+**Slide 4: Log it in seconds, anywhere** (the gold + coin)
+> Add a spend from your home screen with the widgets, even offline. Travelling? See what's left in the local currency and log spends in it.
+
+### 4.14 Widgets page
+
+A **Widgets** group in Settings, just above **About**, with one row: **Home-screen widgets** ("2 widgets"). It opens a page that explains both widgets (see 5.1) and helps add them.
+
+- One card per widget, each with a small picture of it, what it does, and an **Add to home screen** button:
+  - **Quick add:** "The gold + on your home screen. Tap it and the add-entry form opens over your home screen; the app itself doesn't open."
+  - **Add entry (full page):** "The whole form with a keypad, on its own home-screen page. Swipe to it, type the amount, pick how you paid and what it was for, Save."
+- **Add to home screen** asks the phone's launcher to place the widget (Android shows its own "Add to home screen?" box). If the launcher can't do that, the button is replaced by the steps below.
+- **How to add one yourself:** 1. Touch and hold an empty spot on your home screen. 2. Tap **Widgets**. 3. Find **The Nummus**. 4. Drag Quick add or Add entry where you want it. (Tip: give the full-page form its own page.)
+- A note at the bottom: "Widgets only add entries. They never show your balance or past spends, so your numbers stay behind the app lock."
+
+The **About** page also mentions the widgets: the "Home-screen widgets" reason says "Log a spend in seconds. See Settings → Widgets to add them."
 
 ## 5. Logging an entry
 

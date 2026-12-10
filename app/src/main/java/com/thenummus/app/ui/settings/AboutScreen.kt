@@ -52,7 +52,7 @@ private data class Promise(val icon: ImageVector, val title: String, val text: S
 private val promises = listOf(
     Promise(
         NummusIcons.Cloud, "Your data lives in your own Google account",
-        "It's kept on your phone and backed up to a hidden app folder in your Google Drive. There is no The Nummus server. We have no copy, no database of users, and no way to see your money even if we wanted to.",
+        "It's kept on your phone and backed up to a hidden app folder in your Google Drive. We run no servers of our own. We have no copy, no database of users, and no way to see your money even if we wanted to.",
     ),
     Promise(
         NummusIcons.Document, "We can't see your other Drive files",
@@ -104,7 +104,7 @@ private val reasons = listOf(
     "A money coach, not a chatbot" to "A short daily note that praises good habits (SIPs, gold, investments) and points out where money slips away.",
     "Bring your old spreadsheet" to "Import it in one go.",
     "Any currency, and abroad too" to "See what's left in the local currency, log spends in it, and check live market rates.",
-    "Home-screen widgets" to "Log a spend in seconds.",
+    "Home-screen widgets" to "Log a spend in seconds, without opening the app. See Settings → Widgets to add them.",
     "Works offline" to "Logging, budgets and history need no internet; backup catches up when you're back. Only AI and fresh exchange rates need a connection.",
     "Change phones, lose nothing" to "Sign in and it's all back.",
 )
