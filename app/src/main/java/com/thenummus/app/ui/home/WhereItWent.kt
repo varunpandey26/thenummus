@@ -18,19 +18,19 @@ data class CategoryBar(
     val trend: Trend? = null,
 )
 
-/** More, less or about the same as last cycle (or month) up to the same day. */
+/** More or less than last cycle (or month) up to the same day. About the same shows nothing. */
 enum class Trend {
-    UP, DOWN, SAME;
+    UP, DOWN;
 
     companion object {
-        /** Within this share either way counts as the same. */
+        /** Within this share either way counts as the same: no mark. */
         const val SAME_BAND = 0.05
 
         fun of(now: Money, before: Money): Trend? = when {
             !before.isPositive -> null
             now.paise > before.paise * (1 + SAME_BAND) -> UP
             now.paise < before.paise * (1 - SAME_BAND) -> DOWN
-            else -> SAME
+            else -> null
         }
     }
 }

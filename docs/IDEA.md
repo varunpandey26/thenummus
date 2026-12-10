@@ -321,7 +321,7 @@ Home's "Where it went" lists **every category** with spending this cycle, one li
 - **What counts:** card spends count, as before; card bill payments don't (those spends were already counted). Refunds lower the category.
 - Nothing spent yet: the line "Nothing spent yet this cycle" stays as it is.
 
-- **Trend in each pill:** a small triangle, a dot, then the percentage (▲ · 11%). It compares with the last cycle (or last month) **up to the same day**, so the 11th is compared with the 11th. ▲ red: spent more; ▼ green: spent less; ▬ grey: within 5%. No triangle when there is nothing to compare with (first cycle, or a category not used last time). Total gets one too.
+- **Trend in each pill:** a small triangle, a dot, then the percentage (▲ · 11%). It compares with the last cycle (or last month) **up to the same day**, so the 11th is compared with the 11th. ▲ red: spent more; ▼ green: spent less. Within 5% either way counts as the same and shows no triangle, as does nothing to compare with (first cycle, or a category not used last time). Total gets one too.
 
 **Cards page:** "By category" uses the same lines, with 100% being everything spent on cards this cycle. It has no Total line and no red part; its trend compares card spends with last cycle's to the same day.
 
@@ -379,12 +379,12 @@ Entries from widgets follow the same rules as any other entry and sync the same 
 2. **Home dashboard**
    - Big remaining % for the current cycle (or the in-debt amount)
    - Pool, spent, committed and days left in the cycle
-   - Breakdown by category (salary and card spends)
+   - Where it went: one bar per category, salary and card spends (see 4.16)
    - **Abroad:** a card with what's left in the local currency (see 4.11)
-   - **AI coach on yesterday** (only when a Gemini key is set; see 7.3)
+   - **AI coach on yesterday** at the top of the cards, under the overspent warning if there is one (only when a Gemini key is set; see 7.3)
    - Quick view of Savings and Debt totals (tapping it opens Savings & Debt)
    - In tracking mode: this month's spent and money in, the limit coin if a limit is set, the breakdown and the change from last month (see 4.8)
-   - **Coming up:** a small strip of recurring items due in the next 30 days and any that are overdue (for example "Bike insurance · ₹2,100 · in 12 days"). Tapping one opens it, to mark it done. Hidden when nothing is coming up.
+   - **Coming up:** recurring items due in the next 30 days and any that are overdue (for example "Bike insurance · ₹2,100 · in 12 days"), one at a time in a carousel: most urgent first, swipe left or right, it loops round, and a dot per item shows where you are. Tapping one opens it, to mark it done. "All N" opens the full list. Hidden when nothing is coming up.
 3. **Add / Edit entry**
 4. **Card dashboard:** card spends, card refunds and bill payments
 5. **Savings & Debt:** totals, history of what each cycle added, and moving money between the two

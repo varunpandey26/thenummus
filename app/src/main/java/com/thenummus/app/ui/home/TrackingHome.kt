@@ -106,13 +106,13 @@ internal fun TrackingHome(
                 }
             }
 
+            summary?.let { SummaryCard(it, onRetry = onRetrySummary) }
+
             com.thenummus.app.ui.update.UpdateCard(onOpenUpdates)
 
             AbroadCard(onOpenExchange)
 
             ComingUpCard(comingUp, onOpenRecurring)
-
-            summary?.let { SummaryCard(it, onRetry = onRetrySummary) }
 
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Text("Where it went", style = NummusType.title, color = c.ink)

@@ -127,13 +127,13 @@ fun HomeScreen(
                 }
             }
 
+            summary?.let { SummaryCard(it, onRetry = viewModel::refreshSummary) }
+
             com.thenummus.app.ui.update.UpdateCard(onOpenUpdates)
 
             AbroadCard(onOpenExchange)
 
             ComingUpCard(comingUp, onOpenRecurring)
-
-            summary?.let { SummaryCard(it, onRetry = viewModel::refreshSummary) }
 
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.Bottom) {

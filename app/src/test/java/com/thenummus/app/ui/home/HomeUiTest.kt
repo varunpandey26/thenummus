@@ -125,7 +125,7 @@ class HomeUiTest {
         ).whereItWent
         val trend = w.bars.associate { it.label to it.trend }
         assertEquals(Trend.UP, trend["Food"])
-        assertEquals(Trend.SAME, trend["Home"])
+        assertEquals(null, trend["Home"])
         assertEquals(Trend.DOWN, trend["Travel"])
         assertEquals(null, trend["Fun"])
         assertEquals(Trend.DOWN, w.totalTrend)

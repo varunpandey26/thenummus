@@ -183,14 +183,13 @@ private fun BarLine(
     }
 }
 
-/** A small triangle up (red, spent more), down (green, spent less), or a short bar (about the same). */
+/** A small triangle: up (red, spent more) or down (green, spent less). */
 @Composable
 private fun TrendMark(trend: Trend, modifier: Modifier) {
     val c = Nummus.colors
     val color = when (trend) {
         Trend.UP -> c.debtText
         Trend.DOWN -> c.savingsText
-        Trend.SAME -> c.muted
     }
     Canvas(modifier) {
         val w = size.width
@@ -198,7 +197,6 @@ private fun TrendMark(trend: Trend, modifier: Modifier) {
         when (trend) {
             Trend.UP -> drawPath(Path().apply { moveTo(w / 2, 0f); lineTo(w, h); lineTo(0f, h); close() }, color)
             Trend.DOWN -> drawPath(Path().apply { moveTo(0f, 0f); lineTo(w, 0f); lineTo(w / 2, h); close() }, color)
-            Trend.SAME -> drawRect(color, topLeft = Offset(0f, h * 0.36f), size = Size(w, h * 0.28f))
         }
     }
 }
@@ -206,5 +204,4 @@ private fun TrendMark(trend: Trend, modifier: Modifier) {
 private fun trendWords(trend: Trend) = when (trend) {
     Trend.UP -> "up on last cycle"
     Trend.DOWN -> "down on last cycle"
-    Trend.SAME -> "about the same as last cycle"
 }
