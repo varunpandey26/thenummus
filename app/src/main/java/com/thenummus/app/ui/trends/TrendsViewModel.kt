@@ -41,11 +41,19 @@ class TrendsViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
-    // -1: the current period, whatever the chart holds.
-    private val selected = savedState.getStateFlow(KEY_SELECTED, -1)
+    // What the user picked on the chart. Selected -1: today's point (or the newest).
+    private val view = combine(
+        savedState.getStateFlow(KEY_ZOOM, Zoom.HALF.name),
+        savedState.getStateFlow(KEY_BACK, 0),
+        savedState.getStateFlow(KEY_STYLE, ChartStyle.BARS.name),
+        savedState.getStateFlow(KEY_HIDE_FIXED, false),
+        savedState.getStateFlow(KEY_SELECTED, -1),
+    ) { zoom, back, style, hideFixed, selected ->
+        TrendsView(Zoom.valueOf(zoom), back, ChartStyle.valueOf(style), hideFixed, selected.takeIf { it >= 0 })
+    }
 
-    val ui: StateFlow<TrendsUi?> = combine(repository.state, selected) { state, index ->
-        (state as? FinanceState.Ready)?.data?.let { TrendsUi.from(it, index.takeIf { i -> i >= 0 }) }
+    val ui: StateFlow<TrendsUi?> = combine(repository.state, view) { state, v ->
+        (state as? FinanceState.Ready)?.data?.let { TrendsUi.from(it, v) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _aiCard = MutableStateFlow<AiCard>(AiCard.Hidden)
@@ -62,7 +70,8 @@ class TrendsViewModel @Inject constructor(
             }
                 .distinctUntilChanged { a, b -> a.first == b.first && a.second == b.second }
                 .collect { (_, hasKey, t) ->
-                    input = PeriodSummaryInput(t.period, t.previousPeriod, t.average, t.averageOf)
+                    // The average is per cycle only when the chart shows whole cycles.
+                    input = PeriodSummaryInput(t.period, t.previousPeriod, t.average.takeIf { t.isPeriodLevel }, if (t.isPeriodLevel) t.averageOf else 0)
                     if (!hasKey) {
                         job?.cancel()
                         _aiCard.value = AiCard.Hidden
@@ -76,6 +85,33 @@ class TrendsViewModel @Inject constructor(
 
     fun select(index: Int) {
         savedState[KEY_SELECTED] = index
+    }
+
+    /** Zooming keeps the same end of the window and goes back to today's point. */
+    fun setZoom(zoom: Zoom) {
+        if (zoom.name == savedState[KEY_ZOOM]) return
+        savedState[KEY_ZOOM] = zoom.name
+        savedState[KEY_SELECTED] = -1
+    }
+
+    fun zoomIn() = ui.value?.let { setZoom(it.view.zoom.zoomIn()) }
+    fun zoomOut() = ui.value?.let { setZoom(it.view.zoom.zoomOut()) }
+
+    /** Moves the window a page older ([older]) or newer. */
+    fun shift(older: Boolean) {
+        val t = ui.value ?: return
+        if (if (older) !t.canGoOlder else !t.canGoNewer) return
+        val step = t.view.zoom.periods
+        savedState[KEY_BACK] = (t.view.back + if (older) step else -step).coerceAtLeast(0)
+        savedState[KEY_SELECTED] = -1
+    }
+
+    fun setStyle(style: ChartStyle) {
+        savedState[KEY_STYLE] = style.name
+    }
+
+    fun setHideFixed(hide: Boolean) {
+        savedState[KEY_HIDE_FIXED] = hide
     }
 
     /** The "AI summary of this cycle" button, or Try again. */
@@ -113,6 +149,10 @@ class TrendsViewModel @Inject constructor(
     }
 
     private companion object {
-        const val KEY_SELECTED = "selectedPeriod"
+        const val KEY_SELECTED = "selectedPoint"
+        const val KEY_ZOOM = "zoom"
+        const val KEY_BACK = "back"
+        const val KEY_STYLE = "chartStyle"
+        const val KEY_HIDE_FIXED = "hideFixed"
     }
 }

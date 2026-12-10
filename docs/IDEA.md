@@ -136,7 +136,14 @@ For people who don't want to enter a salary or salary day and only want to see w
 ### 4.9 Trends (both modes)
 
 A tab that shows how spending changes over time.
-- Spending for each of the last 6 periods (salary cycles in salary mode, calendar months in tracking mode), as a simple bar chart, with the average.
+- Spending per period (salary cycles in salary mode, calendar months in tracking mode), with the average.
+- **Interactive chart:**
+  - **Zoom:** a switch above the chart, **1M · 3M · 6M · 1Y · All**. 1M shows each *day* of one cycle (or month), 3M each *week* of three, 6M and 1Y each cycle, All every cycle there is. Pinching the chart steps in or out a level.
+  - **Moving through time:** a quick sideways flick on the chart (or the ‹ › arrows by the range) moves to older or newer periods. Swipes elsewhere on Trends still change tabs.
+  - **Views:** **Bars** (rounded, with the average as a dashed line), **Wave** (a smooth line with a soft fill) and **Pace** (the running total, day by day: this period, the one before as a faint line, and, on 1M, the salary or limit as a dotted line; for the period in progress, a dotted guess of where it ends at the current rate).
+  - **Reading it:** press and slide along the chart; a thin line and a bubble show the date and amount. Lifting the finger keeps that point chosen, and the header, tiles and top categories below show it (a day, a week or a cycle), compared with the one before.
+  - **Fixed payments:** on 1M, "Hide fixed payments" leaves out entries made from recurring payments, so rent day doesn't dwarf the rest.
+  - In salary mode a "month" is the salary cycle; weeks and days sit inside it.
 - The top categories over those periods, and which ones went up or down compared with the period before.
 - Card spends per period.
 - In salary mode, each closed cycle also shows what it added to Savings or Debt.
@@ -391,7 +398,7 @@ Entries from widgets follow the same rules as any other entry and sync the same 
 6. **Recurring & renewals** (opened from its own section in Settings, not a tab): every recurring item grouped by "belongs to" and sorted by next date, with add, edit, remove, mark done, skip and each item's history (see 4.5)
 7. **History:** past cycles, their entries and how they ended
 8. **Profile:** the Google account and backup (sign in, sign out, Back up now, last backup), then salary day and amount (salary mode) or the monthly limit (tracking mode), then **Currency** (the home currency; changing it converts everything, see 4.11), then **Delete data** (see 8.1)
-9. **Trends:** spending over the last 6 cycles or months (see 4.9)
+9. **Trends:** spending by day, week, cycle or month, zoomable, as bars, a wave or a pace line (see 4.9)
 10. **Settings**
    - **Currency exchange** (right under the profile card): money left in the 20 main currencies, an amount box and up to 3 favourites (see 4.11)
    - Mode: Budget by salary or Just track spending

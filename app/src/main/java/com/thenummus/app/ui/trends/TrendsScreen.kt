@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -65,17 +67,21 @@ fun TrendsScreen(onOpenSettings: () -> Unit, viewModel: TrendsViewModel = hiltVi
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val t = ui ?: return
     val c = Nummus.colors
-    val bar = t.selectedBar
+    val point = t.selectedPoint
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         IndigoHeader {
             com.thenummus.app.ui.components.TabTitle("Trends", onOpenSettings)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    (if (bar.isCurrent) "This ${t.unit} so far" else "Spent") + " · ${t.rangeLabel}",
+                    when {
+                        !point.isCurrent -> "Spent"
+                        t.view.zoom == Zoom.DAYS -> "Today"
+                        else -> "This ${t.pointUnit} so far"
+                    } + " · ${t.rangeLabel}",
                     style = NummusType.label, color = c.onPrimaryMuted,
                 )
-                Text(t.spent.formatMoney(), style = NummusType.amountLarge, color = Color.White)
+                Text(if (point.isFuture) "—" else t.spent.formatMoney(), style = NummusType.amountLarge, color = Color.White)
                 Text(averageLine(t), style = NummusType.body, color = c.onPrimaryMuted)
             }
         }
@@ -85,15 +91,31 @@ fun TrendsScreen(onOpenSettings: () -> Unit, viewModel: TrendsViewModel = hiltVi
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SurfaceCard(Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    com.thenummus.app.ui.components.CardTitle("Spending by ${t.unit}", com.thenummus.app.ui.theme.NummusIcons.Trends, Modifier.weight(1f))
-                    if (t.average != null) {
-                        Box(Modifier.width(14.dp).height(2.dp).background(c.goldText))
-                        Text(" average", style = NummusType.chip, color = c.muted)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    com.thenummus.app.ui.components.CardTitle("Spending", com.thenummus.app.ui.theme.NummusIcons.Trends, Modifier.weight(1f))
+                    Segmented(ChartStyle.entries, t.view.style, { it.label }, viewModel::setStyle, small = true)
+                }
+                Spacer(Modifier.height(12.dp))
+                Segmented(Zoom.entries, t.view.zoom, { it.label }, viewModel::setZoom, Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                TrendChart(
+                    t, onSelect = viewModel::select, onZoomIn = { viewModel.zoomIn() }, onZoomOut = { viewModel.zoomOut() },
+                    onShift = viewModel::shift,
+                )
+                WindowRow(t, onShift = viewModel::shift)
+                Legend(t)
+                if (t.view.zoom == Zoom.DAYS) {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            .toggleable(t.view.hideFixed, role = Role.Switch, onValueChange = viewModel::setHideFixed)
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Hide fixed payments", style = NummusType.body, color = c.ink, modifier = Modifier.weight(1f))
+                        Switch(t.view.hideFixed, onCheckedChange = null)
                     }
                 }
-                BarChart(t, onSelect = viewModel::select)
-                if (t.bars.size > 1) Text("Tap a bar to see that ${t.unit}.", style = NummusType.label, color = c.muted)
+                Text("Press and slide to read it · pinch to zoom · flick for older", style = NummusType.label, color = c.muted)
             }
 
             val card by viewModel.aiCard.collectAsStateWithLifecycle()
@@ -145,7 +167,7 @@ private fun AiSummaryCard(card: AiCard, t: TrendsUi, onSummarize: () -> Unit, on
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(NummusIcons.Sparkle, null, tint = c.goldText, modifier = Modifier.size(18.dp))
             Text(
-                if (t.selectedBar.isCurrent) "AI summary · this ${t.unit}" else "AI summary · ${t.rangeLabel}",
+                if (t.isCurrentPeriod) "AI summary · this ${t.unit}" else "AI summary · ${t.period.start.dayMonth()} – ${t.period.end.dayMonth()}",
                 style = NummusType.title, color = c.ink, modifier = Modifier.padding(start = 8.dp).weight(1f),
             )
             if (card is AiCard.Ready && card.canRefresh) {
@@ -181,84 +203,104 @@ private fun AiSummaryCard(card: AiCard, t: TrendsUi, onSummarize: () -> Unit, on
 }
 
 private fun averageLine(t: TrendsUi): String {
-    val avg = t.average ?: return "Your average shows once a ${t.unit} has passed."
-    val past = if (t.averageOf == 1) "your last ${t.unit}" else "${t.averageOf} past ${t.unit}s"
+    val unit = t.pointUnit
+    val avg = t.average ?: return "Your average shows once a $unit has passed."
+    if (unit == "day" || unit == "week") {
+        val diff = t.spent - avg
+        return when {
+            t.selectedPoint.isCurrent || t.selectedPoint.isFuture -> "Average $unit here: ${avg.formatMoney()}"
+            diff.isPositive -> "${diff.formatMoney()} above the average $unit"
+            diff.isNegative -> "${(-diff).formatMoney()} below the average $unit"
+            else -> "Right on the average $unit"
+        }
+    }
+    val past = if (t.averageOf == 1) "your last $unit" else "${t.averageOf} past ${unit}s"
     val diff = t.spent - avg
     return when {
-        t.selectedBar.isCurrent -> "Average of $past: ${avg.formatMoney()}"
+        t.selectedPoint.isCurrent -> "Average of $past: ${avg.formatMoney()}"
         diff.isPositive -> "${diff.formatMoney()} above the average of $past"
         diff.isNegative -> "${(-diff).formatMoney()} below the average of $past"
         else -> "Right on the average of $past"
     }
 }
 
+/** A row of small pill buttons with one chosen. */
 @Composable
-private fun BarChart(t: TrendsUi, onSelect: (Int) -> Unit) {
+private fun <T> Segmented(
+    options: List<T>, selected: T, label: (T) -> String, onChoose: (T) -> Unit,
+    modifier: Modifier = Modifier, small: Boolean = false,
+) {
     val c = Nummus.colors
-    val top = maxOf(t.bars.maxOf { it.spent.paise }, t.average?.paise ?: 0L).coerceAtLeast(1L).toFloat()
-    val avgFraction = t.average?.let { it.paise / top }
-    val chartHeight = 140.dp
-    val empty = (TrendsUi.PERIODS - t.bars.size).coerceAtLeast(0)
-
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(chartHeight)
-                .drawBehind {
-                    // Baseline, and the average as a dashed gold line.
-                    drawLine(c.outline, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 2f)
-                    avgFraction?.let { f ->
-                        val y = size.height * (1 - f)
-                        drawLine(
-                            c.goldText, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)),
-                        )
-                    }
-                }
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            // Always six slots, filled from the right, so one or two bars don't stretch across the card.
-            repeat(empty) { Spacer(Modifier.weight(1f)) }
-            t.bars.forEachIndexed { i, bar ->
-                val on = i == t.selected
-                val fraction by animateFloatAsState(bar.spent.paise / top, tween(500), label = "bar")
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(10.dp))
-                        .selectable(on, role = Role.Tab) { onSelect(i) }
-                        .semantics { contentDescription = "${bar.label}: ${bar.spent.formatMoney()}" },
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(fraction.coerceIn(0.02f, 1f))
-                            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                            .background(if (on) c.primary else c.primarySoft),
-                    )
-                }
+    Row(
+        modifier.clip(RoundedCornerShape(12.dp)).background(c.primarySoft).padding(3.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEach { option ->
+            val on = option == selected
+            Box(
+                (if (small) Modifier else Modifier.weight(1f))
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(if (on) c.primary else Color.Transparent)
+                    .selectable(on, role = Role.Tab) { onChoose(option) }
+                    .padding(horizontal = if (small) 10.dp else 4.dp, vertical = if (small) 5.dp else 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label(option),
+                    style = (if (small) NummusType.tiny else NummusType.chip).copy(fontWeight = FontWeight.Bold),
+                    color = if (on) Color.White else c.onPrimarySoft, maxLines = 1,
+                )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            repeat(empty) { Spacer(Modifier.weight(1f)) }
-            t.bars.forEachIndexed { i, bar ->
-                val on = i == t.selected
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        bar.label,
-                        style = NummusType.chip.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
-                        color = if (on) c.ink else c.muted, maxLines = 1,
-                    )
-                    Text(
-                        if (bar.isCurrent) "now" else shortAmount(bar.spent),
-                        style = NummusType.tiny, color = c.muted, maxLines = 1,
-                    )
-                }
+    }
+}
+
+/** ‹ the window's dates › */
+@Composable
+private fun WindowRow(t: TrendsUi, onShift: (older: Boolean) -> Unit) {
+    val c = Nummus.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Arrow(NummusIcons.Back, "Older", t.canGoOlder) { onShift(true) }
+        Text(
+            t.windowLabel, style = NummusType.chip.copy(fontWeight = FontWeight.Bold), color = c.ink,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f),
+        )
+        Arrow(NummusIcons.Chevron, "Newer", t.canGoNewer) { onShift(false) }
+    }
+}
+
+@Composable
+private fun Arrow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val c = Nummus.colors
+    Box(
+        Modifier.size(36.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, tint = if (enabled) c.ink else c.muted.copy(alpha = 0.35f), modifier = Modifier.size(18.dp))
+    }
+}
+
+/** What the lines and marks mean, for the view on show. */
+@Composable
+private fun Legend(t: TrendsUi) {
+    val c = Nummus.colors
+    val items = buildList {
+        if (t.view.style == ChartStyle.PACE) {
+            add(c.primary to "This ${if (t.view.zoom == Zoom.DAYS) t.unit else "stretch"}")
+            if (t.paceBefore != null) add(c.muted to "The one before")
+            if (t.budget != null) add(c.goldText to if (t.unit == "month") "Limit" else "Salary")
+            t.projected?.let { add(c.primary.copy(alpha = 0.6f) to "On pace for ${it.formatCompact()}") }
+        } else if (t.average != null) {
+            add(c.goldText to "Average ${t.pointUnit}")
+        }
+    }
+    if (items.isEmpty()) return
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        items.forEach { (color, text) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(12.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(color))
+                Text(" $text", style = NummusType.tiny, color = c.muted, maxLines = 1)
             }
         }
     }
