@@ -38,6 +38,7 @@ fun Profile.toJson(updatedAt: Long) = ProfileFile(
     recurring = recurring.map { it.toJson() },
     defaultsVersion = defaultsVersion,
     currency = currency,
+    favoriteCurrencies = favoriteCurrencies,
 )
 
 fun RecurringItem.toJson() = RecurringItemJson(
@@ -105,6 +106,7 @@ fun ProfileFile.toDomain() = Profile(
     recurring = recurring.map { it.toDomain() },
     defaultsVersion = defaultsVersion,
     currency = currency,
+    favoriteCurrencies = favoriteCurrencies,
 )
 
 // Entries

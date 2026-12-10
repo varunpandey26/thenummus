@@ -133,3 +133,20 @@ fun agoText(thenMillis: Long, nowMillis: Long): String {
         else -> "${minutes / (24 * 60)} days ago"
     }
 }
+/**
+ * One unit of [from] in [to]: "€1 = ₹94.20", "₹1 = €0.01062". Two decimals from 1 up; small
+ * rates keep 4 significant digits so they don't read as zero.
+ */
+fun formatRate(from: CurrencyInfo, to: CurrencyInfo, rate: Double, locale: Locale = Locale.getDefault()): String {
+    val nf = NumberFormat.getNumberInstance(if (to.code == "INR") Locale("en", "IN") else locale)
+    if (rate >= 1) {
+        nf.minimumFractionDigits = 2
+        nf.maximumFractionDigits = 2
+    } else {
+        val bd = BigDecimal(rate).round(java.math.MathContext(4))
+        nf.minimumFractionDigits = 0
+        nf.maximumFractionDigits = bd.scale().coerceAtLeast(2)
+    }
+    fun sym(c: CurrencyInfo) = if (c.symbol.last().isLetter()) c.symbol + " " else c.symbol
+    return "${sym(from)}1 = ${sym(to)}${nf.format(rate)}"
+}

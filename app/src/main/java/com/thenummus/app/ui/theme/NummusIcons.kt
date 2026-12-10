@@ -27,6 +27,16 @@ object NummusIcons {
         return builder.build()
     }
 
+    private fun filled(name: String, d: String): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+            .addPath(pathData = PathParser().parsePathString(d).toNodes(), fill = SolidColor(Color.Black))
+            .build()
+
+    private const val STAR = "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"
+    val Star = stroke("Star", STAR, width = 1.8f)
+    val StarFilled = filled("StarFilled", STAR)
+    val Globe = stroke("Globe", circle(12f, 12f, 9f), "M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z")
+
     private fun circle(cx: Float, cy: Float, r: Float) =
         "M${cx - r},$cy a$r,$r 0 1,0 ${2 * r},0 a$r,$r 0 1,0 ${-2 * r},0"
 

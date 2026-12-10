@@ -54,6 +54,15 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun ratesRepository(store: JsonFileStore, clock: Clock) = com.thenummus.app.data.rates.RatesRepository(
+        store = store,
+        api = com.thenummus.app.data.rates.HttpRatesApi(),
+        clock = clock,
+        io = Dispatchers.IO,
+    )
+
+    @Provides
+    @Singleton
     fun aiRepository(store: JsonFileStore, finance: FinanceRepository, clock: Clock) = AiRepository(
         store = store,
         cipher = KeystoreCipher(),

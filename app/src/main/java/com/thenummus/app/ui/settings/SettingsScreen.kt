@@ -1,5 +1,6 @@
 package com.thenummus.app.ui.settings
 
+import com.thenummus.app.domain.HomeCurrency
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -149,6 +150,7 @@ class SettingsViewModel @Inject constructor(
 class SettingsNav(
     val back: () -> Unit,
     val profile: () -> Unit,
+    val exchange: () -> Unit,
     val categories: () -> Unit,
     val paymentMethods: () -> Unit,
     val deductions: () -> Unit,
@@ -188,6 +190,8 @@ fun SettingsScreen(nav: SettingsNav, viewModel: SettingsViewModel = hiltViewMode
                     Icon(NummusIcons.Chevron, null, tint = c.muted, modifier = Modifier.size(18.dp))
                 }
             }
+
+            SettingsGroup(listOf({ SettingsRow("Currency exchange", "${HomeCurrency.current.flag} ${HomeCurrency.current.code}", nav.exchange) }))
 
             GroupLabel("Money")
             SettingsGroup(listOf(

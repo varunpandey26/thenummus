@@ -22,6 +22,8 @@ object FileNames {
     const val SYNC_STATE = "sync-state.json"
     /** Settings that belong to this phone, such as app lock. Phone only. */
     const val DEVICE = "device.json"
+    /** Exchange rates from the day they were fetched. Phone only. */
+    const val RATES = "rates.json"
 
     /** Files backed up to Drive. Everything else stays on the phone. */
     fun isSynced(name: String) = name == PROFILE || name == BALANCES || name == SECRETS || ledgerYear(name) != null
@@ -50,6 +52,8 @@ data class ProfileFile(
     val defaultsVersion: Int = 0,
     /** ISO code of the home currency. Missing in older files: rupees. */
     val currency: String = "INR",
+    /** Up to 3 currency codes pinned at the top of Currency exchange. */
+    val favoriteCurrencies: List<String> = emptyList(),
 )
 
 @Serializable
@@ -258,6 +262,10 @@ data class DeviceFile(
     val appearance: String = Appearance.SYSTEM,
     /** The "Lock thenummus?" screen has been answered on this phone (turned on, or Not now). */
     val lockOffered: Boolean = false,
+    /** Where the user said they are, as a currency code; null = work it out automatically. */
+    val locationCurrency: String? = null,
+    /** Show the "You're in …" card on Home while abroad. */
+    val showAbroadCard: Boolean = true,
 )
 
 /** The app's colour scheme choice, stored in [DeviceFile.appearance]. */

@@ -72,7 +72,14 @@ fun CurrencyChip(currency: CurrencyInfo, onPick: (CurrencyInfo) -> Unit, modifie
 
 /** Every currency, main ones first, with a search box. */
 @Composable
-fun CurrencyPickerDialog(selected: String, onPick: (CurrencyInfo) -> Unit, onDismiss: () -> Unit) {
+fun CurrencyPickerDialog(
+    selected: String?,
+    onPick: (CurrencyInfo) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = "Your currency",
+    /** When set, an "Automatic" button that hands the choice back to the app. */
+    onAutomatic: (() -> Unit)? = null,
+) {
     val c = Nummus.colors
     var query by rememberSaveable { mutableStateOf("") }
     val all = remember { Currencies.all() }
@@ -84,7 +91,7 @@ fun CurrencyPickerDialog(selected: String, onPick: (CurrencyInfo) -> Unit, onDis
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Your currency") },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -131,7 +138,7 @@ fun CurrencyPickerDialog(selected: String, onPick: (CurrencyInfo) -> Unit, onDis
                 }
             }
         },
-        confirmButton = {},
+        confirmButton = { onAutomatic?.let { TextButton(onClick = it) { Text("Automatic") } } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
