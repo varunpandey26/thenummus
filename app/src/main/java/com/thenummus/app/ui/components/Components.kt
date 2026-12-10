@@ -1,5 +1,14 @@
 package com.thenummus.app.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -278,10 +287,31 @@ fun BottomBar(current: Tab, onSelect: (Tab) -> Unit, onAdd: () -> Unit) {
             TabItem(Tab.Trends, current, onSelect, Modifier.weight(1f))
             TabItem(Tab.History, current, onSelect, Modifier.weight(1f))
         }
+        // Slide up on the + to open Add entry: the button lifts with the thumb, and opens once pulled far enough.
+        val lift = remember { Animatable(0f) }
+        val scope = rememberCoroutineScope()
+        val density = LocalDensity.current
+        val opensAt = with(density) { 44.dp.toPx() }
+        val maxLift = with(density) { 14.dp.toPx() }
         Box(
             Modifier
                 .align(Alignment.TopCenter)
                 .offset(y = (-26).dp)
+                .graphicsLayer { translationY = -lift.value }
+                .pointerInput(onAdd) {
+                    var pulled = 0f
+                    var opened = false
+                    detectVerticalDragGestures(
+                        onDragStart = { pulled = 0f; opened = false },
+                        onDragEnd = { scope.launch { lift.animateTo(0f, spring(dampingRatio = 0.5f)) } },
+                        onDragCancel = { scope.launch { lift.animateTo(0f) } },
+                    ) { change, dy ->
+                        change.consume()
+                        pulled = (pulled - dy).coerceAtLeast(0f)
+                        scope.launch { lift.snapTo(maxLift * (pulled / opensAt).coerceAtMost(1f)) }
+                        if (!opened && pulled >= opensAt) { opened = true; onAdd() }
+                    }
+                }
                 .size(62.dp)
                 .clip(RoundedCornerShape(22.dp))
                 .background(c.background)

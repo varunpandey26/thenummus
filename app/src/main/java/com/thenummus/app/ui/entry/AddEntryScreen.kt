@@ -1,5 +1,13 @@
 package com.thenummus.app.ui.entry
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
 import com.thenummus.app.domain.HomeCurrency
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -107,14 +115,38 @@ fun AddEntryScreen(
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (!state.isEditing) amountFocus.requestFocus() }
 
+    // Pull the top of the form down to close it: the form follows the thumb, and closes once
+    // pulled far enough; let go before that and it springs back.
+    val pull = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val closesAt = with(LocalDensity.current) { 110.dp.toPx() }
+    val pullToClose = Modifier.pointerInput(onDone) {
+        detectVerticalDragGestures(
+            onDragEnd = {
+                if (pull.value >= closesAt) onDone()
+                else scope.launch { pull.animateTo(0f, spring(dampingRatio = 0.7f)) }
+            },
+            onDragCancel = { scope.launch { pull.animateTo(0f) } },
+        ) { change, dy ->
+            change.consume()
+            scope.launch { pull.snapTo((pull.value + dy).coerceAtLeast(0f)) }
+        }
+    }
+
     Column(
         (if (sheet) Modifier.fillMaxWidth() else Modifier.fillMaxSize().statusBarsPadding())
+            .graphicsLayer { translationY = pull.value }
             .background(c.background)
             .navigationBarsPadding()
             .imePadding()
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // A small handle says the top can be pulled down; it and the title row take the pull.
+        Column(pullToClose, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(c.muted.copy(alpha = 0.4f)))
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconAction(NummusIcons.Close, "Close", onDone, tint = c.ink, background = c.surface)
             Text(
@@ -134,6 +166,7 @@ fun AddEntryScreen(
             } else {
                 Spacer(Modifier.width(44.dp))
             }
+        }
         }
 
         Row(
