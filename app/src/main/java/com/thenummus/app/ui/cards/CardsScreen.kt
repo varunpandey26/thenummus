@@ -92,7 +92,7 @@ fun CardsScreen(onEditEntry: (String) -> Unit, onOpenSettings: () -> Unit, viewM
 
             if (!cards.categories.isEmpty) {
                 SurfaceCard(Modifier.fillMaxWidth()) {
-                    Text("By category", style = NummusType.title, color = c.ink)
+                    com.thenummus.app.ui.components.CardTitle("By category", com.thenummus.app.ui.theme.NummusIcons.Pie)
                     com.thenummus.app.ui.home.WhereItWentList(cards.categories, overWhat = "")
                 }
             }

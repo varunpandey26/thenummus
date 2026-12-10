@@ -116,7 +116,14 @@ fun SurfaceCard(
 enum class TileKind { Neutral, Savings, Debt }
 
 @Composable
-fun StatTile(label: String, amount: Money, kind: TileKind, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun StatTile(
+    label: String,
+    amount: Money,
+    kind: TileKind,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    onClick: (() -> Unit)? = null,
+) {
     val c = Nummus.colors
     val (bg, labelColor, valueColor) = when (kind) {
         TileKind.Neutral -> Triple(c.surface, c.muted, c.ink)
@@ -130,9 +137,26 @@ fun StatTile(label: String, amount: Money, kind: TileKind, modifier: Modifier = 
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(12.dp),
     ) {
-        Text(label, style = NummusType.label, color = labelColor)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(icon, null, tint = labelColor, modifier = Modifier.size(13.dp))
+                Spacer(Modifier.width(5.dp))
+            }
+            Text(label, style = NummusType.label, color = labelColor)
+        }
         Spacer(Modifier.height(4.dp))
         Text(amount.formatMoney(), style = NummusType.amount, color = valueColor, maxLines = 1)
+    }
+}
+
+/** A card's heading with a small, quiet icon the size of the text. */
+@Composable
+fun CardTitle(text: String, icon: ImageVector, modifier: Modifier = Modifier) {
+    val c = Nummus.colors
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = c.muted, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = NummusType.title, color = c.ink)
     }
 }
 

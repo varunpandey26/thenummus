@@ -86,7 +86,7 @@ fun TrendsScreen(onOpenSettings: () -> Unit, viewModel: TrendsViewModel = hiltVi
         ) {
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("Spending by ${t.unit}", style = NummusType.title, color = c.ink, modifier = Modifier.weight(1f))
+                    com.thenummus.app.ui.components.CardTitle("Spending by ${t.unit}", com.thenummus.app.ui.theme.NummusIcons.Trends, Modifier.weight(1f))
                     if (t.average != null) {
                         Box(Modifier.width(14.dp).height(2.dp).background(c.goldText))
                         Text(" average", style = NummusType.chip, color = c.muted)
@@ -100,17 +100,17 @@ fun TrendsScreen(onOpenSettings: () -> Unit, viewModel: TrendsViewModel = hiltVi
             AiSummaryCard(card, t, onSummarize = viewModel::summarize, onRefresh = viewModel::refresh)
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("Money in", t.moneyIn, TileKind.Neutral, Modifier.weight(1f))
-                StatTile("On cards", t.cardSpent, TileKind.Neutral, Modifier.weight(1f))
+                StatTile("Money in", t.moneyIn, TileKind.Neutral, Modifier.weight(1f), icon = com.thenummus.app.ui.theme.NummusIcons.Export)
+                StatTile("On cards", t.cardSpent, TileKind.Neutral, Modifier.weight(1f), icon = com.thenummus.app.ui.theme.NummusIcons.Card)
                 when (val o = t.outcome) {
-                    is PeriodOutcome.Saved -> StatTile("Saved", o.amount, TileKind.Savings, Modifier.weight(1f))
-                    is PeriodOutcome.Debt -> StatTile("To debt", o.amount, TileKind.Debt, Modifier.weight(1f))
+                    is PeriodOutcome.Saved -> StatTile("Saved", o.amount, TileKind.Savings, Modifier.weight(1f), icon = com.thenummus.app.ui.theme.NummusIcons.Coins)
+                    is PeriodOutcome.Debt -> StatTile("To debt", o.amount, TileKind.Debt, Modifier.weight(1f), icon = com.thenummus.app.ui.theme.NummusIcons.TrendDown)
                     null -> {}
                 }
             }
 
             SurfaceCard(Modifier.fillMaxWidth()) {
-                Text("Top categories", style = NummusType.title, color = c.ink)
+                com.thenummus.app.ui.components.CardTitle("Top categories", com.thenummus.app.ui.theme.NummusIcons.Pie)
                 if (t.categories.isEmpty()) {
                     Text("Nothing spent in this ${t.unit}.", style = NummusType.body, color = c.muted)
                 } else {

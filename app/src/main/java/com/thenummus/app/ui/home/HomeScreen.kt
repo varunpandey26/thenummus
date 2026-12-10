@@ -50,6 +50,7 @@ import com.thenummus.app.ui.components.HeaderStrip
 import com.thenummus.app.ui.components.IconAction
 import com.thenummus.app.ui.components.IndigoHeader
 import com.thenummus.app.ui.components.StatTile
+import com.thenummus.app.ui.components.CardTitle
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.Tab
 import com.thenummus.app.ui.components.TileKind
@@ -137,7 +138,7 @@ fun HomeScreen(
 
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("Where it went", style = NummusType.title, color = c.ink, modifier = Modifier.weight(1f))
+                    CardTitle("Where it went", NummusIcons.Pie, Modifier.weight(1f))
                 }
                 if (home.whereItWent.isEmpty) {
                     Text(
@@ -150,9 +151,9 @@ fun HomeScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("Cards", home.cardSpent, TileKind.Neutral, Modifier.weight(1f)) { onOpenTab(Tab.Cards) }
-                StatTile("Savings", home.savings, TileKind.Savings, Modifier.weight(1f), onOpenBalances)
-                StatTile("Debt", home.debt, TileKind.Debt, Modifier.weight(1f), onOpenBalances)
+                StatTile("Cards", home.cardSpent, TileKind.Neutral, Modifier.weight(1f), icon = NummusIcons.Card) { onOpenTab(Tab.Cards) }
+                StatTile("Savings", home.savings, TileKind.Savings, Modifier.weight(1f), icon = NummusIcons.Coins, onClick = onOpenBalances)
+                StatTile("Debt", home.debt, TileKind.Debt, Modifier.weight(1f), icon = NummusIcons.TrendDown, onClick = onOpenBalances)
             }
             Spacer(Modifier.height(8.dp))
         }

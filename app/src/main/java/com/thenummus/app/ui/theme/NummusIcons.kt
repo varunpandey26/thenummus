@@ -64,4 +64,12 @@ object NummusIcons {
     val Check = stroke("Check", "M5 12l5 5 9-10", width = 2.4f)
     val Alert = stroke("Alert", circle(12f, 12f, 9f), "M12 8v5M12 16.5v.5")
     val ArrowUp = stroke("ArrowUp", "M12 19V5M5 12l7-7 7 7")
+    val Pie = stroke("Pie", circle(12f, 12f, 9f), "M12 3v9h9")
+    val Coins = stroke(
+        "Coins",
+        "M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z",
+        "M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7",
+        "M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5",
+    )
+    val TrendDown = stroke("TrendDown", "M3 7l6 6 4-4 8 8", "M21 11v6h-6")
 }

@@ -30,6 +30,7 @@ import com.thenummus.app.ui.components.HeaderFigure
 import com.thenummus.app.ui.components.HeaderStrip
 import com.thenummus.app.ui.components.IndigoHeader
 import com.thenummus.app.ui.components.StatTile
+import com.thenummus.app.ui.components.CardTitle
 import com.thenummus.app.ui.components.SurfaceCard
 import com.thenummus.app.ui.components.Tab
 import com.thenummus.app.ui.components.TileKind
@@ -115,7 +116,7 @@ internal fun TrackingHome(
             ComingUpCard(comingUp, onOpenRecurring)
 
             SurfaceCard(Modifier.fillMaxWidth()) {
-                Text("Where it went", style = NummusType.title, color = c.ink)
+                CardTitle("Where it went", NummusIcons.Pie)
                 if (home.whereItWent.isEmpty) {
                     Text("Nothing spent yet this month. Tap the gold + to log your first spend.", style = NummusType.body, color = c.muted)
                 } else {
@@ -124,8 +125,8 @@ internal fun TrackingHome(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("On cards", home.cardSpent, TileKind.Neutral, Modifier.weight(1f)) { onOpenTab(Tab.Cards) }
-                StatTile("Money in", home.moneyIn, TileKind.Neutral, Modifier.weight(1f)) { onOpenTab(Tab.History) }
+                StatTile("On cards", home.cardSpent, TileKind.Neutral, Modifier.weight(1f), icon = NummusIcons.Card) { onOpenTab(Tab.Cards) }
+                StatTile("Money in", home.moneyIn, TileKind.Neutral, Modifier.weight(1f), icon = NummusIcons.Export) { onOpenTab(Tab.History) }
             }
             Spacer(Modifier.height(8.dp))
         }

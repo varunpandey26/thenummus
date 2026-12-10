@@ -49,14 +49,18 @@ internal fun ComingUpCard(items: List<ComingUpItem>, onOpen: (String?) -> Unit) 
     val c = Nummus.colors
     val n = items.size
     SurfaceCard(Modifier.fillMaxWidth(), padding = 0) {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Coming up", style = NummusType.title, color = c.ink, modifier = Modifier.weight(1f))
-            Text(
-                if (n > 1) "All $n" else "See all",
-                style = NummusType.chip.copy(fontWeight = FontWeight.Bold), color = c.primary,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { onOpen(null) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-            )
+        Row(Modifier.padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.thenummus.app.ui.components.CardTitle("Coming up", com.thenummus.app.ui.theme.NummusIcons.Calendar, Modifier.weight(1f))
+            // A small button, not a bare link.
+            Row(
+                Modifier.padding(end = 6.dp).clip(RoundedCornerShape(10.dp)).background(c.primary.copy(alpha = 0.14f))
+                    .clickable(role = Role.Button) { onOpen(null) }
+                    .padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(if (n > 1) "All $n" else "See all", style = NummusType.chip.copy(fontWeight = FontWeight.Bold), color = c.primary)
+                Icon(com.thenummus.app.ui.theme.NummusIcons.Chevron, null, tint = c.primary, modifier = Modifier.size(14.dp))
+            }
         }
         if (n == 1) {
             ComingUpRow(items.single(), onOpen)
@@ -92,8 +96,11 @@ internal fun ComingUpCard(items: List<ComingUpItem>, onOpen: (String?) -> Unit) 
 @Composable
 private fun ComingUpRow(item: ComingUpItem, onOpen: (String?) -> Unit) {
     val c = Nummus.colors
+    // Each slide is its own tinted panel, so a swipe moves a whole box.
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(item.id) }.padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp)).background(c.primary.copy(alpha = 0.14f))
+            .clickable(role = Role.Button) { onOpen(item.id) }.padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val (bg, fg) = if (item.overdue) c.debtBg to c.debtText else c.goldSoft to c.goldText
