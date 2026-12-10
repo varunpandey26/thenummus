@@ -24,6 +24,8 @@ object FileNames {
     const val DEVICE = "device.json"
     /** Exchange rates from the day they were fetched. Phone only. */
     const val RATES = "rates.json"
+    /** The latest release seen on GitHub and when the update card was put off. Phone only. */
+    const val UPDATES = "updates.json"
 
     /** Files backed up to Drive. Everything else stays on the phone. */
     fun isSynced(name: String) = name == PROFILE || name == BALANCES || name == SECRETS || ledgerYear(name) != null

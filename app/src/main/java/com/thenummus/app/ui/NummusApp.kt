@@ -39,6 +39,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.thenummus.app.data.FinanceState
 import com.thenummus.app.ui.balances.BalancesScreen
 import com.thenummus.app.ui.cards.CardsScreen
@@ -77,7 +78,7 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute
 @Serializable object ProfileRoute
 @Serializable object ExchangeRoute
-@Serializable object AboutRoute
+@Serializable data class AboutRoute(val toUpdates: Boolean = false)
 @Serializable object WidgetsRoute
 /** [kind] is a ListKind name; must match ListEditorViewModel.KIND. */
 @Serializable data class ListEditorRoute(val kind: String)
@@ -177,6 +178,7 @@ private fun MainNav() {
                 HomeScreen(onOpenSettings = { nav.navigate(SettingsRoute) }, onOpenTab = { nav.goToTab(it) }, onOpenBalances = { nav.navigate(BalancesRoute) },
                     onOpenRecurring = { id -> if (id == null) nav.navigate(DeductionsRoute) else nav.navigate(DeductionEditRoute(id)) },
                     onOpenExchange = { nav.navigate(ExchangeRoute) },
+                    onOpenUpdates = { nav.navigate(AboutRoute(toUpdates = true)) },
                 )
             }
             composable<CardsRoute> { CardsScreen(onEditEntry = { nav.navigate(AddEntryRoute(entryId = it)) }, onOpenSettings = { nav.navigate(SettingsRoute) }) }
@@ -189,7 +191,7 @@ private fun MainNav() {
                         back = { nav.popBackStack() },
                         profile = { nav.navigate(ProfileRoute) },
                         exchange = { nav.navigate(ExchangeRoute) },
-                        about = { nav.navigate(AboutRoute) },
+                        about = { nav.navigate(AboutRoute()) },
                         widgets = { nav.navigate(WidgetsRoute) },
                         categories = { nav.navigate(ListEditorRoute(ListKind.Categories.name)) },
                         paymentMethods = { nav.navigate(ListEditorRoute(ListKind.PaymentMethods.name)) },
@@ -205,7 +207,7 @@ private fun MainNav() {
             composable<ModeRoute> { ModeScreen(onBack = { nav.popBackStack() }) }
             composable<ProfileRoute> { ProfileScreen(onBack = { nav.popBackStack() }) }
             composable<ExchangeRoute> { com.thenummus.app.ui.exchange.ExchangeScreen(onBack = { nav.popBackStack() }) }
-            composable<AboutRoute> { com.thenummus.app.ui.settings.AboutScreen(onBack = { nav.popBackStack() }) }
+            composable<AboutRoute> { entry -> com.thenummus.app.ui.settings.AboutScreen(onBack = { nav.popBackStack() }, toUpdates = entry.toRoute<AboutRoute>().toUpdates) }
             composable<WidgetsRoute> { com.thenummus.app.ui.settings.WidgetsScreen(onBack = { nav.popBackStack() }) }
             composable<ListEditorRoute> { ListEditorScreen(onBack = { nav.popBackStack() }) }
             composable<DeductionsRoute> {
@@ -216,6 +218,13 @@ private fun MainNav() {
         }
 
         // Opened from the import notification. After NavHost, so its graph is set by then.
+        val openUpdates by com.thenummus.app.AppLinks.openUpdates.collectAsStateWithLifecycle()
+        androidx.compose.runtime.LaunchedEffect(openUpdates) {
+            if (openUpdates) {
+                com.thenummus.app.AppLinks.openUpdates.value = false
+                nav.navigate(AboutRoute(toUpdates = true)) { launchSingleTop = true }
+            }
+        }
         val openImport by com.thenummus.app.AppLinks.openImport.collectAsStateWithLifecycle()
         androidx.compose.runtime.LaunchedEffect(openImport) {
             if (openImport) {

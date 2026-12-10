@@ -70,6 +70,7 @@ fun HomeScreen(
     onOpenBalances: () -> Unit,
     onOpenRecurring: (String?) -> Unit,
     onOpenExchange: () -> Unit = {},
+    onOpenUpdates: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     StatusBarIcons(lightIcons = true)
@@ -78,7 +79,7 @@ fun HomeScreen(
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val comingUp by viewModel.comingUp.collectAsStateWithLifecycle()
     trackingUi?.let {
-        TrackingHome(it, summary, comingUp, onOpenSettings, onOpenTab, onOpenRecurring, onRetrySummary = viewModel::refreshSummary, onOpenExchange = onOpenExchange)
+        TrackingHome(it, summary, comingUp, onOpenSettings, onOpenTab, onOpenRecurring, onRetrySummary = viewModel::refreshSummary, onOpenExchange = onOpenExchange, onOpenUpdates = onOpenUpdates)
         return
     }
     val home = ui ?: return
@@ -128,6 +129,8 @@ fun HomeScreen(
                     )
                 }
             }
+
+            com.thenummus.app.ui.update.UpdateCard(onOpenUpdates)
 
             AbroadCard(onOpenExchange)
 

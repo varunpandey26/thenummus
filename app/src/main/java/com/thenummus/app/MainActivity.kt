@@ -112,11 +112,15 @@ class MainActivity : FragmentActivity(), Authenticator {
         takeLink(intent)
     }
 
-    /** The import notification opens the import screen (still behind the app lock). */
+    /** The import and update notifications open their screens (still behind the app lock). */
     private fun takeLink(intent: android.content.Intent?) {
         if (intent?.getBooleanExtra(com.thenummus.app.work.ImportWorker.EXTRA_OPEN_IMPORT, false) == true) {
             intent.removeExtra(com.thenummus.app.work.ImportWorker.EXTRA_OPEN_IMPORT)
             AppLinks.openImport.value = true
+        }
+        if (intent?.getBooleanExtra(com.thenummus.app.work.UpdateCheckWorker.EXTRA_OPEN_UPDATES, false) == true) {
+            intent.removeExtra(com.thenummus.app.work.UpdateCheckWorker.EXTRA_OPEN_UPDATES)
+            AppLinks.openUpdates.value = true
         }
     }
 

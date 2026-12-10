@@ -34,6 +34,7 @@ class ThenummusApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         DailyRefreshWorker.schedule(this)
+        com.thenummus.app.work.UpdateCheckWorker.schedule(this)
         Reminders.createChannels(this)
         Reminders.schedule(this, deviceSettings.state.value, changed = false)
         sync.start(appScope)

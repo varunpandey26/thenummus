@@ -124,5 +124,15 @@ object DataModule {
     fun appLock(settings: DeviceSettings) = AppLock(settings) { SystemClock.elapsedRealtime() }
 
     @Provides
+    @Singleton
+    fun updateRepository(store: JsonFileStore, clock: Clock) = com.thenummus.app.data.update.UpdateRepository(
+        store = store,
+        api = com.thenummus.app.data.update.GitHubReleaseApi(),
+        clock = clock,
+        io = Dispatchers.IO,
+        currentVersion = com.thenummus.app.BuildConfig.VERSION_NAME,
+    )
+
+    @Provides
     fun countrySource(detector: com.thenummus.app.data.location.CountryDetector): com.thenummus.app.data.location.CountrySource = detector
 }

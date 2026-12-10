@@ -53,6 +53,7 @@ internal fun TrackingHome(
     onOpenRecurring: (String?) -> Unit,
     onRetrySummary: () -> Unit,
     onOpenExchange: () -> Unit = {},
+    onOpenUpdates: () -> Unit = {},
 ) {
     val c = Nummus.colors
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -107,6 +108,8 @@ internal fun TrackingHome(
                     )
                 }
             }
+
+            com.thenummus.app.ui.update.UpdateCard(onOpenUpdates)
 
             AbroadCard(onOpenExchange)
 

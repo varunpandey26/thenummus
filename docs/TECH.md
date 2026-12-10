@@ -66,6 +66,14 @@ One app module, with code grouped into three layers:
 - Signed with a release key kept outside the repo. Its path, alias and passwords go in `local.properties` (`release.storeFile`, `release.storePassword`, `release.keyAlias`, `release.keyPassword`). Without them `assembleRelease` makes an unsigned APK.
 - Code shrinking (R8) and resource shrinking are on for release.
 - Every update must be signed with the same key, or it won't install over the old one. Raise `versionCode` for each build shared.
+
+### Releasing a version (GitHub, IDEA 4.15)
+1. In `app/build.gradle.kts` raise `versionCode` (+1) and `versionName` (e.g. `0.2.0`).
+2. `gradlew assembleRelease` (tests first), then copy `app/build/outputs/apk/release/app-release.apk` to `TheNummus-0.2.0.apk`.
+3. On GitHub (public repo `varunpandey26/thenummus`): new release, tag `v0.2.0` (the tag is the version the app compares), short "What's new" notes as the body, the APK attached. Not a draft or pre-release: those are ignored.
+4. Phones find it within a day (`UpdateCheckWorker`, or About → App updates → Check now).
+- How the app updates: `UpdateRepository` asks `api.github.com/repos/…/releases/latest` (no token; 60 requests an hour per IP is plenty) at most every 20 hours and keeps the answer in `updates.json` (phone only). `UpdateInstaller` downloads the `.apk` asset (GitHub URLs only), checks it's the same package signed with the same certificate as the installed app, and commits it through a `PackageInstaller` session; Android always shows its own confirm (`REQUEST_INSTALL_PACKAGES`, plus the user allowing "Install unknown apps" once). `UpdateStatusReceiver` gets the result.
+- **Back up the release keystore.** Without it no update can install over existing installs, ever.
 - Testers' Google accounts must be listed as test users while the consent screen is in Testing.
 
 ## Scheduled jobs

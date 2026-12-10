@@ -32,6 +32,12 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import com.thenummus.app.ui.update.UpdatesSection
+import kotlinx.coroutines.delay
 import com.thenummus.app.BuildConfig
 import com.thenummus.app.ui.components.CoinMark
 import com.thenummus.app.ui.theme.StatusBarIcons
@@ -92,6 +98,7 @@ private val leaves = listOf(
     "Your finance data" to "your own Google Drive app folder, when you're signed in.",
     "The day's spending summary" to "Google Gemini, under your key, only if you turned AI on.",
     "A plain request for today's exchange rates" to "open.er-api.com. Nothing about you is in it.",
+    "A check for a new version of the app" to "GitHub, once a day. Nothing about you is in it.",
 )
 
 private val reasons = listOf(
@@ -110,35 +117,39 @@ private val reasons = listOf(
 )
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, toUpdates: Boolean = false) {
     StatusBarIcons(lightIcons = true)
     val c = Nummus.colors
     val uri = LocalUriHandler.current
+    val updatesAt = remember { BringIntoViewRequester() }
+    // Opened from the update card or notification: go straight to App updates.
+    LaunchedEffect(toUpdates) { if (toUpdates) { delay(300); updatesAt.bringIntoView() } }
 
-    // The header scrolls away with the page, so the text gets the whole screen.
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TitleHeader("About", onBack = onBack) {
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CoinMark(44.dp)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text("The Nummus", style = NummusType.title.copy(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold), color = Color.White)
-                    Text("Version ${BuildConfig.VERSION_NAME}", style = NummusType.label, color = c.onPrimaryMuted)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Your salary, down to the last rupee. Your data, never anyone else's.",
-                style = NummusType.body.copy(fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic),
-                color = Color.White,
-            )
-        }
+    Column(Modifier.fillMaxSize()) {
+        TitleHeader("About", onBack = onBack)
 
         Column(
-            Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 40.dp),
+            Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // The brand block scrolls with the page, so the text gets the screen.
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.primary).padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CoinMark(44.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("The Nummus", style = NummusType.title.copy(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold), color = Color.White)
+                        Text("Version ${BuildConfig.VERSION_NAME}", style = NummusType.label, color = c.onPrimaryMuted)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Your salary, down to the last rupee. Your data, never anyone else's.",
+                    style = NummusType.body.copy(fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic),
+                    color = Color.White,
+                )
+            }
+
             Heading("Why we're here")
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Text(
@@ -176,6 +187,11 @@ fun AboutScreen(onBack: () -> Unit) {
                         }
                     }
                 }
+            }
+
+            Column(Modifier.bringIntoViewRequester(updatesAt), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Heading("App updates")
+                UpdatesSection()
             }
 
             Heading("Built by VR Web Devs")

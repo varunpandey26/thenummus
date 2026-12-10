@@ -214,6 +214,7 @@ The last row in Settings is **About The Nummus** (with the version, e.g. "Versio
 - Your finance data → your own Google Drive app folder (when signed in).
 - The day's spending summary → Google Gemini, under your key, only if you turned AI on.
 - A plain request for today's exchange rates → open.er-api.com. Nothing about you is in it.
+- A check for a new version of the app → GitHub, once a day. Nothing about you is in it.
 - That's all.
 
 **Why people choose The Nummus**
@@ -270,6 +271,40 @@ A **Widgets** group in Settings, just above **About**, with one row: **Home-scre
 - A note at the bottom: "Widgets only add entries. They never show your balance or past spends, so your numbers stay behind the app lock."
 
 The **About** page also mentions the widgets: the "Home-screen widgets" reason says "Log a spend in seconds. See Settings → Widgets to add them."
+
+### 4.15 App updates (from GitHub)
+
+The app isn't on the Play Store for now: each version is published as a **release on GitHub** (the public `thenummus` repository), with the signed APK attached. The app finds new versions itself and updates in two taps. It can't update silently: Android asks the user to confirm any update of an app installed outside the Play Store.
+
+**Checking**
+- Once a day, in the background, the app asks GitHub for the latest release. Nothing about the user is sent.
+- It also checks when the **App updates** section is opened, and on **Check now**.
+- A release is newer when its version (from the tag, e.g. `v0.2.0`) is higher than the installed one.
+
+**Telling the user**
+- A small **Update available** card on Home: "The Nummus 0.2.0 is ready" with **Update** and **Later**.
+- **Later** hides the card for 3 days; it comes back after that, or straight away when an even newer version is out.
+- One **notification** per new version ("The Nummus 0.2.0 is ready to install"), only if the phone allows the app's notifications. Tapping it opens the App updates section.
+- Updates are never forced: the app works the same on an old version.
+
+**App updates section** (in About, just above "Built by VR Web Devs")
+- "You're on 0.1.0" and either "Up to date · checked today at 9:40" or "0.2.0 is available".
+- When there's an update: the release's **What's new** notes from GitHub, its size, and **Update**.
+- **Check now** at any time.
+
+**Updating (one tap, then Android's confirm)**
+1. **Update** downloads the APK inside the app, with progress ("Downloading… 4.2 of 9.8 MB"). Leaving the screen doesn't stop it.
+2. The app checks the file is signed with the **same key** as the installed app, and refuses it otherwise ("This file isn't from The Nummus, so it wasn't installed."). Android checks this again itself.
+3. The first time only, Android asks to allow The Nummus to **Install unknown apps**; the app explains why before sending the user there, and carries on when they come back.
+4. Android shows its own **Update this app?** box; the user taps **Update**. The app closes, updates, and all data stays (same app, same key).
+- No connection, a failed download or a refused file shows a clear message and **Try again**.
+- The downloaded file is deleted after installing or on failure.
+
+**Releasing a version** (how the developer does it)
+- Raise the version (name and number), build the signed release APK, create a GitHub release tagged `v0.2.0` with the APK attached and short "What's new" notes.
+- The release key must stay backed up somewhere safe: without it, no update can ever install over the app again.
+
+**About page changes:** "What leaves your phone" gains the GitHub check, and the update permission is explained in the App updates section.
 
 ## 5. Logging an entry
 
