@@ -59,6 +59,8 @@ data class Profile(
     val monthlyLimit: Money? = null,
     /** Payments every few months, insurance, renewals and services. Monthly automatic ones are [fixedDeductions]. */
     val recurring: List<RecurringItem> = emptyList(),
+    /** Which round of new default categories has been offered (see ProfileDefaults). */
+    val defaultsVersion: Int = 0,
 ) {
     init {
         require(salaryDay in 1..31) { "Salary day must be 1–31, was $salaryDay" }

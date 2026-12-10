@@ -164,7 +164,8 @@ Every entry can be **edited or deleted** later, while its cycle is still running
 - Removing a category or payment method hides it from new entries, but past entries keep showing its name.
 
 The app starts with these defaults, all editable:
-- Categories: online food orders, essential needs, personal needs, home needs, bills & utilities, travel, health, entertainment, other.
+- Categories: online food orders, essential needs, personal needs, home needs, bills & utilities, travel, health, entertainment, investments, other.
+- **Investments** (SIP, gold, mutual funds, stocks, FD, PPF and the like) is added once for people already using the app, unless they already have a category with that name. It counts as money spent from the cycle like any other category, but the AI coach treats it as a good move (see 7.3).
 - Payment methods: UPI, cash, debit card, bank transfer, credit card.
 
 ### 5.1 Home-screen widgets
@@ -201,7 +202,7 @@ Entries from widgets follow the same rules as any other entry and sync the same 
    - Big remaining % for the current cycle (or the in-debt amount)
    - Pool, spent, committed and days left in the cycle
    - Breakdown by category (salary and card spends)
-   - **AI summary of yesterday** (only when a Gemini key is set)
+   - **AI coach on yesterday** (only when a Gemini key is set; see 7.3)
    - Quick view of Savings and Debt totals (tapping it opens Savings & Debt)
    - In tracking mode: this month's spent and money in, the limit coin if a limit is set, the breakdown and the change from last month (see 4.8)
    - **Coming up:** a small strip of recurring items due in the next 30 days and any that are overdue (for example "Bike insurance · ₹2,100 · in 12 days"). Tapping one opens it, to mark it done. Hidden when nothing is coming up.
@@ -232,8 +233,8 @@ Outside the app: the two home-screen widgets (see 5.1).
 
 - **Optional.** The user enters their own Gemini API key in Settings. Without a key, AI features are hidden and the rest of the app works as normal.
 - Most users will be on the **free tier**, so AI use is kept small and focused:
-  - **Daily summary:** a short write-up of the previous day's spending, shown on the Home screen.
-  - **Cycle summary on Trends** (see 7.2).
+  - **Daily coach note:** a short take on the previous day's spending, shown on the Home screen (see 7.3).
+  - **Cycle coach note on Trends** (see 7.2 and 7.3).
   - **Spreadsheet import** (see 7.1).
 - There is **no AI chat**. Other insights (trends, comparisons, end-of-cycle recap) are calculated by the app itself, without AI.
 
@@ -276,11 +277,29 @@ Then they tap **Import**.
 
 ### 7.2 Cycle summary on Trends
 
-- **What it says:** 4–6 short lines: total spent and how it compares with the average, the top categories and what changed, unusually large spends, and one practical tip.
+- **What it says:** a coach's take in 3–5 short lines, in the style of 7.3: what helped this cycle (investments, categories kept down), what hurt (the one or two avoidable categories that grew most against the average, with amounts), and one specific change for the next cycle with a rough "you'd keep about ₹X" figure. It doesn't repeat the totals the screen already shows.
 - **Current cycle:** shown on Trends by default. Made again at most once a day, or when the user taps refresh.
 - **Past cycles:** made only when the user taps "AI summary of this cycle". Kept once made, so opening it again costs nothing; made again only if that cycle's entries change.
 - **What Gemini sees:** totals per category, the average of past cycles, and the largest spends with their notes. Not every entry.
 - **No key:** the card and button are hidden.
+
+### 7.3 How the AI coach talks
+
+The dashboard already shows what was spent, so the AI doesn't repeat it. It reads the spending the way a sensible, money-wise friend would: what's helping, what's hurting, and what one change would keep money in hand.
+
+- **Praise what builds wealth.** Money put into the Investments category, a SIP or other investment deduction, or an entry whose note says SIP, gold, mutual fund, stocks, FD, PPF, RD or insurance is called out as a good move.
+- **Point out what drains it.** It looks for spending that's easy to cut, such as:
+  - frequent food delivery and eating out
+  - several online shopping orders close together
+  - impulse or late-night buys, and repeat small spends that add up (coffee, snacks, rides)
+  - a category well above its usual level
+- **Never criticises needs.** Rent, bills, groceries, health, school fees, EMIs and the like are not flagged.
+- **A rough saving figure.** When it points out a habit, it gives one realistic, specific change and about how much it would keep, e.g. "cooking for 2 of the 3 orders would have kept about ₹600". Figures are rounded and called "about"; they are a guide, not a promise.
+- **Patterns, not just one day.** For the daily note it also sees the cycle so far for those categories (for example "4th food order this week", "₹3,200 on shopping so far vs ₹1,800 usually"), so it can spot habits.
+- **Tone:** crisp and polite, never shaming or preachy. Speaks to the user as "you". No lists, emoji or markdown.
+- **Daily note (Home, "Yesterday"):** 2–3 short sentences. On a day with nothing worth flagging (only needs, or an investment), one line of specific praise.
+- **Limits:** it doesn't recommend specific funds, stocks, schemes or products, and doesn't give tax or loan advice. It only comments on the user's own spending habits.
+- **What Gemini sees:** the same as before (yesterday's entries with category, method and note; for Trends, category totals, averages and the largest spends), plus this cycle's per-category totals and counts and the usual per-cycle level for each category.
 
 ## 8. Backup & sync
 

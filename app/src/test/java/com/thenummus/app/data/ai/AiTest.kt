@@ -4,6 +4,7 @@ import com.thenummus.app.data.FinanceRepository
 import com.thenummus.app.data.FinanceState
 import com.thenummus.app.data.json.FileNames
 import com.thenummus.app.data.json.JsonFileStore
+import com.thenummus.app.data.json.SummaryFile
 import com.thenummus.app.domain.model.EntryType
 import com.thenummus.app.domain.model.Money
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -229,6 +230,31 @@ class AiRepositoryTest {
         again.load()
         again.ensureYesterday()
         assertEquals(1, gemini.prompts.size)
+    }
+
+    @Test
+    fun `the daily note coaches on habits, and an old-style note is made again`() = runTest {
+        val (finance, ai, store) = setUp()
+        val upi = finance.data.profile.paymentMethods.first { it.name == "UPI" }.id
+        val food = finance.data.profile.categories.first().id
+        val day = today.minusDays(1)
+        if (finance.data.currentCycle.start.isBefore(day)) {
+            finance.addEntry(EntryType.EXPENSE, Money.rupees(300), finance.data.currentCycle.start, food, upi, "Zomato")
+        }
+        finance.addEntry(EntryType.EXPENSE, Money.rupees(640), day, food, upi, "Swiggy dinner")
+        ai.saveKey("good")
+        // A note kept from before the coach style.
+        store.write(FileNames.SUMMARY, SummaryFile.serializer(), SummaryFile(date = day.toString(), text = "Old recap.", fromAi = true))
+
+        val fresh = AiRepository(store, FakeCipher(), gemini, finance, clock, UnconfinedTestDispatcher(testScheduler))
+        fresh.load()
+        fresh.ensureYesterday()
+        val prompt = gemini.prompts.single()
+        assertTrue(prompt.contains("This cycle so far"))
+        assertTrue(prompt.contains(Regex("- Online food orders: ₹[0-9,]+ in [12] spends?")))
+        assertTrue(prompt.contains("Praise anything that builds wealth"))
+        assertTrue(prompt.contains("Never criticise needs"))
+        assertEquals("Quiet spending day.", (fresh.summary.value as DailySummary.Ready).text)
     }
 
     @Test

@@ -36,6 +36,7 @@ fun Profile.toJson(updatedAt: Long) = ProfileFile(
     mode = if (mode == AppMode.TRACKING) "tracking" else "salary",
     monthlyLimitPaise = monthlyLimit?.paise,
     recurring = recurring.map { it.toJson() },
+    defaultsVersion = defaultsVersion,
 )
 
 fun RecurringItem.toJson() = RecurringItemJson(
@@ -101,6 +102,7 @@ fun ProfileFile.toDomain() = Profile(
     mode = if (mode == "tracking") AppMode.TRACKING else AppMode.SALARY,
     monthlyLimit = monthlyLimitPaise?.takeIf { it > 0 }?.let(::Money),
     recurring = recurring.map { it.toDomain() },
+    defaultsVersion = defaultsVersion,
 )
 
 // Entries

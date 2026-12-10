@@ -38,16 +38,10 @@ object PeriodSummaryPrompt {
         val unit = if (data.isTracking) "month" else "cycle"
         val categories = data.profile.categories.associateBy { it.id }
         val now = Spending.totals(data.entries, p.start, p.end, methods)
-        val before = input.previous?.let { Spending.totals(data.entries, it.start, it.end, methods) }
 
-        val byCategory = now.byCategory.entries
-            .filter { it.value.isPositive }
-            .sortedByDescending { it.value }
-            .joinToString("\n") { (id, amount) ->
-                val name = id?.let { categories[it]?.name } ?: "Uncategorised"
-                val prev = before?.byCategory?.get(id)?.takeIf { it.isPositive }
-                "- $name: ${amount.formatRupees()}" + if (before != null) " (previous $unit: ${prev?.formatRupees() ?: "nothing"})" else ""
-            }
+        val earlier = CoachContext.earlierPeriods(data, p)
+        val usual = CoachContext.usualByCategory(data, earlier)
+        val byCategory = CoachContext.categoryLines(data, p.start, p.end, usual, earlier.size, unit)
 
         val largest = spends.sortedByDescending { it.amount }.take(LARGEST).joinToString("\n") { e ->
             listOfNotNull(
@@ -55,7 +49,7 @@ object PeriodSummaryPrompt {
                 e.categoryId?.let { categories[it]?.name },
                 e.paymentMethodId?.let { methods[it]?.name },
                 e.note.takeIf { it.isNotBlank() }?.let { "\"${it.take(60)}\"" },
-                if (e.fixedDeductionId != null) "fixed monthly deduction" else null,
+                e.fixedDeductionId?.let { id -> "fixed monthly deduction" + (data.profile.fixedDeductions.firstOrNull { it.id == id }?.name?.let { " \"$it\"" } ?: "") },
             ).joinToString(", ")
         }
 
@@ -88,7 +82,7 @@ object PeriodSummaryPrompt {
 
         val timing = if (input.isCurrent) {
             val left = java.time.temporal.ChronoUnit.DAYS.between(today, p.end)
-            "This $unit is still going: $left days left until ${p.end.plusDays(1).dayMonth()}. Talk about it as in progress."
+            "This $unit is still going: $left days left until ${p.end.plusDays(1).dayMonth()}. Talk about it as in progress; its category amounts are so far, so weigh them against the usual whole-$unit amounts with that in mind."
         } else {
             "This $unit is over."
         }
@@ -104,7 +98,7 @@ object PeriodSummaryPrompt {
         }
 
         return """
-            You write a short summary of one $unit of spending in thenummus, a personal budgeting app for someone in India.
+            You write the coach note on one $unit of spending in thenummus, a personal budgeting app for someone in India.
             $about
 
             The $unit: ${p.start.dayMonth()} – ${p.end.dayMonth()}. $timing
@@ -113,15 +107,17 @@ object PeriodSummaryPrompt {
 
             Spending by category:
             $byCategory
+            ${CoachContext.usualNote(earlier.size, unit)}
 
             Largest spends:
             $largest
 
-            Write 4 to 6 short sentences, each on its own line: how much was spent and how it compares
-            with the average, the top categories and what changed, any unusually large spend, and one
-            practical, specific tip for the next $unit. Be warm and plain, never preachy. Use ₹ with
-            Indian digit grouping. No bullets, headings, emoji or markdown. Don't give investment or
-            financial advice.
+            Write 3 to 5 short sentences, each on its own line: what helped this $unit (investments,
+            categories kept down), what hurt (the one or two avoidable categories that grew most against
+            their usual level, with amounts), and one specific change for the next $unit with about how
+            much it would keep.
+
+            ${CoachContext.RULES}
         """.trimIndent()
     }
 

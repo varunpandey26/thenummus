@@ -46,6 +46,8 @@ data class ProfileFile(
     val mode: String = "salary",
     val monthlyLimitPaise: Long? = null,
     val recurring: List<RecurringItemJson> = emptyList(),
+    /** Which round of new default categories has been offered. Missing in older files: 0. */
+    val defaultsVersion: Int = 0,
 )
 
 @Serializable
@@ -202,6 +204,8 @@ data class SummaryFile(
     val fromAi: Boolean,
     /** Written for tracking mode; a summary from the other mode is replaced. */
     val tracking: Boolean = false,
+    /** Which prompt style wrote it (CoachContext.STYLE); an older one is made again. */
+    val style: Int = 0,
 )
 
 /** AI summaries of cycles or months shown on Trends. Phone only; cheap to make again. */
@@ -222,6 +226,8 @@ data class PeriodSummaryJson(
     /** What the period's entries were when it was made; a change means it is out of date. */
     val fingerprint: String,
     val tracking: Boolean,
+    /** Which prompt style wrote it (CoachContext.STYLE); an older one is made again. */
+    val style: Int = 0,
 )
 
 @Serializable

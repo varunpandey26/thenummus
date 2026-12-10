@@ -17,6 +17,7 @@ import com.thenummus.app.domain.FixedDeductionSchedule
 import com.thenummus.app.domain.Period
 import com.thenummus.app.domain.Periods
 import com.thenummus.app.domain.RangeDeletion
+import com.thenummus.app.domain.ProfileDefaults
 import com.thenummus.app.domain.RecurringSchedule
 import com.thenummus.app.domain.model.RecurringItem
 import com.thenummus.app.domain.TrackingCalculator
@@ -151,7 +152,8 @@ class FinanceRepository(
     private suspend fun setUp(mode: AppMode, salaryDay: Int, salary: Money) = mutex.withLock {
         withContext(io) {
             check(_state.value == FinanceState.NeedsSetup) { "Already set up" }
-            val profile = Profile(salaryDay, salary, defaultCategories(), defaultPaymentMethods(), emptyList(), mode = mode)
+            val profile = Profile(salaryDay, salary, defaultCategories(), defaultPaymentMethods(), emptyList(),
+                mode = mode, defaultsVersion = ProfileDefaults.VERSION)
             val data = FinanceData(
                 profile = profile,
                 entries = emptyList(),
@@ -475,6 +477,7 @@ class FinanceRepository(
             tracking = data.isTracking,
         )
         return data.copy(
+            profile = ProfileDefaults.upgrade(data.profile, ::newId),
             entries = data.entries + r.newEntries,
             currentCycle = r.current,
             balances = r.balances,
@@ -550,10 +553,7 @@ class FinanceRepository(
         )
     }
 
-    private fun defaultCategories() = listOf(
-        "Online food orders", "Essential needs", "Personal needs", "Home needs",
-        "Bills & utilities", "Travel", "Health", "Entertainment", "Other",
-    ).map { Category(newId(), it) }
+    private fun defaultCategories() = ProfileDefaults.categoryNames().map { Category(newId(), it) }
 
     private fun defaultPaymentMethods() = listOf(
         PaymentMethod(newId(), "UPI", isCreditCard = false),

@@ -76,7 +76,7 @@ class AiRepository(
         if (loaded) return
         val s = store.read(FileNames.SECRETS, SecretsFile.serializer())
         _settings.value = AiSettings(s?.geminiKeyEncrypted != null, s?.geminiModel, s?.summaryEnabled ?: true)
-        _summary.value = store.read(FileNames.SUMMARY, SummaryFile.serializer())?.let {
+        _summary.value = store.read(FileNames.SUMMARY, SummaryFile.serializer())?.takeIf { !it.fromAi || it.style == CoachContext.STYLE }?.let {
             DailySummary.Ready(LocalDate.parse(it.date), it.text, it.fromAi, it.tracking)
         }
         loaded = true
@@ -146,7 +146,7 @@ class AiRepository(
                 }
             }
             if (result is DailySummary.Ready) {
-                store.write(FileNames.SUMMARY, SummaryFile.serializer(), SummaryFile(date = day.toString(), text = result.text, fromAi = result.fromAi, tracking = result.tracking))
+                store.write(FileNames.SUMMARY, SummaryFile.serializer(), SummaryFile(date = day.toString(), text = result.text, fromAi = result.fromAi, tracking = result.tracking, style = CoachContext.STYLE))
             }
             _summary.value = result
         }
@@ -173,14 +173,14 @@ class AiRepository(
             // Checked first, so a kept summary never describes spends that have since been deleted.
             val prompt = PeriodSummaryPrompt.build(data, input, today)
                 ?: return@withContext PeriodSummary.Ready(PeriodSummaryPrompt.nothingSpent(data.isTracking), today, fromAi = false)
-            val fresh = kept != null && if (input.isCurrent) kept.madeOn == today.toString() else kept.fingerprint == fingerprint
+            val fresh = kept != null && kept.style == CoachContext.STYLE && if (input.isCurrent) kept.madeOn == today.toString() else kept.fingerprint == fingerprint
             if (fresh && !force) return@withContext PeriodSummary.Ready(kept!!.text, LocalDate.parse(kept.madeOn), fromAi = true)
             if (!call) return@withContext null
             try {
                 val secrets = store.read(FileNames.SECRETS, SecretsFile.serializer())
                 val key = cipher.decrypt(secrets?.geminiKeyEncrypted ?: return@withContext null)
                 val text = HttpGeminiApi.withFallback(settings.model) { m -> api.generate(key, m, prompt) }
-                val entry = PeriodSummaryJson(p.start.toString(), p.end.toString(), text, today.toString(), fingerprint, data.isTracking)
+                val entry = PeriodSummaryJson(p.start.toString(), p.end.toString(), text, today.toString(), fingerprint, data.isTracking, CoachContext.STYLE)
                 val others = cache.summaries.filterNot { it.start == entry.start && it.end == entry.end }
                 // A couple of years of cycles is plenty to keep.
                 store.write(

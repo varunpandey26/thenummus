@@ -9,7 +9,10 @@ import com.thenummus.app.ui.format.formatRupees
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-/** Builds the one prompt the app sends each day. Only that day's entries and the cycle totals go in. */
+/**
+ * Builds the one prompt the app sends each day: the AI coach's note on yesterday (IDEA 7.3).
+ * That day's entries go in, plus per-category totals for the cycle so far against the usual cycle.
+ */
 object SummaryPrompt {
 
     /** Null when nothing was logged on [day]: the app says so itself, without calling Gemini. */
@@ -22,7 +25,8 @@ object SummaryPrompt {
         val lines = entries.joinToString("\n") { e ->
             val method = e.paymentMethodId?.let { methods[it] }
             val kind = when {
-                e.fixedDeductionId != null -> "fixed monthly deduction"
+                e.fixedDeductionId != null -> "fixed monthly deduction" +
+                    (data.profile.fixedDeductions.firstOrNull { it.id == e.fixedDeductionId }?.name?.let { " (\"$it\")" } ?: "")
                 e.type == EntryType.EXPENSE && method?.isCreditCard == true -> "spend on credit card"
                 e.type == EntryType.EXPENSE -> "spend"
                 e.type == EntryType.INCOME -> "extra income"
@@ -37,7 +41,8 @@ object SummaryPrompt {
             ).joinToString(", ")
         }
 
-        if (data.isTracking) return tracking(data, day, lines)
+        val habits = CoachContext.soFar(data, day).orEmpty()
+        if (data.isTracking) return tracking(data, day, lines, habits)
 
         // Where the cycle stood at the end of that day.
         val cycle = data.currentCycle
@@ -54,7 +59,7 @@ object SummaryPrompt {
         }
 
         return """
-            You write the daily summary in thenummus, a personal budgeting app for someone in India.
+            You write the daily coach note in thenummus, a personal budgeting app for someone in India.
             Their budget runs from one salary day to the next. Card spends are tracked apart from the
             salary money; paying the card bill is what counts against it.
 
@@ -63,16 +68,19 @@ object SummaryPrompt {
 
             $standing
 
+            $habits
+
             They read this the next morning under the heading "Yesterday", so call that day "yesterday",
             never "today".
-            Write 2 or 3 short sentences about that day for them. Mention the biggest item and how they
-            stand for the rest of the cycle. Be warm and plain, never preachy. Use ₹ with Indian digit
-            grouping. No lists, headings, emoji or markdown. Don't give investment or financial advice.
+            Write 2 or 3 short sentences about yesterday. If yesterday had nothing worth flagging (only
+            needs, or an investment), write just one line of specific praise instead.
+
+            ${CoachContext.RULES}
         """.trimIndent()
     }
 
     /** Tracking mode: calendar months, an optional limit, no salary. */
-    private fun tracking(data: FinanceData, day: LocalDate, lines: String): String {
+    private fun tracking(data: FinanceData, day: LocalDate, lines: String, habits: String): String {
         val limit = data.profile.monthlyLimit
         val month = data.currentCycle
         val standing = if (day in month) {
@@ -95,7 +103,7 @@ object SummaryPrompt {
         }
 
         return """
-            You write the daily summary in thenummus, a personal spending tracker for someone in India.
+            You write the daily coach note in thenummus, a personal spending tracker for someone in India.
             They track what they spend each calendar month${if (limit != null) ", against a monthly limit they set" else ""}.
             Card spends count when the card is swiped; paying the card bill doesn't count again.
 
@@ -104,11 +112,14 @@ object SummaryPrompt {
 
             $standing
 
+            $habits
+
             They read this the next morning under the heading "Yesterday", so call that day "yesterday",
             never "today".
-            Write 2 or 3 short sentences about that day for them. Mention the biggest item and how the
-            month is going${if (limit != null) " against their limit" else ""}. Be warm and plain, never preachy. Use ₹ with Indian digit
-            grouping. No lists, headings, emoji or markdown. Don't give investment or financial advice.
+            Write 2 or 3 short sentences about yesterday. If yesterday had nothing worth flagging (only
+            needs, or an investment), write just one line of specific praise instead.
+
+            ${CoachContext.RULES}
         """.trimIndent()
     }
 
