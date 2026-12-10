@@ -48,7 +48,10 @@ data class HomeUi(
                 daysLeft = cycle.daysLeft(today),
                 overspent = s.overspent,
                 nextReset = cycle.end.plusDays(1),
-                whereItWent = WhereItWent.from(inCycle, data.profile.categories, s.pool, trackOver = true),
+                whereItWent = WhereItWent.from(
+                    inCycle, data.profile.categories, s.pool, trackOver = true,
+                    previous = WhereItWent.sameDayLastPeriod(data.entries, cycle.start, today),
+                ),
                 cardSpent = s.cardSpent,
                 savings = data.balances.savings,
                 debt = data.balances.debt,
@@ -97,6 +100,7 @@ data class TrackingHomeUi(
                 whereItWent = WhereItWent.from(
                     data.entries.filter { !it.date.isBefore(month.start) && !it.date.isAfter(month.end) },
                     data.profile.categories, s.limit, trackOver = s.limit != null,
+                    previous = WhereItWent.sameDayLastPeriod(data.entries, month.start, today),
                 ),
                 cardSpent = s.totals.cardSpent,
             )

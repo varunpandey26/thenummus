@@ -46,9 +46,9 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 @HiltViewModel
-class CardsViewModel @Inject constructor(repository: FinanceRepository) : ViewModel() {
+class CardsViewModel @Inject constructor(repository: FinanceRepository, clock: java.time.Clock) : ViewModel() {
     val ui: StateFlow<CardsUi?> = repository.state
-        .map { (it as? FinanceState.Ready)?.data?.let(CardsUi::from) }
+        .map { (it as? FinanceState.Ready)?.data?.let { data -> CardsUi.from(data, java.time.LocalDate.now(clock)) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 

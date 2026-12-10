@@ -108,5 +108,35 @@ class HomeUiTest {
         assertEquals(rs(1_000), over["Food"])
     }
 
+    @Test
+    fun `each line and the total compare with last cycle up to the same day`() {
+        val w = HomeUi.from(
+            data(listOf(
+                expense(1_000, d(2026, 11, 3), category = "food"),
+                expense(1_000, d(2026, 11, 5), category = "home"),
+                expense(3_000, d(2026, 11, 6), category = "travel"),
+                expense(9_000, d(2026, 11, 20), category = "food"),
+                expense(2_000, d(2026, 12, 2), category = "food"),
+                expense(980, d(2026, 12, 3), category = "home"),
+                expense(1_000, d(2026, 12, 4), method = CARD, category = "travel"),
+                expense(500, d(2026, 12, 5), category = "fun"),
+            )),
+            today,
+        ).whereItWent
+        val trend = w.bars.associate { it.label to it.trend }
+        assertEquals(Trend.UP, trend["Food"])
+        assertEquals(Trend.SAME, trend["Home"])
+        assertEquals(Trend.DOWN, trend["Travel"])
+        assertEquals(null, trend["Fun"])
+        assertEquals(Trend.DOWN, w.totalTrend)
+    }
+
+    @Test
+    fun `nothing last cycle means no trend`() {
+        val w = HomeUi.from(data(listOf(expense(500, today, category = "food"))), today).whereItWent
+        assertEquals(null, w.bars.single().trend)
+        assertEquals(null, w.totalTrend)
+    }
+
     private fun Money.coerceAtLeastZero() = if (isNegative) Money.ZERO else this
 }

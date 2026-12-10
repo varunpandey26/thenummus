@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +63,7 @@ fun WhereItWentList(w: WhereItWent, overWhat: String, modifier: Modifier = Modif
                 note = if (over.isPositive) "${over.formatMoney()} over $overWhat" else null,
                 bold = true,
                 barHeight = 14.dp,
+                trend = w.totalTrend,
                 subNote = if (cardsIncluded.isPositive) "Includes ${cardsIncluded.formatMoney()} on cards" else null,
             )
             Text("BY CATEGORY", style = NummusType.tiny.copy(letterSpacing = 1.sp), color = c.muted, modifier = Modifier.padding(top = 4.dp))
@@ -81,6 +83,7 @@ fun WhereItWentList(w: WhereItWent, overWhat: String, modifier: Modifier = Modif
                 quarterOf = 1.0,
                 note = if (bar.over.isPositive) "${bar.over.formatMoney()} over" else null,
                 bold = false,
+                trend = bar.trend,
             )
         }
     }
@@ -104,10 +107,11 @@ private fun BarLine(
     modifier: Modifier = Modifier,
     barHeight: Dp = 10.dp,
     subNote: String? = null,
+    trend: Trend? = null,
 ) {
     val c = Nummus.colors
     Column(
-        modifier.fillMaxWidth().semantics { contentDescription = listOfNotNull(label, amount, percent, note, subNote).joinToString(", ") },
+        modifier.fillMaxWidth().semantics { contentDescription = listOfNotNull(label, amount, percent, trend?.let(::trendWords), note, subNote).joinToString(", ") },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // Name, then the percentage pill right after it.
@@ -129,7 +133,13 @@ private fun BarLine(
                     .padding(horizontal = 8.dp, vertical = 3.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(percent, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = if (isOver) c.debtText else c.ink, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (trend != null) {
+                        TrendMark(trend, Modifier.size(9.dp))
+                        Text(" · ", style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = c.muted, maxLines = 1)
+                    }
+                    Text(percent, style = NummusType.chip.copy(fontWeight = FontWeight.ExtraBold), color = if (isOver) c.debtText else c.ink, maxLines = 1)
+                }
             }
         }
         // The bar, then the amount at its end.
@@ -171,4 +181,30 @@ private fun BarLine(
             )
         }
     }
+}
+
+/** A small triangle up (red, spent more), down (green, spent less), or a short bar (about the same). */
+@Composable
+private fun TrendMark(trend: Trend, modifier: Modifier) {
+    val c = Nummus.colors
+    val color = when (trend) {
+        Trend.UP -> c.debtText
+        Trend.DOWN -> c.savingsText
+        Trend.SAME -> c.muted
+    }
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        when (trend) {
+            Trend.UP -> drawPath(Path().apply { moveTo(w / 2, 0f); lineTo(w, h); lineTo(0f, h); close() }, color)
+            Trend.DOWN -> drawPath(Path().apply { moveTo(0f, 0f); lineTo(w, 0f); lineTo(w / 2, h); close() }, color)
+            Trend.SAME -> drawRect(color, topLeft = Offset(0f, h * 0.36f), size = Size(w, h * 0.28f))
+        }
+    }
+}
+
+private fun trendWords(trend: Trend) = when (trend) {
+    Trend.UP -> "up on last cycle"
+    Trend.DOWN -> "down on last cycle"
+    Trend.SAME -> "about the same as last cycle"
 }

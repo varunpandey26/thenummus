@@ -10,6 +10,7 @@ import com.thenummus.app.ui.history.HistoryRow
 import com.thenummus.app.ui.history.HistoryUi
 import com.thenummus.app.ui.history.RowDescriber
 import com.thenummus.app.ui.home.WhereItWent
+import java.time.LocalDate
 
 /**
  * The Card dashboard: what went on credit cards this cycle. Card spends sit apart from the
@@ -32,7 +33,7 @@ data class CardsUi(
     val unit: String get() = if (isTracking) "month" else "cycle"
 
     companion object {
-        fun from(data: FinanceData): CardsUi {
+        fun from(data: FinanceData, today: LocalDate = LocalDate.now()): CardsUi {
             val cycle = data.currentCycle
             val methods = data.profile.paymentMethodsById
             val inCycle = data.entries.withIndex().filter { it.value.date in cycle }
@@ -60,7 +61,10 @@ data class CardsUi(
                 cardSpent = spends - refunds,
                 billsPaid = bills.map { it.value.amount }.sum(),
                 refundsToCard = refunds,
-                categories = WhereItWent.from(cardEntries.map { it.value }, data.profile.categories, base = null, trackOver = false),
+                categories = WhereItWent.from(
+                    cardEntries.map { it.value }, data.profile.categories, base = null, trackOver = false,
+                    previous = WhereItWent.sameDayLastPeriod(data.entries.filter { onCard(it.paymentMethodId) }, cycle.start, today),
+                ),
                 rows = rows,
                 isTracking = data.isTracking,
             )
